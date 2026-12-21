@@ -1,5 +1,6 @@
 import { goPackage, goPkgUrl, goReference } from "./data/go-package";
 import { DOC_SUBPAGE_ROUTES } from "./data/docs-routes";
+import blogIndex from "./data/blog-index.json";
 
 const CANONICAL_ORIGIN = "https://treedb.dev";
 const AGENT_ORIGIN = "https://treedb.ai";
@@ -164,7 +165,8 @@ function discoveryResponse(request: Request, pathname: string, agentSite: boolea
   }
 
   const origin = agentSite ? AGENT_ORIGIN : CANONICAL_ORIGIN;
-  const paths = agentSite ? [...AGENT_PAGES.keys()] : Object.keys(DATABASE_PAGES);
+  const blogPaths = ["/blog", ...blogIndex.posts.map(post => `/blog/${post.slug}`)];
+  const paths = agentSite ? [...AGENT_PAGES.keys()] : [...Object.keys(DATABASE_PAGES), ...blogPaths];
   const robots = pathname === "/robots.txt";
   // Only advertise the sitemap. Leave crawler permissions to the zone's managed policy.
   const body = robots

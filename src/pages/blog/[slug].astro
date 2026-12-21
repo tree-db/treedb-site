@@ -1,0 +1,560 @@
+---
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import blogIndexData from "../../data/blog-index.json";
+import { renderMarkdown } from "../../blog/render";
+import type { BlogIndex, BlogPostRecord } from "../../blog/schema";
+import { atlas } from "../../data/atlas.mjs";
+import { collections, defaultCollection } from "../../../public/palette-colors.js";
+
+export function getStaticPaths() {
+  const index = blogIndexData as BlogIndex;
+  const posts = index.posts;
+  const bySlug = new Map(posts.map(post => [post.slug, post]));
+
+  return posts.map((post, idx) => {
+    const fileName = post.sourceFile ?? `${post.slug}.md`;
+    const raw = readFileSync(path.resolve("src/blog/posts", fileName), "utf8");
+    const rendered = renderMarkdown(raw);
+    const newerPost = idx > 0 ? posts[idx - 1] : null;
+    const olderPost = idx < posts.length - 1 ? posts[idx + 1] : null;
+    const backlinkPosts = post.backlinks
+      .map(slug => bySlug.get(slug))
+      .filter((entry): entry is BlogPostRecord => Boolean(entry));
+
+    return {
+      params: { slug: post.slug },
+      props: {
+        post,
+        html: rendered.html,
+        headings: rendered.headings,
+        newerPost,
+        olderPost,
+        backlinkPosts,
+      },
+    };
+  });
+}
+
+const { post, html, headings, newerPost, olderPost, backlinkPosts } = Astro.props;
+
+const studioDefault = collections[defaultCollection];
+const version = (file: string) =>
+  createHash("sha256").update(readFileSync(`public/${file}`)).digest("hex").slice(0, 12);
+const faviconVersion = version("favicon.svg");
+const tree = readFileSync("public/treedb-logo-light.svg", "utf8").replace(
+  "<svg ",
+  '<svg id="studio-tree" ',
+);
+const lightCanvas = studioDefault.paper[2].split(" ")[0];
+const darkCanvas = studioDefault.paper[3].split(" ")[0];
+const ghHref = "https://github.com/tree-db/treedb";
+const nav = [
+  ["/engine", "Engine"],
+  ["/analytics", "Analytics"],
+  ["/object-storage", "Object Storage"],
+  ["/use-cases", "Use Cases"],
+  ["/benchmarks", "Benchmarks"],
+  ["/verification", "Verification"],
+  ["/docs", "Docs"],
+];
+
+const canonicalUrl = post.canonical ?? `https://treedb.dev/blog/${post.slug}`;
+const pageTitle = `${post.title} — TreeDB Blog`;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: post.title,
+  description: post.summary,
+  url: canonicalUrl,
+  datePublished: post.date,
+  ...(post.updated ? { dateModified: post.updated } : {}),
+  author: { "@type": "Organization", name: post.author },
+  keywords: post.tags.join(", "),
+  wordCount: post.wordCount,
+};
+
+function formatDate(isoDate: string): string {
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{pageTitle}</title>
+  <meta name="description" content={post.summary}>
+  <meta name="theme-color" content={lightCanvas} data-light={lightCanvas} data-dark={darkCanvas}>
+  <link rel="canonical" href={canonicalUrl}>
+  <link rel="alternate" type="application/rss+xml" title="TreeDB Engineering Blog RSS" href="/blog/rss.xml">
+  <meta property="og:site_name" content="TreeDB">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content={post.title}>
+  <meta property="og:description" content={post.summary}>
+  <meta property="og:url" content={canonicalUrl}>
+  <meta property="article:published_time" content={post.date}>
+  {post.updated && <meta property="article:modified_time" content={post.updated}>}
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content={post.title}>
+  <meta name="twitter:description" content={post.summary}>
+  <link rel="icon" href={`/favicon.svg?v=${faviconVersion}`} type="image/svg+xml"
+        data-light={`/favicon-light.svg?v=${faviconVersion}`} data-dark={`/favicon-dark.svg?v=${faviconVersion}`}>
+  <link rel="preload" href="/fonts/SourceSansPro-Regular.otf" as="font" type="font/otf" crossorigin>
+  <link rel="preload" href="/fonts/SourceSansPro-Bold.otf" as="font" type="font/otf" crossorigin>
+  <script is:inline define:vars={{ lightCanvas, darkCanvas }}>
+    (function(){
+      var k="treedb-theme",s=null;
+      try{var v=localStorage.getItem(k);if(v==="light"||v==="dark")s=v;}catch(e){}
+      var mq=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");
+      var t=s||(mq&&mq.matches?"dark":"light");
+      var r=document.documentElement;
+      r.dataset.theme=t;
+      r.style.colorScheme=t;
+      var m=document.querySelector('meta[name="theme-color"]');
+      if(m)m.setAttribute("content",t==="dark"?darkCanvas:lightCanvas);
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="preview-banner" role="region" aria-label="Pre-Alpha Developer Preview status">
+    <div class="preview-banner-inner">
+      <p class="preview-banner-text"><span class="preview-banner-badge">Pre-Alpha</span>TreeDB is in Pre-Alpha Developer Preview&nbsp;— APIs &amp; on-disk formats may evolve. Test it out &amp; share feedback on <a class="preview-banner-link" href={ghHref} target="_blank" rel="noopener">GitHub&nbsp;<span aria-hidden="true">→</span></a></p>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-mark" href="/" aria-label="TreeDB home">
+        <svg class="brand-logo" width="32" height="32" aria-hidden="true" set:html={tree} />
+        <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
+      </a>
+      <button class="nav-menu-btn" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+        <a class="nav-ext" href={ghHref} target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+      <div class="header-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
+          <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="blog-post-shell">
+    <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+      <a href="/blog">← All blog posts</a>
+    </nav>
+
+    <article class="blog-article">
+      <header class="blog-article-header">
+        <div class="blog-article-meta">
+          <time datetime={post.date}>{formatDate(post.date)}</time>
+          {post.updated && (
+            <Fragment>
+              <span aria-hidden="true">·</span>
+              <span>Updated <time datetime={post.updated}>{formatDate(post.updated)}</time></span>
+            </Fragment>
+          )}
+          <span aria-hidden="true">·</span>
+          <span>{post.author}</span>
+          <span aria-hidden="true">·</span>
+          <span>{post.readingTimeMinutes} min read</span>
+        </div>
+        <h1 class="blog-article-title">{post.title}</h1>
+        <p class="blog-article-summary">{post.summary}</p>
+        <ul class="blog-tags" aria-label="Tags">
+          {post.tags.map(tag => (
+            <li><a class="blog-tag-chip" href={`/blog?tag=${encodeURIComponent(tag)}`}>{tag}</a></li>
+          ))}
+        </ul>
+      </header>
+
+      <div class={headings.length > 0 ? "blog-layout blog-layout--with-toc" : "blog-layout"}>
+        {headings.length > 0 && (
+          <aside class="blog-toc-wrap">
+            <nav class="blog-toc" aria-label="Table of contents">
+              <p class="blog-toc-title">On this page</p>
+              <ol>
+                {headings.map(heading => (
+                  <li class={`toc-depth-${heading.depth}`}>
+                    <a href={`#${heading.id}`}>{heading.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </aside>
+        )}
+
+        <div class="blog-content-col">
+          <div class="blog-prose" set:html={html} />
+
+          {backlinkPosts.length > 0 && (
+            <section class="blog-backlinks" aria-labelledby="backlinks-heading">
+              <h2 id="backlinks-heading">Referenced by</h2>
+              <ul>
+                {backlinkPosts.map(ref => (
+                  <li>
+                    <a href={`/blog/${ref.slug}`}>{ref.title}</a>
+                    <span class="blog-backlink-date"> — <time datetime={ref.date}>{formatDate(ref.date)}</time></span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {(newerPost || olderPost) && (
+            <nav class="blog-pager" aria-label="Post navigation">
+              <div class="blog-pager-slot">
+                {newerPost && (
+                  <a class="blog-pager-link" href={`/blog/${newerPost.slug}`} rel="prev">
+                    <span class="blog-pager-label">← Newer post</span>
+                    <span class="blog-pager-title">{newerPost.title}</span>
+                  </a>
+                )}
+              </div>
+              <div class="blog-pager-slot blog-pager-slot--next">
+                {olderPost && (
+                  <a class="blog-pager-link" href={`/blog/${olderPost.slug}`} rel="next">
+                    <span class="blog-pager-label">Older post →</span>
+                    <span class="blog-pager-title">{olderPost.title}</span>
+                  </a>
+                )}
+              </div>
+            </nav>
+          )}
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <a class="brand-mark brand-mark--sm" href="/" aria-label="TreeDB home">
+        <svg class="brand-logo" width="22" height="22" aria-hidden="true"><use href="#studio-tree"/></svg>
+        <span class="brand-wordmark">Tree<span class="brand-wordmark-db">DB</span></span>
+      </a>
+      <span>· MIT Licensed · TreeDB database engine</span>
+    </div>
+    <div class="footer-links">
+      {nav.map(([href, label]) => <a href={href}>{label}</a>)}
+      <a href="/blog">Blog</a>
+      <a href="/clickbench">ClickBench</a>
+      <a href={atlas}>Frontier Math Atlas ↗</a>
+      <a href="https://treedb.ai/">TreeDB.ai for coding agents ↗</a>
+      <a href="/llms.txt">llms.txt</a>
+      <a href="/llms-full.txt">llms-full.txt</a>
+      <a href={ghHref} target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </footer>
+  <script is:inline src="/app.js" defer></script>
+</body>
+</html>
+
+<style>
+  .blog-post-shell {
+    width: var(--page-rail);
+    margin: 0 auto;
+    padding: 2.25rem 0 5rem;
+  }
+
+  .blog-breadcrumb {
+    margin-bottom: 1.5rem;
+    font-size: 0.95rem;
+  }
+
+  .blog-breadcrumb a {
+    color: var(--accent-secondary-text);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .blog-breadcrumb a:hover {
+    text-decoration: underline;
+  }
+
+  .blog-article-header {
+    max-width: 52rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 2.25rem;
+  }
+
+  .blog-article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.85rem;
+    font-size: 0.92rem;
+    color: var(--text-dim);
+  }
+
+  .blog-article-title {
+    margin: 0 0 0.9rem;
+    font-size: clamp(1.9rem, 3.8vw, 2.75rem);
+    line-height: 1.15;
+    color: var(--text);
+  }
+
+  .blog-article-summary {
+    margin: 0 0 1.1rem;
+    font-size: 1.15rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+
+  .blog-tags {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .blog-tag-chip {
+    display: inline-block;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    background: var(--accent-tint);
+    border: 1px solid var(--rule);
+    color: var(--accent-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .blog-tag-chip:hover {
+    border-color: var(--accent);
+  }
+
+  .blog-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+
+  @media (min-width: 960px) {
+    .blog-layout--with-toc {
+      grid-template-columns: 15.5rem minmax(0, 1fr);
+    }
+
+    .blog-toc-wrap {
+      position: sticky;
+      top: 5.25rem;
+    }
+  }
+
+  .blog-toc {
+    padding: 1rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+
+  .blog-toc-title {
+    margin: 0 0 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .blog-toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
+    font-size: 0.92rem;
+  }
+
+  .blog-toc a {
+    color: var(--text-muted);
+    text-decoration: none;
+    line-height: 1.35;
+  }
+
+  .blog-toc a:hover {
+    color: var(--accent-text);
+    text-decoration: underline;
+  }
+
+  .blog-toc .toc-depth-3 {
+    padding-left: 0.85rem;
+  }
+
+  .blog-toc .toc-depth-4,
+  .blog-toc .toc-depth-5,
+  .blog-toc .toc-depth-6 {
+    padding-left: 1.5rem;
+  }
+
+  .blog-content-col {
+    max-width: 48rem;
+    min-width: 0;
+  }
+
+  .blog-prose :global(h2) {
+    margin: 2.25rem 0 0.85rem;
+    font-size: 1.55rem;
+    line-height: 1.25;
+    color: var(--text);
+    scroll-margin-top: 5rem;
+  }
+
+  .blog-prose :global(h3) {
+    margin: 1.75rem 0 0.65rem;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    color: var(--text);
+    scroll-margin-top: 5rem;
+  }
+
+  .blog-prose :global(p) {
+    margin: 0 0 1.15rem;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--text-body);
+  }
+
+  .blog-prose :global(ul),
+  .blog-prose :global(ol) {
+    margin: 0 0 1.25rem;
+    padding-left: 1.5rem;
+    display: grid;
+    gap: 0.45rem;
+    font-size: 1.03rem;
+    line-height: 1.65;
+    color: var(--text-body);
+  }
+
+  .blog-prose :global(a) {
+    color: var(--accent-secondary-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .blog-prose :global(code) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9em;
+    padding: 0.12em 0.35em;
+    border-radius: 4px;
+    background: var(--code-pill-bg);
+    color: var(--text);
+  }
+
+  .blog-prose :global(pre) {
+    margin: 0 0 1.4rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--bg-secondary);
+    overflow-x: auto;
+  }
+
+  .blog-prose :global(pre code) {
+    padding: 0;
+    background: transparent;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .blog-prose :global(blockquote) {
+    margin: 0 0 1.25rem;
+    padding: 0.5rem 1.1rem;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-tint);
+    color: var(--text-muted);
+  }
+
+  .blog-backlinks {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .blog-backlinks h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.2rem;
+    color: var(--text);
+  }
+
+  .blog-backlinks ul {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .blog-backlinks a {
+    color: var(--accent-secondary-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .blog-backlinks a:hover {
+    text-decoration: underline;
+  }
+
+  .blog-backlink-date {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+  }
+
+  .blog-pager {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem;
+  }
+
+  .blog-pager-link {
+    display: grid;
+    gap: 0.3rem;
+    padding: 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--surface);
+    text-decoration: none;
+    height: 100%;
+  }
+
+  .blog-pager-link:hover {
+    border-color: var(--accent);
+  }
+
+  .blog-pager-slot--next .blog-pager-link {
+    text-align: right;
+  }
+
+  .blog-pager-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-dim);
+  }
+
+  .blog-pager-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+</style>

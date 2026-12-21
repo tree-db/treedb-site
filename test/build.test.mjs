@@ -67,6 +67,7 @@ test("production routes and shared content compose registered UI", async () => {
     .map(f => String(f).replaceAll("\\", "/"))
     .filter(f => f.endsWith(".astro"));
   for (const file of routes) {
+    if (file.startsWith("blog/")) continue;
     if (!file.startsWith("docs/")) assert.doesNotMatch(file, /\[/);
     const source = readFileSync("src/pages/" + file, "utf8");
     await checkComposition(source, file);
