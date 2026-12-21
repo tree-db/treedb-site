@@ -8,14 +8,16 @@ export async function readAtlasBlock(signal: AbortSignal) {
   if (!manifest.ok) throw new ReadError("Couldn’t load the Atlas file list.");
   const index = await manifest.json();
   const file = index?.remote_segments?.[0];
-  // Restrict even a changed manifest to versioned Atlas log files on math.treedb.dev.
-  if (index?.block_size !== atlasBlockBytes || !Number.isSafeInteger(file?.size) || file.size < atlasBlockBytes ||
-      typeof file.url !== "string" || !/^\.\/release\/segments\/(leaf|value)_vlog\/value-l\d+-\d+\.log$/.test(file.url) ||
-      typeof file.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(file.sha256)) {
+  // Restrict even a changed manifest to canonical content-addressed Atlas log files on math.treedb.dev.
+  const match = typeof file?.object_key === "string"
+    ? /^objects\/([0-9a-f]{2})\/([0-9a-f]{64})\/value-l\d+-\d+\.log$/.exec(file.object_key)
+    : null;
+  if (index?.block_size !== atlasBlockBytes || !Number.isSafeInteger(file?.bytes) || file.bytes < atlasBlockBytes ||
+      typeof file.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(file.sha256) ||
+      !match || match[1] !== file.sha256.slice(0, 2) || match[2] !== file.sha256) {
     throw new ReadError("The Atlas index format changed. Open the live search instead.");
   }
-  const url = new URL(file.url, atlas);
-  url.searchParams.set("v", file.sha256.slice(0, 12));
+  const url = new URL("./release/v1/" + file.object_key, atlas);
   const response = await fetch(url, { ...options, headers: { Range: "bytes=" + atlasRange } });
   if (response.status !== 206 || !response.body) {
     void response.body?.cancel().catch(() => {});
@@ -32,7 +34,7 @@ export async function readAtlasBlock(signal: AbortSignal) {
   const mismatch = new ReadError("The response didn’t match the requested block.");
   let received = 0;
   try {
-    if ((range !== null && range !== `bytes ${atlasRange}/${file.size}`) ||
+    if ((range !== null && range !== `bytes ${atlasRange}/${file.bytes}`) ||
         (length !== null && Number(length) !== atlasBlockBytes)) throw mismatch;
     for (;;) {
       const { value, done } = await reader.read();
@@ -41,7 +43,7 @@ export async function readAtlasBlock(signal: AbortSignal) {
       if (received > atlasBlockBytes) throw mismatch;
     }
     if (received !== atlasBlockBytes) throw mismatch;
-    return { received, size: file.size as number };
+    return { received, size: file.bytes as number };
   } finally {
     void reader.cancel().catch(() => {});
   }

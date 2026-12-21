@@ -6,8 +6,8 @@ export async function checkRangeExample(browser, origin) {
   const demo = page.locator("#range-example");
   const button = demo.getByRole("button");
   const status = demo.getByRole("status");
-  const segment = { url: "./release/segments/leaf_vlog/value-l255-000001.log", sha256: "abcd".repeat(16), size: 33540458 };
-  const url = new URL(segment.url, atlas).href + "?v=" + segment.sha256.slice(0, 12);
+  const segment = { object_key: "objects/ab/" + "abcd".repeat(16) + "/value-l255-000001.log", sha256: "abcd".repeat(16), bytes: 33540458 };
+  const url = new URL("./release/v1/" + segment.object_key, atlas).href;
   let current = segment;
   let reply = { status: 200, body: "ignored range" };
   const requests = [];
@@ -59,12 +59,20 @@ export async function checkRangeExample(browser, origin) {
     assert.match(await status.textContent(), /HTTP 206 · 131,072 bytes received/);
     assert.match(await status.textContent(), /0\.39% of a 33,540,458-byte file/);
     assert.ok(await demo.evaluate(el => el.scrollWidth <= el.clientWidth));
-    const before = requests.length;
-    current = { ...segment, url: "https://example.net/other" };
-    await button.press("Enter");
-    await page.locator('#range-example[data-state="error"]').waitFor();
-    assert.deepEqual(requests.slice(before), [atlasSources.manifest]);
-    assert.match(await status.textContent(), /format changed/);
+    for (const bad of [
+      { ...segment, object_key: "https://example.net/other" },
+      { ...segment, object_key: "objects/cd/" + "abcd".repeat(16) + "/value-l255-000001.log" },
+      { ...segment, sha256: "ab" + "00".repeat(31) },
+      { ...segment, object_key: "objects/ab/" + "abcd".repeat(16) + "/other-l255-000001.log" },
+      { ...segment, bytes: atlasBlockBytes - 1 },
+    ]) {
+      const before = requests.length;
+      current = bad;
+      await button.press("Enter");
+      await page.locator('#range-example[data-state="error"]').waitFor();
+      assert.deepEqual(requests.slice(before), [atlasSources.manifest]);
+      assert.match(await status.textContent(), /format changed/);
+    }
     await page.getByRole("link", { name: "Inspect the request" }).press("Enter");
     const panel = page.locator("#browser-reads[open]");
     assert.equal(await panel.locator("pre").textContent(), atlasBlockCommand);

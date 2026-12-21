@@ -293,7 +293,9 @@ test("Atlas search and the Wasm build agree across the site and plain text guide
   const { atlasBlockCommand, atlasBuild, atlasSearch, atlasSources, atlasReads, atlasRequests, atlasResult, atlasPipeline } = await import("../src/data/atlas.mjs");
   assert.equal(atlasSearch, "https://math.treedb.dev/?q=quantum+group");
   for (const path of readdirSync("dist", { recursive: true }).filter(p => /\.(html|md|txt|xml|js)$/.test(p))) {
-    assert.doesNotMatch(readFileSync("dist/" + path, "utf8"), /formal-papers\.treedb\.dev/i, path);
+    const text = readFileSync("dist/" + path, "utf8");
+    assert.doesNotMatch(text, /formal-papers\.treedb\.dev/i, path);
+    assert.doesNotMatch(text, /\/release\/manifest\.json/i, path);
   }
   for (const path of ["index.html", "index.md", "object-storage/index.html", "object-storage.md", "llms.txt", "llms-full.txt"]) {
     assert.ok(readFileSync("dist/" + path, "utf8").includes(atlasSearch), path);

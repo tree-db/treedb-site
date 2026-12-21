@@ -391,11 +391,11 @@ Full tables & caveats: https://treedb.dev/benchmarks.md
 
 ${atlasReads.map(step => `- **${step.label} · ${step.code}** — ${step.detail}`).join("\n")}
 
-Recorded in Chrome on [Atlas ${atlasRevision.slice(0, 7)}](${atlasSources.checkout}). ${atlasRequests} Search and repeat count only segment bytes. App files, the module and metadata travel separately. A broad query or an empty cache can require more data.
+Recorded in Chrome on [Atlas ${atlasRevision.slice(0, 7)}](${atlasSources.measurement}). ${atlasRequests} Search and repeat count only segment bytes. App files, the module and metadata travel separately. A broad query or an empty cache can require more data.
 
 ## Read part of a file
 
-[Fetch one 128 KiB block](https://treedb.dev/object-storage#range-example) or inspect the headers with \`curl\` and \`jq\`. The [manifest](${atlasSources.manifest}) lists each segment’s size and hash. Use the first 12 characters of the hash to request the same version as the Atlas.
+[Fetch one 128 KiB block](https://treedb.dev/object-storage#range-example) or inspect the headers with \`curl\` and \`jq\`. The [manifest](${atlasSources.manifest}) lists each segment’s byte length, SHA-256 digest and immutable content-addressed \`object_key\`.
 
 \`\`\`sh
 ${atlasBlockCommand}
@@ -413,7 +413,7 @@ From the root of a fresh [Atlas checkout](${atlasSources.checkout}) with Go 1.26
 ${atlasBuild}
 \`\`\`
 
-The [workflow](${atlasSources.build}) serves the web directory with the index under /release/. The [manifest](${atlasSources.manifest}) names the metadata and segments. On a fresh search, filter for .log in the Network panel. Hosts ignoring Range can send an entire segment. Full-pack mode downloads the archive.
+The [workflow](${atlasSources.build}) serves the web directory with the index under /release/v1/. The [manifest](${atlasSources.manifest}) names the metadata and segments. On a fresh search, filter for .log in the Network panel. Hosts ignoring Range can send an entire segment. Full-pack mode downloads the archive.
 
 ## Read a snapshot over HTTP in Go
 
