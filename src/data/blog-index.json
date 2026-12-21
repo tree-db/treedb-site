@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "posts": [
+    {
+      "title": "How this blog compiles into a static SEO site and portable search index",
+      "slug": "static-seo-blog-and-search-index",
+      "url": "/blog/static-seo-blog-and-search-index",
+      "date": "2026-12-18",
+      "author": "TreeDB Engineering",
+      "summary": "A zero-dependency build pipeline that validates Markdown frontmatter strictly, strips drafts from published outputs, and emits deterministic JSON indexes with backlinks.",
+      "excerpt": "Documentation and engineering blogs rarely need a runtime CMS. What they do need is strict validation so broken metadata never reaches production, predictable build artifacts, and a portable search payload that works…",
+      "tags": [
+        "static-site",
+        "seo",
+        "search-index"
+      ],
+      "canonical": "https://treedb.dev/blog/static-seo-blog-and-search-index",
+      "wordCount": 380,
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Strict frontmatter validation",
+          "id": "strict-frontmatter-validation"
+        },
+        {
+          "depth": 2,
+          "text": "Deterministic JSON artifacts",
+          "id": "deterministic-json-artifacts"
+        },
+        {
+          "depth": 2,
+          "text": "Bidirectional backlinks from Markdown",
+          "id": "bidirectional-backlinks-from-markdown"
+        }
+      ],
+      "linksTo": [
+        "crash-safe-snapshot-publishing-and-gc",
+        "zero-server-atlases-on-r2-and-wasm"
+      ],
+      "backlinks": [
+        "zero-server-atlases-on-r2-and-wasm"
+      ],
+      "sourceFile": "static-seo-blog-and-search-index.md"
+    },
+    {
+      "title": "Crash-safe snapshot publishing and mark-and-sweep GC on object storage",
+      "slug": "crash-safe-snapshot-publishing-and-gc",
+      "url": "/blog/crash-safe-snapshot-publishing-and-gc",
+      "date": "2026-12-15",
+      "author": "TreeDB Engineering",
+      "summary": "How treedb.dev/objstore uses immutable content-addressed objects, conditional pointer swaps, and fail-closed reachability GC to keep remote snapshots consistent.",
+      "excerpt": "Object stores give you cheap, durable blob storage, not multi-key transactions. If a publisher overwrites a live manifest before uploading every segment, or a garbage collector deletes a blob still referenced by a…",
+      "tags": [
+        "object-storage",
+        "snapshots",
+        "garbage-collection"
+      ],
+      "canonical": "https://treedb.dev/blog/crash-safe-snapshot-publishing-and-gc",
+      "wordCount": 555,
+      "readingTimeMinutes": 3,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Immutable layout and mirrored publication",
+          "id": "immutable-layout-and-mirrored-publication"
+        },
+        {
+          "depth": 2,
+          "text": "Fenced conditional publishing",
+          "id": "fenced-conditional-publishing"
+        },
+        {
+          "depth": 2,
+          "text": "Fail-closed mark-and-sweep garbage collection",
+          "id": "fail-closed-mark-and-sweep-garbage-collection"
+        },
+        {
+          "depth": 2,
+          "text": "Related notes",
+          "id": "related-notes"
+        }
+      ],
+      "linksTo": [
+        "zero-server-atlases-on-r2-and-wasm"
+      ],
+      "backlinks": [
+        "static-seo-blog-and-search-index",
+        "zero-server-atlases-on-r2-and-wasm"
+      ],
+      "sourceFile": "crash-safe-snapshot-publishing-and-gc.md"
+    },
+    {
+      "title": "Zero-server atlases on R2, HTTP 206 Range, and WebAssembly",
+      "slug": "zero-server-atlases-on-r2-and-wasm",
+      "url": "/blog/zero-server-atlases-on-r2-and-wasm",
+      "date": "2026-12-12",
+      "author": "TreeDB Engineering",
+      "summary": "How math.treedb.dev runs a read-only TreeDB search index in a browser tab using content-addressed R2 segments, HTTP 206 byte ranges, and OPFS caching.",
+      "excerpt": "Static hosting usually forces a choice between shipping a tiny client-side index or operating a search backend. Frontier Math Atlas (math.treedb.dev) avoids running a query server by compiling TreeDB's read-only engine…",
+      "tags": [
+        "object-storage",
+        "wasm",
+        "http-range"
+      ],
+      "canonical": "https://treedb.dev/blog/zero-server-atlases-on-r2-and-wasm",
+      "wordCount": 341,
+      "readingTimeMinutes": 2,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "How the atlas is built and served",
+          "id": "how-the-atlas-is-built-and-served"
+        },
+        {
+          "depth": 2,
+          "text": "Recorded Chrome transfer sizes",
+          "id": "recorded-chrome-transfer-sizes"
+        },
+        {
+          "depth": 2,
+          "text": "Related notes",
+          "id": "related-notes"
+        }
+      ],
+      "linksTo": [
+        "crash-safe-snapshot-publishing-and-gc",
+        "static-seo-blog-and-search-index"
+      ],
+      "backlinks": [
+        "crash-safe-snapshot-publishing-and-gc",
+        "static-seo-blog-and-search-index"
+      ],
+      "sourceFile": "zero-server-atlases-on-r2-and-wasm.md"
+    }
+  ],
+  "tags": [
+    {
+      "tag": "garbage-collection",
+      "count": 1,
+      "slugs": [
+        "crash-safe-snapshot-publishing-and-gc"
+      ]
+    },
+    {
+      "tag": "http-range",
+      "count": 1,
+      "slugs": [
+        "zero-server-atlases-on-r2-and-wasm"
+      ]
+    },
+    {
+      "tag": "object-storage",
+      "count": 2,
+      "slugs": [
+        "crash-safe-snapshot-publishing-and-gc",
+        "zero-server-atlases-on-r2-and-wasm"
+      ]
+    },
+    {
+      "tag": "search-index",
+      "count": 1,
+      "slugs": [
+        "static-seo-blog-and-search-index"
+      ]
+    },
+    {
+      "tag": "seo",
+      "count": 1,
+      "slugs": [
+        "static-seo-blog-and-search-index"
+      ]
+    },
+    {
+      "tag": "snapshots",
+      "count": 1,
+      "slugs": [
+        "crash-safe-snapshot-publishing-and-gc"
+      ]
+    },
+    {
+      "tag": "static-site",
+      "count": 1,
+      "slugs": [
+        "static-seo-blog-and-search-index"
+      ]
+    },
+    {
+      "tag": "wasm",
+      "count": 1,
+      "slugs": [
+        "zero-server-atlases-on-r2-and-wasm"
+      ]
+    }
+  ],
+  "backlinks": {
+    "crash-safe-snapshot-publishing-and-gc": [
+      "static-seo-blog-and-search-index",
+      "zero-server-atlases-on-r2-and-wasm"
+    ],
+    "static-seo-blog-and-search-index": [
+      "zero-server-atlases-on-r2-and-wasm"
+    ],
+    "zero-server-atlases-on-r2-and-wasm": [
+      "crash-safe-snapshot-publishing-and-gc",
+      "static-seo-blog-and-search-index"
+    ]
+  }
+}
