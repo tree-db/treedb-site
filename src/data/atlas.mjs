@@ -1,4 +1,4 @@
-// Build revision from the deployed module and /release/manifest.json.
+// Build revision from the deployed module and /release/v1/manifest.json.
 // Keep the live query unpinned so visitors can search the latest index.
 export const atlas = "https://math.treedb.dev/";
 export const atlasSearch = atlas + "?q=quantum+group";
@@ -11,7 +11,7 @@ export const atlasSources = {
   build: source + "/.github/workflows/deploy-web.yml",
   reader: source + "/tools/treedb-wasm/main_js.go",
   worker: source + "/web/worker.js",
-  manifest: atlas + "release/manifest.json",
+  manifest: atlas + "release/v1/manifest.json",
 };
 
 // Chrome, Dec 12 2026. Sum of response byte ranges on /release/segments/
@@ -43,13 +43,12 @@ runtime="$(go env GOROOT)/lib/wasm"
 cp "$runtime/wasm_exec.js" \
   ../web/wasm/`;
 
-// Follow the Atlas worker’s versioned URL scheme. Index files change daily.
+// Follow the Atlas content-addressed object_key layout. Index files change daily.
 export const atlasBlockBytes = 128 * 1024;
 export const atlasRange = `0-${atlasBlockBytes - 1}`;
 export const atlasBlockCommand = String.raw`base=${atlas.slice(0, -1)}
-file=$(curl -fsS "$base/release/manifest.json" |
-  jq -er '.remote_segments[0] |
-    .url + "?v=" + .sha256[:12]') &&
+file=$(curl -fsS "$base/release/v1/manifest.json" |
+  jq -er '.remote_segments[0].object_key') &&
 curl -fsS --range ${atlasRange} \
   --max-filesize ${atlasBlockBytes} \
-  -D - -o /dev/null "$base/$file"`;
+  -D - -o /dev/null "$base/release/v1/$file"`;

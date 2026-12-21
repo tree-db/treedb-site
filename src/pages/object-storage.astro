@@ -70,13 +70,13 @@ const metadata = {
       <Card variant="split">
         <Group>
           <h2>Read part of a file</h2>
-          <p>The <a href={atlasSources.manifest}>Atlas manifest</a> lists each file’s size and hash. The browser uses the first 12 characters of the hash to request the current version of the file.</p>
+          <p>The <a href={atlasSources.manifest}>Atlas manifest</a> lists each file’s byte length, SHA-256 digest and immutable content-addressed <code>object_key</code>.</p>
           <p>The command uses <code>curl</code> and <code>jq</code> to request bytes 0 through 131,071. Look for <code>206</code> and <code>Content-Range</code>. The number after the slash is the full file size in bytes.</p>
           <p>A host that ignores the range may return <code>200</code> and the entire file. The browser example stops that download. The Atlas can use the full file instead.</p>
         </Group>
         <CodeBlock title="HTTP headers · shell" code={atlasBlockCommand} copy />
       </Card>
-      <p>To inspect a search, filter for <code>.log</code> in your browser’s Network panel. The Atlas serves static files from GitHub Pages through Cloudflare. The same layout works on S3 or R2.</p>
+      <p>To inspect a search, filter for <code>.log</code> in your browser’s Network panel. The Atlas serves immutable segments from Cloudflare R2 via a Worker. The same layout works on S3.</p>
     </Disclosure>
     <Section id="wasm-build">
       <Kicker>From Go to WebAssembly</Kicker>
@@ -87,7 +87,7 @@ const metadata = {
           <h3>Compile the reader</h3>
           <p>Start at the root of a fresh <a href={atlasSources.checkout}>Frontier Math Atlas checkout</a> with Go 1.26. These commands put the module and its matching JavaScript runtime in <code>web/wasm/</code>.</p>
           <CodeBlock title="Go 1.26 · shell" code={atlasBuild} copy />
-          <p>For deployment, serve <code>web/</code> as the site root with the index under <code>/release/</code> on a host that supports byte ranges. The <a href={atlasSources.build}>deployment workflow</a> assembles both.</p>
+          <p>For deployment, serve <code>web/</code> as the site root with the index under <code>/release/v1/</code> on a host that supports byte ranges. The <a href={atlasSources.build}>deployment workflow</a> assembles both.</p>
         </Group>
       </Card>
     </Section>

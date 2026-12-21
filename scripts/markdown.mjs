@@ -395,7 +395,7 @@ Recorded in Chrome on [Atlas ${atlasRevision.slice(0, 7)}](${atlasSources.checko
 
 ## Read part of a file
 
-[Fetch one 128 KiB block](https://treedb.dev/object-storage#range-example) or inspect the headers with \`curl\` and \`jq\`. The [manifest](${atlasSources.manifest}) lists each segment’s size and hash. Use the first 12 characters of the hash to request the same version as the Atlas.
+[Fetch one 128 KiB block](https://treedb.dev/object-storage#range-example) or inspect the headers with \`curl\` and \`jq\`. The [manifest](${atlasSources.manifest}) lists each segment’s byte length, SHA-256 digest and immutable content-addressed \`object_key\`.
 
 \`\`\`sh
 ${atlasBlockCommand}
@@ -413,7 +413,7 @@ From the root of a fresh [Atlas checkout](${atlasSources.checkout}) with Go 1.26
 ${atlasBuild}
 \`\`\`
 
-The [workflow](${atlasSources.build}) serves the web directory with the index under /release/. The [manifest](${atlasSources.manifest}) names the metadata and segments. On a fresh search, filter for .log in the Network panel. Hosts ignoring Range can send an entire segment. Full-pack mode downloads the archive.
+The [workflow](${atlasSources.build}) serves the web directory with the index under /release/v1/. The [manifest](${atlasSources.manifest}) names the metadata and segments. On a fresh search, filter for .log in the Network panel. Hosts ignoring Range can send an entire segment. Full-pack mode downloads the archive.
 
 ## Read a snapshot over HTTP in Go
 
