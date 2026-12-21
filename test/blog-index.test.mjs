@@ -1,0 +1,248 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  compileBlogIndex,
+  extractHeadings,
+  extractInternalBlogLinks,
+  isValidISODate,
+  parseFrontmatter,
+  validateFrontmatter,
+} from "../scripts/blog/build-index.mjs";
+
+function withTempPosts(files, fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "treedb-blog-test-"));
+  try {
+    for (const [name, content] of Object.entries(files)) {
+      fs.writeFileSync(path.join(dir, name), content, "utf8");
+    }
+    return fn(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function makePost(overrides = {}, body = "Opening paragraph with details.\n\n## Section One\n\nBody text.") {
+  const fm = {
+    title: "Test Post",
+    slug: "test-post",
+    date: "2026-12-01",
+    author: "TreeDB Engineering",
+    summary: "Summary line for test post.",
+    tags: ["engineering"],
+    ...overrides,
+  };
+  const lines = ["---"];
+  for (const [key, value] of Object.entries(fm)) {
+    if (value === undefined) continue;
+    if (Array.isArray(value)) {
+      lines.push(`${key}: [${value.map(v => JSON.stringify(v)).join(", ")}]`);
+    } else if (typeof value === "boolean") {
+      lines.push(`${key}: ${value}`);
+    } else {
+      lines.push(`${key}: ${JSON.stringify(value)}`);
+    }
+  }
+  lines.push("---", "", body, "");
+  return lines.join("\n");
+}
+
+test("checked-in blog indexes match deterministic compilation of seed posts", () => {
+  const { siteIndex, searchIndex } = compileBlogIndex({
+    postsDir: path.resolve("src/blog/posts"),
+  });
+  const second = compileBlogIndex({
+    postsDir: path.resolve("src/blog/posts"),
+  });
+
+  assert.equal(JSON.stringify(siteIndex, null, 2), JSON.stringify(second.siteIndex, null, 2));
+  assert.equal(JSON.stringify(searchIndex, null, 2), JSON.stringify(second.searchIndex, null, 2));
+
+  const diskSite = fs.readFileSync(path.resolve("src/data/blog-index.json"), "utf8");
+  const diskPublic = fs.readFileSync(path.resolve("public/blog/index.json"), "utf8");
+  assert.equal(diskSite, JSON.stringify(siteIndex, null, 2) + "\n");
+  assert.equal(diskPublic, JSON.stringify(searchIndex, null, 2) + "\n");
+
+  assert.equal(siteIndex.version, 1);
+  assert.equal(siteIndex.posts.length, 3);
+  assert.deepEqual(
+    siteIndex.posts.map(p => p.slug),
+    [
+      "static-seo-blog-and-search-index",
+      "crash-safe-snapshot-publishing-and-gc",
+      "zero-server-atlases-on-r2-and-wasm",
+    ],
+  );
+
+  for (const post of searchIndex.posts) {
+    assert.equal("sourceFile" in post, false);
+    assert.equal(post.url, `/blog/${post.slug}`);
+    assert.ok(post.wordCount > 100, post.slug);
+    assert.ok(post.readingTimeMinutes >= 1, post.slug);
+    assert.ok(post.excerpt.length > 20, post.slug);
+    assert.ok(post.headings.length >= 2, post.slug);
+  }
+
+  assert.deepEqual(siteIndex.backlinks["zero-server-atlases-on-r2-and-wasm"], [
+    "crash-safe-snapshot-publishing-and-gc",
+    "static-seo-blog-and-search-index",
+  ]);
+  assert.deepEqual(siteIndex.backlinks["crash-safe-snapshot-publishing-and-gc"], [
+    "static-seo-blog-and-search-index",
+    "zero-server-atlases-on-r2-and-wasm",
+  ]);
+  assert.deepEqual(siteIndex.backlinks["static-seo-blog-and-search-index"], [
+    "zero-server-atlases-on-r2-and-wasm",
+  ]);
+});
+
+test("sorting breaks date ties by slug ascending", () => {
+  withTempPosts(
+    {
+      "z.md": makePost({ slug: "zeta", date: "2026-12-10" }),
+      "a.md": makePost({ slug: "alpha", date: "2026-12-10" }),
+      "m.md": makePost({ slug: "middle", date: "2026-12-11" }),
+    },
+    postsDir => {
+      const { siteIndex } = compileBlogIndex({ postsDir });
+      assert.deepEqual(
+        siteIndex.posts.map(p => p.slug),
+        ["middle", "alpha", "zeta"],
+      );
+    },
+  );
+});
+
+test("frontmatter validation fails closed on invalid inputs and duplicate slugs", () => {
+  assert.equal(isValidISODate("2026-12-12"), true);
+  assert.equal(isValidISODate("2026-12-12T08:30:00Z"), true);
+  assert.equal(isValidISODate("2026-02-30"), false);
+  assert.equal(isValidISODate("2026-13-01"), false);
+  assert.equal(isValidISODate("not-a-date"), false);
+
+  for (const field of ["title", "slug", "date", "author", "summary", "tags"]) {
+    assert.throws(
+      () => {
+        const { data } = parseFrontmatter(makePost({ [field]: undefined }), "missing.md");
+        validateFrontmatter(data, "missing.md");
+      },
+      new RegExp(`missing required frontmatter field "${field}"`),
+    );
+  }
+
+  assert.throws(() => {
+    const { data } = parseFrontmatter(makePost({ date: "2026-02-30" }), "bad-date.md");
+    validateFrontmatter(data, "bad-date.md");
+  }, /valid ISO-8601 date/);
+
+  assert.throws(() => {
+    const { data } = parseFrontmatter(
+      makePost({ date: "2026-12-10", updated: "2026-12-09" }),
+      "bad-order.md",
+    );
+    validateFrontmatter(data, "bad-order.md");
+  }, /cannot be earlier/);
+
+  assert.throws(() => {
+    const { data } = parseFrontmatter(makePost({ canonical: "ftp://example.com/p" }), "bad-url.md");
+    validateFrontmatter(data, "bad-url.md");
+  }, /http or https/);
+
+  assert.throws(() => {
+    const { data } = parseFrontmatter(makePost({ tags: ["SEO", "seo"] }), "dup-tag.md");
+    validateFrontmatter(data, "dup-tag.md");
+  }, /duplicate tag/);
+
+  assert.throws(() => {
+    const { data } = parseFrontmatter(makePost({ extraField: "nope" }), "unknown.md");
+    validateFrontmatter(data, "unknown.md");
+  }, /unknown frontmatter field "extraField"/);
+
+  withTempPosts(
+    {
+      "first.md": makePost({ slug: "same-slug" }),
+      "second.md": makePost({ slug: "same-slug", draft: true }),
+    },
+    postsDir => {
+      assert.throws(() => compileBlogIndex({ postsDir }), /duplicate slug "same-slug"/);
+    },
+  );
+});
+
+test("draft posts are validated but never leak into published index or backlinks", () => {
+  withTempPosts(
+    {
+      "pub-a.md": makePost(
+        { slug: "pub-a", date: "2026-12-10", tags: ["public"] },
+        "Read [draft](/blog/secret-draft) and [pub-b](/blog/pub-b#top).",
+      ),
+      "pub-b.md": makePost(
+        { slug: "pub-b", date: "2026-12-09", tags: ["public"] },
+        "Back to [pub-a](/blog/pub-a/?ref=1) and self [self](/blog/pub-b).",
+      ),
+      "draft.md": makePost(
+        { slug: "secret-draft", date: "2026-12-20", draft: true, tags: ["draft-only"] },
+        "Links to [pub-a](/blog/pub-a) and [pub-b](/blog/pub-b).",
+      ),
+    },
+    postsDir => {
+      const { siteIndex, searchIndex } = compileBlogIndex({ postsDir });
+      assert.deepEqual(siteIndex.posts.map(p => p.slug), ["pub-a", "pub-b"]);
+      assert.deepEqual(searchIndex.posts.map(p => p.slug), ["pub-a", "pub-b"]);
+      assert.deepEqual(siteIndex.tags.map(t => t.tag), ["public"]);
+      assert.equal("secret-draft" in siteIndex.backlinks, false);
+      assert.deepEqual(siteIndex.posts[0].linksTo, ["pub-b"]);
+      assert.deepEqual(siteIndex.posts[0].backlinks, ["pub-b"]);
+      assert.deepEqual(siteIndex.posts[1].linksTo, ["pub-a"]);
+      assert.deepEqual(siteIndex.posts[1].backlinks, ["pub-a"]);
+    },
+  );
+
+  withTempPosts(
+    {
+      "broken-draft.md": makePost({ slug: "broken-draft", draft: true, date: "2026-02-31" }),
+    },
+    postsDir => {
+      assert.throws(() => compileBlogIndex({ postsDir }), /valid ISO-8601 date/);
+    },
+  );
+});
+
+test("internal link extraction skips fenced code blocks and inline code spans", () => {
+  const md = [
+    "Real link [one](/blog/alpha-post) and [two](/blog/beta-post/#heading).",
+    "Inline example `[fake](/blog/inline-fake)` should be ignored.",
+    "Double backtick ``[example](/blog/double-fake)`` should be ignored.",
+    "Literal backtick inside ``use `code` and [nested](/blog/nested-fake)`` ignored.",
+    "```md",
+    "[fenced](/blog/fenced-fake)",
+    "```",
+    "````md",
+    "```",
+    "[inner-fenced](/blog/inner-fenced-fake)",
+    "```",
+    "[still-fenced](/blog/still-fenced-fake)",
+    "````",
+    "After outer fence [three](/blog/gamma-post).",
+  ].join("\n");
+
+  assert.deepEqual(extractInternalBlogLinks(md), ["alpha-post", "beta-post", "gamma-post"]);
+});
+
+test("heading ID generation reserves emitted IDs without suffix collisions", () => {
+  const orderA = extractHeadings("## Setup\n## Setup\n## Setup 2");
+  assert.deepEqual(
+    orderA.map(h => h.id),
+    ["setup", "setup-2", "setup-2-2"],
+  );
+  assert.equal(new Set(orderA.map(h => h.id)).size, orderA.length);
+
+  const orderB = extractHeadings("## Setup 2\n## Setup\n## Setup");
+  assert.deepEqual(
+    orderB.map(h => h.id),
+    ["setup-2", "setup", "setup-3"],
+  );
+  assert.equal(new Set(orderB.map(h => h.id)).size, orderB.length);
+});
