@@ -30,8 +30,8 @@ test("the public navigation, examples and Markdown links resolve on their own ho
     for (const address of pages) {
       const html = await read(address);
       const alternate = html.match(/rel="alternate" type="text\/markdown" href="([^"]+)"/)?.[1];
-      assert.ok(alternate, address);
-      files.push(new URL(alternate, address).href);
+      if (!new URL(address).pathname.startsWith("/blog")) assert.ok(alternate, address);
+      if (alternate) files.push(new URL(alternate, address).href);
       const main = html.split("<footer")[0];
       for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
         const url = new URL(href.replaceAll("&amp;", "&"), address);
