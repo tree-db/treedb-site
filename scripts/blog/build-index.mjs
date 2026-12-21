@@ -315,10 +315,10 @@ function stripFencedCodeBlocks(markdown) {
     if (match) {
       const marker = match[1];
       if (!fence) {
-        fence = marker[0];
+        fence = { char: marker[0], length: marker.length };
         continue;
       }
-      if (marker[0] === fence && line.trim() === marker) {
+      if (marker[0] === fence.char && marker.length >= fence.length && line.trim() === marker) {
         fence = null;
         continue;
       }
@@ -328,6 +328,52 @@ function stripFencedCodeBlocks(markdown) {
     }
   }
   return out.join("\n");
+}
+
+function stripInlineCodeSpans(text) {
+  let out = "";
+  let i = 0;
+
+  while (i < text.length) {
+    if (text[i] !== "`") {
+      out += text[i];
+      i += 1;
+      continue;
+    }
+
+    let openEnd = i;
+    while (openEnd < text.length && text[openEnd] === "`") {
+      openEnd += 1;
+    }
+    const tickCount = openEnd - i;
+
+    let closeStart = -1;
+    let j = openEnd;
+    while (j < text.length) {
+      if (text[j] !== "`") {
+        j += 1;
+        continue;
+      }
+      let runEnd = j;
+      while (runEnd < text.length && text[runEnd] === "`") {
+        runEnd += 1;
+      }
+      if (runEnd - j === tickCount) {
+        closeStart = j;
+        break;
+      }
+      j = runEnd;
+    }
+
+    if (closeStart !== -1) {
+      i = closeStart + tickCount;
+    } else {
+      out += text.slice(i, openEnd);
+      i = openEnd;
+    }
+  }
+
+  return out;
 }
 
 function stripInlineMarkdown(text) {
@@ -354,7 +400,7 @@ export function slugifyHeading(text) {
 export function extractHeadings(markdown) {
   const prose = stripFencedCodeBlocks(markdown);
   const headings = [];
-  const usedIds = new Map();
+  const usedIds = new Set();
 
   for (const line of prose.split("\n")) {
     const match = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
@@ -363,9 +409,13 @@ export function extractHeadings(markdown) {
     const text = stripInlineMarkdown(match[2]);
     if (!text) continue;
     const baseId = slugifyHeading(text);
-    const seen = usedIds.get(baseId) ?? 0;
-    usedIds.set(baseId, seen + 1);
-    const id = seen === 0 ? baseId : `${baseId}-${seen + 1}`;
+    let id = baseId;
+    let suffix = 2;
+    while (usedIds.has(id)) {
+      id = `${baseId}-${suffix}`;
+      suffix += 1;
+    }
+    usedIds.add(id);
     headings.push({ depth, text, id });
   }
 
@@ -373,7 +423,7 @@ export function extractHeadings(markdown) {
 }
 
 export function extractInternalBlogLinks(markdown) {
-  const prose = stripFencedCodeBlocks(markdown).replace(/`[^`]*`/g, "");
+  const prose = stripInlineCodeSpans(stripFencedCodeBlocks(markdown));
   const targets = new Set();
   const linkPattern = /\[[^\]]*\]\(\s*\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/?(?:[#?][^)\s]*)?)\s*(?:"[^"]*"|'[^']*')?\s*\)/g;
 

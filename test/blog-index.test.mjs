@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   compileBlogIndex,
+  extractHeadings,
   extractInternalBlogLinks,
   isValidISODate,
   parseFrontmatter,
@@ -213,10 +214,35 @@ test("internal link extraction skips fenced code blocks and inline code spans", 
   const md = [
     "Real link [one](/blog/alpha-post) and [two](/blog/beta-post/#heading).",
     "Inline example `[fake](/blog/inline-fake)` should be ignored.",
+    "Double backtick ``[example](/blog/double-fake)`` should be ignored.",
+    "Literal backtick inside ``use `code` and [nested](/blog/nested-fake)`` ignored.",
     "```md",
     "[fenced](/blog/fenced-fake)",
     "```",
+    "````md",
+    "```",
+    "[inner-fenced](/blog/inner-fenced-fake)",
+    "```",
+    "[still-fenced](/blog/still-fenced-fake)",
+    "````",
+    "After outer fence [three](/blog/gamma-post).",
   ].join("\n");
 
-  assert.deepEqual(extractInternalBlogLinks(md), ["alpha-post", "beta-post"]);
+  assert.deepEqual(extractInternalBlogLinks(md), ["alpha-post", "beta-post", "gamma-post"]);
+});
+
+test("heading ID generation reserves emitted IDs without suffix collisions", () => {
+  const orderA = extractHeadings("## Setup\n## Setup\n## Setup 2");
+  assert.deepEqual(
+    orderA.map(h => h.id),
+    ["setup", "setup-2", "setup-2-2"],
+  );
+  assert.equal(new Set(orderA.map(h => h.id)).size, orderA.length);
+
+  const orderB = extractHeadings("## Setup 2\n## Setup\n## Setup");
+  assert.deepEqual(
+    orderB.map(h => h.id),
+    ["setup-2", "setup", "setup-3"],
+  );
+  assert.equal(new Set(orderB.map(h => h.id)).size, orderB.length);
 });
