@@ -1,12 +1,15 @@
-// Build revision from the deployed module and /release/v1/manifest.json.
+// Historical Dec 12 measurement revision (atlasRevision) and v1-compatible
+// deployment revision (atlasDeployRevision) for /release/v1/manifest.json.
 // Keep the live query unpinned so visitors can search the latest index.
 export const atlas = "https://math.treedb.dev/";
 export const atlasSearch = atlas + "?q=quantum+group";
 export const atlasRevision = "e2995f79f89b2fc6bd90ecad63a42e6d5793904b";
+export const atlasDeployRevision = "2f8c878552a15a9d0f230a32dd7128a904eaa5da";
 const repository = "https://github.com/tree-db/frontier-math";
-const source = repository + "/blob/" + atlasRevision;
+const source = repository + "/blob/" + atlasDeployRevision;
 export const atlasSources = {
-  checkout: repository + "/tree/" + atlasRevision,
+  measurement: repository + "/tree/" + atlasRevision,
+  checkout: repository + "/tree/" + atlasDeployRevision,
   index: source + "/.github/workflows/build-index.yml",
   build: source + "/.github/workflows/deploy-web.yml",
   reader: source + "/tools/treedb-wasm/main_js.go",

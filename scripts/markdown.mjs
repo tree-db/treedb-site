@@ -391,7 +391,7 @@ Full tables & caveats: https://treedb.dev/benchmarks.md
 
 ${atlasReads.map(step => `- **${step.label} · ${step.code}** — ${step.detail}`).join("\n")}
 
-Recorded in Chrome on [Atlas ${atlasRevision.slice(0, 7)}](${atlasSources.checkout}). ${atlasRequests} Search and repeat count only segment bytes. App files, the module and metadata travel separately. A broad query or an empty cache can require more data.
+Recorded in Chrome on [Atlas ${atlasRevision.slice(0, 7)}](${atlasSources.measurement}). ${atlasRequests} Search and repeat count only segment bytes. App files, the module and metadata travel separately. A broad query or an empty cache can require more data.
 
 ## Read part of a file
 
