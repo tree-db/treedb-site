@@ -33,6 +33,25 @@ test("renderMarkdown escapes raw HTML and blocks unsafe URLs", () => {
   assert.equal(sanitizeUrl("/blog/foo"), "/blog/foo");
 });
 
+test("renderMarkdown parses link/image titles safely and handles empty headings without looping", () => {
+  const md = [
+    "## ",
+    "###    ",
+    "",
+    'Link with [title](https://treedb.dev/blog "Read the <blog>").',
+    "",
+    "Image with ![chart](/img/chart.png 'Benchmarks & notes').",
+    "",
+    "Trailing paragraph.",
+  ].join("\n");
+
+  const { html, headings } = renderMarkdown(md);
+  assert.deepEqual(headings, []);
+  assert.match(html, /<a href="https:\/\/treedb\.dev\/blog" title="Read the &lt;blog&gt;">title<\/a>/);
+  assert.match(html, /<img src="\/img\/chart\.png" alt="chart" title="Benchmarks &amp; notes">/);
+  assert.match(html, /<p>Trailing paragraph\.<\/p>/);
+});
+
 test("renderMarkdown handles fenced code length tracking and inline code spans", () => {
   const md = [
     "Inline `a < b && **raw**` and double ``use `tick` and **literal**``.",

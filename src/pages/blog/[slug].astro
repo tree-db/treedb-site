@@ -182,7 +182,7 @@ function formatDate(isoDate: string): string {
         </ul>
       </header>
 
-      <div class="blog-layout">
+      <div class={headings.length > 0 ? "blog-layout blog-layout--with-toc" : "blog-layout"}>
         {headings.length > 0 && (
           <aside class="blog-toc-wrap">
             <nav class="blog-toc" aria-label="Table of contents">
@@ -349,7 +349,7 @@ function formatDate(isoDate: string): string {
   }
 
   @media (min-width: 960px) {
-    .blog-layout {
+    .blog-layout--with-toc {
       grid-template-columns: 15.5rem minmax(0, 1fr);
     }
 

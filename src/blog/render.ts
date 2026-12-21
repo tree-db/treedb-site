@@ -159,36 +159,37 @@ function renderInlineFormatted(raw: string): string {
     }
   }
 
-  // 2. Escape all remaining raw HTML before generating safe markup.
-  out = escapeHtml(out);
-
-  // 3. Images: ![alt](target)
+  // 2. Parse images and links BEFORE HTML-escaping so quoted titles ("..." / '...')
+  // match cleanly; escape every emitted attribute and text value individually.
   out = out.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_match, altText: string, rawTarget: string) => {
     const { url, title } = parseLinkTarget(rawTarget);
     const safe = sanitizeUrl(url);
     if (!safe) {
       return altText;
     }
-    const titleAttr = title ? ` title="${title}"` : "";
-    return stash(`<img src="${safe}" alt="${altText}"${titleAttr}>`);
+    const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
+    return stash(`<img src="${escapeHtml(safe)}" alt="${escapeHtml(altText)}"${titleAttr}>`);
   });
 
-  // 4. Links: [label](target)
   out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label: string, rawTarget: string) => {
     const { url, title } = parseLinkTarget(rawTarget);
     const safe = sanitizeUrl(url);
     if (!safe) {
       return label;
     }
-    const titleAttr = title ? ` title="${title}"` : "";
-    const renderedLabel = label.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
+    const renderedLabel = escapeHtml(label)
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
       .replace(/__([^_]+)__/g, "<strong>$1</strong>")
       .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, "<em>$1</em>")
       .replace(/(?<![A-Za-z0-9_])_([^_]+)_(?![A-Za-z0-9_])/g, "<em>$1</em>");
-    return stash(`<a href="${safe}"${titleAttr}>${renderedLabel}</a>`);
+    return stash(`<a href="${escapeHtml(safe)}"${titleAttr}>${renderedLabel}</a>`);
   });
 
-  // 5. Bold and italic
+  // 3. Escape all remaining raw HTML before generating safe markup.
+  out = escapeHtml(out);
+
+  // 4. Bold and italic
   out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   out = out.replace(/__([^_]+)__/g, "<strong>$1</strong>");
   out = out.replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, "<em>$1</em>");
@@ -249,7 +250,7 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
     }
 
     // ATX headings (# through ######) with deduplicated IDs matching build-index.mjs.
-    const headingMatch = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    const headingMatch = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
     if (headingMatch) {
       const depth = headingMatch[1].length;
       const rawText = headingMatch[2];
@@ -340,6 +341,8 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
     }
     if (paraLines.length > 0) {
       blocks.push(`<p>${renderInlineFormatted(paraLines.join(" "))}</p>`);
+    } else {
+      i += 1;
     }
   }
 
