@@ -271,3 +271,67 @@ test("leaves treedb.ai and treedb.cloud routes completely untouched", async () =
   assert.equal(cloudRes.status, 301);
   assert.equal(cloudRes.headers.get("location"), "https://treedb.dev/");
 });
+
+test("evaluates If-None-Match before Range and rejects upload timestamps in If-Range", async () => {
+  const { handleRequest } = await workerPromise;
+  const env = makeSearchEnv();
+  const url = "https://treedb.dev/search/v1/snapshots/snap-abc123/corpus.bin";
+
+  const inmRangeRes = await handleRequest(
+    new Request(url, {
+      headers: {
+        "If-None-Match": '"etag-corpus-1"',
+        Range: "bytes=0-4",
+      },
+    }),
+    env,
+  );
+  assert.equal(inmRangeRes.status, 304);
+  assert.equal((await inmRangeRes.arrayBuffer()).byteLength, 0);
+
+  // HTTP-date in If-Range must NOT be treated as a strong validator.
+  const dateIfRangeRes = await handleRequest(
+    new Request(url, {
+      headers: {
+        Range: "bytes=0-4",
+        "If-Range": "Wed, 01 Dec 2027 00:00:00 GMT",
+      },
+    }),
+    env,
+  );
+  assert.equal(dateIfRangeRes.status, 200);
+  assert.deepEqual(new Uint8Array(await dateIfRangeRes.arrayBuffer()), CORPUS_BYTES);
+});
+
+test("returns 412 when R2 object ETag changes between HEAD and GET", async () => {
+  const { handleRequest } = await workerPromise;
+  const env = makeMockEnv();
+  env.SEARCH_SNAPSHOTS = {
+    async head() {
+      return {
+        size: CORPUS_BYTES.byteLength,
+        etag: "etag-v1",
+        httpEtag: '"etag-v1"',
+        httpMetadata: { contentType: "application/octet-stream" },
+      };
+    },
+    async get() {
+      return {
+        size: CORPUS_BYTES.byteLength,
+        etag: "etag-v2",
+        httpEtag: '"etag-v2"',
+        httpMetadata: { contentType: "application/octet-stream" },
+        body: new Uint8Array(CORPUS_BYTES),
+      };
+    },
+  };
+
+  const res = await handleRequest(
+    new Request("https://treedb.dev/search/v1/snapshots/snap-abc123/corpus.bin", {
+      headers: { Range: "bytes=0-4" },
+    }),
+    env,
+  );
+  assert.equal(res.status, 412);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+});

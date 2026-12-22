@@ -206,10 +206,17 @@ function renderInlineFormatted(raw: string): string {
 }
 
 export function renderMarkdown(markdown: string): RenderedMarkdown {
+  return renderMarkdownBlocks(markdown, new Set<string>(), "");
+}
+
+function renderMarkdownBlocks(
+  markdown: string,
+  usedIds: Set<string>,
+  idPrefix: string,
+): RenderedMarkdown {
   const lines = stripFrontmatter(markdown).split("\n");
   const blocks: string[] = [];
   const headings: BlogHeading[] = [];
-  const usedIds = new Set<string>();
 
   let i = 0;
   while (i < lines.length) {
@@ -256,7 +263,7 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
       const rawText = headingMatch[2];
       const plainText = stripInlineMarkdown(rawText);
       if (plainText) {
-        const baseId = slugifyHeading(plainText);
+        const baseId = `${idPrefix}${slugifyHeading(plainText)}`;
         let id = baseId;
         let suffix = 2;
         while (usedIds.has(id)) {
@@ -287,7 +294,8 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
       }
       const inner = quoteLines.join("\n").trim();
       if (inner) {
-        const innerRendered = renderMarkdown(inner).html;
+        const quotePrefix = idPrefix ? `${idPrefix}quote-` : "quote-";
+        const innerRendered = renderMarkdownBlocks(inner, usedIds, quotePrefix).html;
         blocks.push(`<blockquote>${innerRendered}</blockquote>`);
       }
       continue;

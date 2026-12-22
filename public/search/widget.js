@@ -121,6 +121,29 @@ export async function createBlockCache(options = {}) {
     }
   }
 
+  async function clearExceptPrefix(prefix) {
+    const safePrefix = sanitizeKey(prefix);
+    for (const [key, value] of memory.entries()) {
+      if (!key.startsWith(safePrefix)) {
+        stats.bytesCached -= value.byteLength;
+        memory.delete(key);
+      }
+    }
+    if (opfsDir && typeof opfsDir.entries === "function" && typeof opfsDir.removeEntry === "function") {
+      try {
+        const toDelete = [];
+        for await (const [name] of opfsDir.entries()) {
+          if (!name.startsWith(safePrefix)) toDelete.push(name);
+        }
+        for (const name of toDelete) {
+          await opfsDir.removeEntry(name).catch(() => {});
+        }
+      } catch {
+        // Ignore OPFS cleanup errors.
+      }
+    }
+  }
+
   return {
     get mode() {
       return opfsDir ? "opfs" : "memory";
@@ -128,6 +151,7 @@ export async function createBlockCache(options = {}) {
     get,
     set,
     clearPrefix,
+    clearExceptPrefix,
     stats() {
       return { ...stats, entries: memory.size };
     },
@@ -215,9 +239,13 @@ export function createRangeClient(options = {}) {
       throw new SearchUnavailableError("Search manifest is empty or malformed.", undefined, res.status);
     }
     manifest = parsed;
-    if (previousId && manifest.snapshot_id && previousId !== manifest.snapshot_id) {
+    if (manifest.snapshot_id) {
       const cache = await getCache();
-      await cache.clearPrefix(`${previousId}:`);
+      if (typeof cache.clearExceptPrefix === "function") {
+        await cache.clearExceptPrefix(`${manifest.snapshot_id}:`);
+      } else if (previousId && previousId !== manifest.snapshot_id) {
+        await cache.clearPrefix(`${previousId}:`);
+      }
     }
     return manifest;
   }
@@ -799,6 +827,8 @@ export function mountSearchWidget(options = {}) {
             aria-label="Search TreeDB"
             aria-controls="treedb-search-results"
             aria-autocomplete="list"
+            role="combobox"
+            aria-expanded="true"
           />
           <button class="treedb-search-close" type="button" aria-label="Close search">Esc</button>
         </div>
@@ -899,6 +929,15 @@ export function mountSearchWidget(options = {}) {
     }
   }
 
+  function updateActiveDescendant() {
+    if (!inputEl) return;
+    if (state.status === "ready" && state.activeIndex >= 0 && state.activeIndex < state.results.length) {
+      inputEl.setAttribute("aria-activedescendant", `treedb-search-option-${state.activeIndex}`);
+    } else {
+      inputEl.removeAttribute("aria-activedescendant");
+    }
+  }
+
   function updateActiveHighlight() {
     if (!resultsEl) return;
     for (const li of resultsEl.querySelectorAll("[data-result-index]")) {
@@ -906,6 +945,7 @@ export function mountSearchWidget(options = {}) {
       li.classList.toggle("is-active", active);
       li.setAttribute("aria-selected", active ? "true" : "false");
     }
+    updateActiveDescendant();
   }
 
   function renderTabs() {
@@ -954,6 +994,7 @@ export function mountSearchWidget(options = {}) {
 
     if (state.status !== "ready") {
       resultsEl.innerHTML = "";
+      updateActiveDescendant();
       return;
     }
 
@@ -962,6 +1003,7 @@ export function mountSearchWidget(options = {}) {
         ? `No matches for "${escapeHtml(state.query.trim())}" in ${FACET_LABELS[state.facet] ?? "All"}.`
         : "Type to search TreeDB documentation, API symbols, guides, and blog posts.";
       resultsEl.innerHTML = `<li class="treedb-search-empty">${message}</li>`;
+      updateActiveDescendant();
       return;
     }
 
@@ -974,6 +1016,7 @@ export function mountSearchWidget(options = {}) {
         : "";
       return `
         <li
+          id="treedb-search-option-${idx}"
           class="treedb-search-item${active ? " is-active" : ""}"
           role="option"
           aria-selected="${active ? "true" : "false"}"
@@ -993,6 +1036,7 @@ export function mountSearchWidget(options = {}) {
         </li>
       `;
     }).join("");
+    updateActiveDescendant();
   }
 
   async function renderFooterMeta() {
@@ -1083,10 +1127,41 @@ export function mountSearchWidget(options = {}) {
     lastFocused = null;
   }
 
+  function getFocusableElements() {
+    if (!backdrop) return [];
+    const dialog = backdrop.querySelector(".treedb-search-dialog");
+    if (!dialog) return [];
+    return [...dialog.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )].filter(el => el instanceof HTMLElement && !el.hidden && el.offsetParent !== null);
+  }
+
   function onGlobalKeydown(event) {
-    if (event.key === "Escape" && state.open) {
+    if (!state.open) return;
+    if (event.key === "Escape") {
       event.preventDefault();
       close();
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusables = getFocusableElements();
+      if (focusables.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      const dialog = backdrop?.querySelector(".treedb-search-dialog");
+      if (event.shiftKey) {
+        if (active === first || !dialog?.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !dialog?.contains(active)) {
+        event.preventDefault();
+        first.focus();
+      }
     }
   }
   document.addEventListener("keydown", onGlobalKeydown);

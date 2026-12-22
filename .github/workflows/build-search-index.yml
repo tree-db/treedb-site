@@ -62,10 +62,12 @@ jobs:
 
       - name: Stage snapshot (dry-run)
         if: ${{ inputs.dry_run || steps.r2_gate.outputs.configured != 'true' }}
+        env:
+          SNAPSHOT_ID: ${{ inputs.snapshot_id }}
         run: |
           extra_args=()
-          if [ -n "${{ inputs.snapshot_id }}" ]; then
-            extra_args+=(--snapshot-id "${{ inputs.snapshot_id }}")
+          if [ -n "${SNAPSHOT_ID}" ]; then
+            extra_args+=(--snapshot-id "${SNAPSHOT_ID}")
           fi
           python3 scripts/search/publish_r2.py \
             --bucket "${R2_BUCKET}" \
@@ -87,10 +89,11 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SNAPSHOT_ID: ${{ inputs.snapshot_id }}
         run: |
           extra_args=()
-          if [ -n "${{ inputs.snapshot_id }}" ]; then
-            extra_args+=(--snapshot-id "${{ inputs.snapshot_id }}")
+          if [ -n "${SNAPSHOT_ID}" ]; then
+            extra_args+=(--snapshot-id "${SNAPSHOT_ID}")
           fi
           python3 scripts/search/publish_r2.py \
             --bucket "${R2_BUCKET}" \

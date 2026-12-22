@@ -21,9 +21,31 @@ export const ALLOWED_FRONTMATTER_KEYS = new Set([
 export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const ISO_DATE_PATTERN =
-  /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|([+-])(\d{2}):(\d{2})))?$/;
+  /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:Z|([+-])(\d{2}):(\d{2})))?$/;
 
 const WORDS_PER_MINUTE = 220;
+
+export function parseISODateNanos(value) {
+  const match = ISO_DATE_PATTERN.exec(value);
+  if (!match) return null;
+  const frac = match[7] ?? "";
+  const withoutFrac = frac ? value.replace(`.${frac}`, "") : value;
+  const wholeMs = Date.parse(withoutFrac);
+  if (!Number.isFinite(wholeMs)) return null;
+  const wholeSec = BigInt(Math.trunc(wholeMs / 1000));
+  const nanos = BigInt(frac.padEnd(9, "0"));
+  return wholeSec * 1_000_000_000n + nanos;
+}
+
+export function compareISODates(a, b) {
+  const na = parseISODateNanos(a);
+  const nb = parseISODateNanos(b);
+  if (na !== null && nb !== null) {
+    return na < nb ? -1 : na > nb ? 1 : 0;
+  }
+  const delta = Date.parse(a) - Date.parse(b);
+  return delta < 0 ? -1 : delta > 0 ? 1 : 0;
+}
 
 export function isValidISODate(value) {
   if (typeof value !== "string") return false;
@@ -279,7 +301,7 @@ export function validateFrontmatter(input, sourceLabel = "<unknown>") {
       throw new Error(`${sourceLabel}: "updated" must be a valid ISO-8601 date`);
     }
     const updated = input.updated.trim();
-    if (Date.parse(updated) < Date.parse(result.date)) {
+    if (compareISODates(updated, result.date) < 0) {
       throw new Error(`${sourceLabel}: "updated" cannot be earlier than "date"`);
     }
     result.updated = updated;
@@ -330,7 +352,7 @@ function stripFencedCodeBlocks(markdown) {
   return out.join("\n");
 }
 
-function stripInlineCodeSpans(text) {
+function stripInlineCodeSpansInBlock(text) {
   let out = "";
   let i = 0;
 
@@ -374,6 +396,15 @@ function stripInlineCodeSpans(text) {
   }
 
   return out;
+}
+
+function stripInlineCodeSpans(text) {
+  // Scope inline code span matching to each paragraph so an unclosed backtick
+  // cannot swallow the remainder of the post across blank lines.
+  return text
+    .split(/(\n[ \t]*\n)/)
+    .map((part, idx) => (idx % 2 === 1 ? part : stripInlineCodeSpansInBlock(part)))
+    .join("");
 }
 
 function stripInlineMarkdown(text) {
@@ -539,7 +570,7 @@ export function compileBlogIndex({ postsDir }) {
   });
 
   rawRecords.sort((a, b) => {
-    const delta = Date.parse(b.date) - Date.parse(a.date);
+    const delta = compareISODates(b.date, a.date);
     if (delta !== 0) return delta;
     return compareStrings(a.slug, b.slug);
   });

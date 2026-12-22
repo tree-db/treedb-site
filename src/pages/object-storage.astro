@@ -75,8 +75,8 @@ const metadata = {
         <Walkthrough title="Where Object-Storage Search fits" steps={objectStorageUseCases} />
         <Group>
           <h3>The 3-step loop: Corpus → TreeDB Snapshot → Object Storage + WASM</h3>
-          <p>Start from any static corpus (Markdown, JSONL, Lean, statutes or source code), build an immutable snapshot with <code>treedb-index</code>, and host the output beside the WASM reader. Read the <a href={atlasExtending}>extending guide</a> for the <code>objsearch</code> schema and custom adapters.</p>
-          <CodeBlock title="3-step loop · shell" code={objsearchLoop} copy />
+          <p>Start from any static corpus (Markdown, JSONL, Lean, statutes or source code), build an immutable snapshot with <code>treedb-index</code>, and host the output beside the WASM reader. The copyable loop below uses <code>frontier-math</code> inputs: generate the resolved source manifest (<code>repos.json</code>) first, and stage the browser assets (<code>web/</code>) alongside the snapshot (<code>/release/v1/</code>) before serving. Read the <a href={atlasExtending}>extending guide</a> for the <code>objsearch</code> schema and custom adapters.</p>
+          <CodeBlock title="3-step loop (frontier-math) · shell" code={objsearchLoop} copy />
           <p>On <code>treedb.dev</code>, press <code>Cmd+K</code> or <code>/</code> to query the live <code>/search/v1/*</code> index served from Cloudflare R2. For public corpora, explore <a href="https://math.treedb.dev/">math.treedb.dev</a>, <a href="https://pequalnp.treedb.dev/">pequalnp.treedb.dev</a> and <a href="https://law.treedb.dev/">law.treedb.dev</a>.</p>
         </Group>
       </Card>

@@ -57,16 +57,19 @@ export const objectStorageUseCases = [
   },
 ];
 
-export const objsearchLoop = `# 1. Corpus → validate schema & documents (objsearch)
+export const objsearchLoop = `# Frontier Math example (run from a frontier-math checkout)
+# 1. Corpus → validate schema & documents (objsearch)
 cd tools && go test -race -v ./internal/objsearch/...
 
-# 2. TreeDB Snapshot → build immutable metadata + content-addressed segments
+# 2. TreeDB Snapshot → generate resolved source manifest (../repos.json)
+#    using the frontier-math pipeline, then build immutable segments
 go run ./treedb-index build \\
   --config ../web/search.config.json \\
   --sources-json ../repos.json \\
   --out ../release/v1
 
-# 3. R2 / S3 / GitHub Releases → compile the WASM reader and serve /release/v1/
+# 3. R2 / S3 / GitHub Releases → compile the WASM reader, then stage
+#    ../web/ browser assets alongside ../release/v1/ (at /release/v1/) before serving
 mkdir -p ../web/wasm
 GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" \\
   -o ../web/wasm/treedb.wasm ./treedb-wasm

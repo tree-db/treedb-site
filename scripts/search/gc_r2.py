@@ -4,9 +4,14 @@
 Always preserves:
   - <prefix>/manifest.json
   - <prefix>/previous_snapshot.json
+  - <prefix>/rollback_pending.json
   - All snapshot objects referenced by manifest.json
   - All snapshot objects referenced by previous_snapshot.json (rollback safety)
-  - Any object younger than --keep-min-age-hours
+  - All snapshot objects referenced by rollback_pending.json (in-flight rollback)
+  - Any object younger than --keep-min-age-hours (default grace window: 24h)
+
+NOTE: Standalone rollback (`publish_r2.py --rollback`) must be serialized with
+`gc_r2.py --apply` so GC never races with an active rollback swap.
 """
 
 from __future__ import annotations
@@ -92,10 +97,12 @@ def compute_protected_set(
     prefix: str,
     current_manifest: dict[str, Any] | None,
     previous_pointer: dict[str, Any] | None,
+    pending_rollback: dict[str, Any] | None = None,
 ) -> tuple[set[str], set[str]]:
     protected_keys = {
         f"{prefix}/manifest.json",
         f"{prefix}/previous_snapshot.json",
+        f"{prefix}/rollback_pending.json",
     }
     protected_snapshots: set[str] = set()
 
@@ -110,6 +117,12 @@ def compute_protected_set(
         prev_keys, prev_sids = protected_keys_from_manifest(previous_pointer.get("previous_manifest"))
         protected_keys.update(prev_keys)
         protected_snapshots.update(prev_sids)
+
+    if isinstance(pending_rollback, dict):
+        for field in ("original_manifest", "target_manifest"):
+            pend_keys, pend_sids = protected_keys_from_manifest(pending_rollback.get(field))
+            protected_keys.update(pend_keys)
+            protected_snapshots.update(pend_sids)
 
     return protected_keys, protected_snapshots
 
@@ -145,11 +158,18 @@ def run_gc(args: argparse.Namespace) -> int:
     prefix = normalize_prefix(args.prefix)
     manifest_key = f"{prefix}/manifest.json"
     prev_key = f"{prefix}/previous_snapshot.json"
+    pending_key = f"{prefix}/rollback_pending.json"
     client = make_r2_client()
 
     current_manifest = read_json_object(client, args.bucket, manifest_key)
     previous_pointer = read_json_object(client, args.bucket, prev_key)
-    protected_keys, protected_snapshots = compute_protected_set(prefix, current_manifest, previous_pointer)
+    pending_rollback = read_json_object(client, args.bucket, pending_key)
+    protected_keys, protected_snapshots = compute_protected_set(
+        prefix,
+        current_manifest,
+        previous_pointer,
+        pending_rollback,
+    )
 
     cutoff = datetime.now(timezone.utc) - timedelta(hours=args.keep_min_age_hours)
     objects = list_objects(client, args.bucket, f"{prefix}/snapshots/")
@@ -180,9 +200,18 @@ def run_gc(args: argparse.Namespace) -> int:
     }
 
     if args.apply and candidates:
+        errors: list[dict[str, Any]] = []
         for i in range(0, len(candidates), 1000):
             batch = [{"Key": k} for k in candidates[i : i + 1000]]
-            client.delete_objects(Bucket=args.bucket, Delete={"Objects": batch, "Quiet": True})
+            resp = client.delete_objects(Bucket=args.bucket, Delete={"Objects": batch, "Quiet": True})
+            batch_errors = resp.get("Errors", []) if isinstance(resp, dict) else []
+            if batch_errors:
+                errors.extend(batch_errors)
+        if errors:
+            summary["errors"] = errors
+            summary["deleted_count"] = len(candidates) - len(errors)
+            print(json.dumps(summary, indent=2))
+            raise RuntimeError(f"Bulk delete failed for {len(errors)} object(s)")
         summary["deleted_count"] = len(candidates)
 
     print(json.dumps(summary, indent=2))
