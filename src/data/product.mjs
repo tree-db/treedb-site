@@ -2,7 +2,7 @@
 export const headline = ["One database", "for documents,", "search and analytics."];
 export const engineIntro = {
   title: headline.join(" "),
-  description: "Store JSON by key, search by text or vector, and count events. Embed TreeDB in Go or run it as a server.",
+  description: "Store JSON by key, search by text or vector, and count events. Embed TreeDB in Go, Rust, or Python, or run it as a server.",
 };
 export const searchExample = {
   title: "Find documents by keyword and meaning",

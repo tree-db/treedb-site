@@ -13,6 +13,7 @@
   "/docs/guides/document-chunking": "/docs/guides/document-chunking.md",
   "/docs/guides/document-embedding": "/docs/guides/document-embedding.md",
   "/docs/guides/jsonl-migration": "/docs/guides/jsonl-migration.md",
+  "/docs/guides/embedded-bindings": "/docs/guides/embedded-bindings.md",
   "/docs/pkg/treedb": "/docs/pkg/treedb.md",
   "/docs/pkg/engine/kv": "/docs/pkg/engine/kv.md",
   "/docs/pkg/engine/db": "/docs/pkg/engine/db.md",

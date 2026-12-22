@@ -24,4 +24,25 @@ export const examples = [
   -dir ./data-native -profile command_wal_durable \\
   -addr 127.0.0.1:17130`,
   },
+  {
+    id: "eng-rust", label: "Embedded Rust",
+    code: `use treedb_embedded::{Database, SqlParam};
+
+let db = Database::open("./my_data")?;
+db.set(b"hello", b"treedb")?;
+db.execute("CREATE TABLE notes (_id TEXT PRIMARY KEY, body TEXT NOT NULL) ENGINE = row;", &[])?;
+db.execute("INSERT INTO notes VALUES ($1, $2)", &[SqlParam::String("n1".into()), SqlParam::String("hello".into())])?;
+db.close()?;`,
+  },
+  {
+    id: "eng-python", label: "Embedded Python",
+    code: `import treedb
+
+with treedb.open("./my_data", profile="command_wal_durable", sizing="embedded") as db:
+    db.set(b"hello", b"world")
+    col = db.create_collection('{"name":"events"}')
+    col.ingest_files(["data/*.parquet"], format="auto")
+    db.execute("CREATE TABLE notes (_id TEXT PRIMARY KEY, body TEXT NOT NULL) ENGINE = row;")
+    print(db.execute("SELECT COUNT(*) FROM notes").fetchall())`,
+  },
 ];

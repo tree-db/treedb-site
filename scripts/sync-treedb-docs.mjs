@@ -114,6 +114,13 @@ const GUIDE_SPECS = [
     shortTitle: "JSONL migration",
     order: 11,
   },
+  {
+    src: "docs/guides/embedded-bindings.md",
+    slug: "guides/embedded-bindings",
+    section: "Guides",
+    shortTitle: "Embedded bindings (Rust & Python)",
+    order: 12,
+  },
 ];
 
 const SRC_TO_ROUTE = new Map(GUIDE_SPECS.map((g) => [g.src, `/docs/${g.slug}`]));
