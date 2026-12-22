@@ -904,7 +904,8 @@ ${reproduceCommands.powerLoss}
     "For a single page, request its `.md` URL or send `Accept: text/markdown`.",
     ...pages.map(page => "---\n\n" + page.trim()),
   ].join("\n\n") + "\n";
-  const embeddedGuide = docsGuides.find(g => g.slug === "guides/embedded-bindings");
+  const guidesJson = JSON.parse(readFileSync(new URL("../src/data/treedb-guides.json", import.meta.url), "utf8"));
+  const embeddedGuide = (guidesJson.guides || []).find(g => g.slug === "guides/embedded-bindings");
   const embeddedGuideMd = embeddedGuide ? `# ${embeddedGuide.title}\n\n${embeddedGuide.body}\n` : "";
   const llmsFull = fullGuide("TreeDB database engine", [
     indexMd, useCasesMd, engineMd, objectStorageMd, analyticsMd, benchmarksMd, clickbenchMd, verificationMd, docsMd,
