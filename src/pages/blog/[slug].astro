@@ -14,8 +14,24 @@ export function getStaticPaths() {
   const bySlug = new Map(posts.map(post => [post.slug, post]));
 
   return posts.map((post, idx) => {
+    if ((post as BlogPostRecord & { draft?: boolean }).draft === true) {
+      throw new Error(`Refusing to publish draft blog index entry "${post.slug}"; rebuild blog index.`);
+    }
     const fileName = post.sourceFile ?? `${post.slug}.md`;
     const raw = readFileSync(path.resolve("src/blog/posts", fileName), "utf8");
+    const normalized = raw.replace(/\r\n/g, "\n");
+    if (normalized.startsWith("---\n")) {
+      const endIdx = normalized.indexOf("\n---", 4);
+      const fmBlock = endIdx === -1 ? "" : normalized.slice(4, endIdx);
+      if (/^draft\s*:\s*true\s*$/m.test(fmBlock)) {
+        throw new Error(`Refusing to publish draft blog post "${post.slug}" (${fileName}); rebuild blog index.`);
+      }
+      const slugMatch = /^slug\s*:\s*(?:"([^"]*)"|'([^']*)'|(\S+))\s*$/m.exec(fmBlock);
+      const sourceSlug = slugMatch ? (slugMatch[1] ?? slugMatch[2] ?? slugMatch[3]).trim() : "";
+      if (sourceSlug && sourceSlug !== post.slug) {
+        throw new Error(`Blog index slug mismatch for "${post.slug}": "${fileName}" has slug "${sourceSlug}"`);
+      }
+    }
     const rendered = renderMarkdown(raw);
     const newerPost = idx > 0 ? posts[idx - 1] : null;
     const olderPost = idx < posts.length - 1 ? posts[idx + 1] : null;

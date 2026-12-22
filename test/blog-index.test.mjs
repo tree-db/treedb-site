@@ -246,3 +246,44 @@ test("heading ID generation reserves emitted IDs without suffix collisions", () 
   );
   assert.equal(new Set(orderB.map(h => h.id)).size, orderB.length);
 });
+
+test("unclosed inline backticks do not swallow links in subsequent paragraphs", () => {
+  const md = [
+    "Paragraph with an unclosed `backtick here.",
+    "",
+    "Next paragraph links to [valid-post](/blog/valid-post) and `code`.",
+  ].join("\n");
+  assert.deepEqual(extractInternalBlogLinks(md), ["valid-post"]);
+});
+
+test("date comparison preserves sub-millisecond precision for updated and sorting", () => {
+  withTempPosts(
+    {
+      "bad-updated.md": makePost({
+        slug: "bad-updated",
+        date: "2026-12-10T00:00:00.123456789Z",
+        updated: "2026-12-10T00:00:00.123456788Z",
+      }),
+    },
+    postsDir => {
+      assert.throws(() => compileBlogIndex({ postsDir }), /cannot be earlier than "date"/);
+    },
+  );
+
+  withTempPosts(
+    {
+      "earlier.md": makePost({
+        slug: "earlier",
+        date: "2026-12-10T00:00:00.000100000Z",
+      }),
+      "later.md": makePost({
+        slug: "later",
+        date: "2026-12-10T00:00:00.000200000Z",
+      }),
+    },
+    postsDir => {
+      const { siteIndex } = compileBlogIndex({ postsDir });
+      assert.deepEqual(siteIndex.posts.map(p => p.slug), ["later", "earlier"]);
+    },
+  );
+});

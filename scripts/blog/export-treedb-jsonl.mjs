@@ -90,6 +90,12 @@ export function buildBlogAtlas({
     if (frontmatter.draft === true) {
       throw new Error(`Refusing to export draft post "${id}" (${fileName})`);
     }
+    const sourceSlug = typeof frontmatter.slug === "string" ? frontmatter.slug.trim() : "";
+    if (sourceSlug !== id) {
+      throw new Error(
+        `Slug mismatch for post "${id}": source file "${fileName}" has slug "${sourceSlug}"`,
+      );
+    }
 
     const url =
       typeof post.canonical === "string" && post.canonical.trim().length > 0

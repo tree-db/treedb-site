@@ -8,6 +8,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,6 +18,7 @@ DEFAULT_BUCKET = "treedb-site-snapshots-prod"
 DEFAULT_PREFIX = "search/v1"
 IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"
 MUTABLE_CACHE_CONTROL = "public, max-age=60, stale-while-revalidate=300"
+SNAPSHOT_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 
 def utc_now_iso() -> str:
@@ -67,12 +69,18 @@ def collect_snapshot_files(source_dir: Path) -> list[dict[str, Any]]:
     return entries
 
 
+def validate_snapshot_id(snapshot_id: str) -> str:
+    cleaned = snapshot_id.strip()
+    if not SNAPSHOT_ID_RE.match(cleaned) or ".." in cleaned:
+        raise ValueError(
+            f"Invalid snapshot id: {snapshot_id!r} (must match {SNAPSHOT_ID_RE.pattern} without '..')"
+        )
+    return cleaned
+
+
 def derive_snapshot_id(entries: list[dict[str, Any]], explicit: str | None) -> str:
     if explicit:
-        cleaned = explicit.strip()
-        if not cleaned or "/" in cleaned or ".." in cleaned:
-            raise ValueError(f"Invalid snapshot id: {explicit!r}")
-        return cleaned
+        return validate_snapshot_id(explicit)
     digest = hashlib.sha256()
     for entry in entries:
         digest.update(f"{entry['path']}:{entry['size']}:{entry['sha256']}\n".encode("utf-8"))
@@ -164,34 +172,81 @@ def put_json_object(client: Any, bucket: str, key: str, payload: dict[str, Any])
     )
 
 
+def head_object(client: Any, bucket: str, key: str) -> dict[str, Any] | None:
+    try:
+        return client.head_object(Bucket=bucket, Key=key)
+    except Exception as exc:  # noqa: BLE001
+        code = str(getattr(exc, "response", {}).get("Error", {}).get("Code", ""))
+        if code in ("NoSuchKey", "NotFound", "404"):
+            return None
+        raise
+
+
+def delete_object_if_exists(client: Any, bucket: str, key: str) -> None:
+    try:
+        client.delete_object(Bucket=bucket, Key=key)
+    except Exception as exc:  # noqa: BLE001
+        code = str(getattr(exc, "response", {}).get("Error", {}).get("Code", ""))
+        if code in ("NoSuchKey", "NotFound", "404"):
+            return
+        raise
+
+
 def rollback(args: argparse.Namespace) -> int:
+    """Swap manifest.json back to previous_snapshot.json using a recoverable WAL record.
+
+    NOTE: Do not run concurrently with gc_r2.py --apply; serialize standalone
+    rollbacks against garbage collection.
+    """
     prefix = normalize_prefix(args.prefix)
     manifest_key = f"{prefix}/manifest.json"
     prev_key = f"{prefix}/previous_snapshot.json"
+    pending_key = f"{prefix}/rollback_pending.json"
     if args.dry_run:
         print(f"[dry-run] Would rollback s3://{args.bucket}/{manifest_key} from s3://{args.bucket}/{prev_key}")
         return 0
 
     client = make_r2_client()
-    prev = read_json_object(client, args.bucket, prev_key)
-    if not prev or "previous_manifest" not in prev:
-        raise RuntimeError(f"No rollback pointer found at s3://{args.bucket}/{prev_key}")
+    pending = read_json_object(client, args.bucket, pending_key)
+    if pending and isinstance(pending.get("target_manifest"), dict):
+        restored = pending["target_manifest"]
+        original_current = pending.get("original_manifest")
+    else:
+        prev = read_json_object(client, args.bucket, prev_key)
+        if not prev or "previous_manifest" not in prev:
+            raise RuntimeError(f"No rollback pointer found at s3://{args.bucket}/{prev_key}")
+        original_current = read_json_object(client, args.bucket, manifest_key)
+        restored = prev["previous_manifest"]
+        put_json_object(
+            client,
+            args.bucket,
+            pending_key,
+            {
+                "schema_version": 1,
+                "recorded_at": utc_now_iso(),
+                "original_manifest": original_current,
+                "target_manifest": restored,
+            },
+        )
 
     current = read_json_object(client, args.bucket, manifest_key)
-    restored = prev["previous_manifest"]
-    put_json_object(client, args.bucket, manifest_key, restored)
-    if current and current.get("snapshot_id") != restored.get("snapshot_id"):
+    if not current or current.get("snapshot_id") != restored.get("snapshot_id"):
+        put_json_object(client, args.bucket, manifest_key, restored)
+
+    if original_current and original_current.get("snapshot_id") != restored.get("snapshot_id"):
         put_json_object(
             client,
             args.bucket,
             prev_key,
             {
                 "schema_version": 1,
-                "rollback_snapshot_id": current.get("snapshot_id"),
+                "rollback_snapshot_id": original_current.get("snapshot_id"),
                 "recorded_at": utc_now_iso(),
-                "previous_manifest": current,
+                "previous_manifest": original_current,
             },
         )
+
+    delete_object_if_exists(client, args.bucket, pending_key)
     print(f"Rolled back {manifest_key} to snapshot_id={restored.get('snapshot_id')}")
     return 0
 
@@ -223,8 +278,17 @@ def publish(args: argparse.Namespace) -> int:
     client = make_r2_client()
 
     # 1. Upload immutable snapshot files first so manifest never points at missing objects.
+    #    Refuse to overwrite an existing immutable key with different content.
     for entry in entries:
         key = f"{prefix}/snapshots/{snapshot_id}/{entry['path']}"
+        existing = head_object(client, args.bucket, key)
+        if existing is not None:
+            existing_sha = (existing.get("Metadata") or {}).get("sha256")
+            if existing_sha == entry["sha256"]:
+                continue
+            raise RuntimeError(
+                f"Refusing to overwrite existing immutable snapshot key: s3://{args.bucket}/{key}"
+            )
         with entry["local_path"].open("rb") as fh:
             client.put_object(
                 Bucket=args.bucket,
@@ -232,6 +296,7 @@ def publish(args: argparse.Namespace) -> int:
                 Body=fh,
                 ContentType=entry["content_type"],
                 CacheControl=IMMUTABLE_CACHE_CONTROL,
+                Metadata={"sha256": entry["sha256"]},
             )
 
     # 2. Record previous_snapshot.json rollback pointer before updating manifest.json.

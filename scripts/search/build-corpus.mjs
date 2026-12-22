@@ -10,7 +10,7 @@ export const DEFAULT_SITE_URL = "https://treedb.dev";
 export const DEFAULT_CORPUS_ID = "treedb-dev";
 export const DEFAULT_CORPUS_PREFIX = "treedb-dev";
 export const DEFAULT_REPO_URL = "https://github.com/tree-db/treedb-site";
-export const DEFAULT_MANIFEST_URL = `${DEFAULT_SITE_URL}/search/manifest.json`;
+export const DEFAULT_MANIFEST_URL = `${DEFAULT_SITE_URL}/search/v1/manifest.json`;
 
 export const DEFAULT_ROOT_DIR = path.resolve(".");
 export const DEFAULT_OUT_DIR = path.resolve("dist/treedb-dev-search");
@@ -130,9 +130,9 @@ function assertCanonicalTreeDbUrl(url, docId) {
   } catch {
     throw new Error(`Invalid canonical URL "${url}" for document "${docId}"`);
   }
-  if (parsed.protocol !== "https:" || parsed.hostname !== "treedb.dev") {
+  if (parsed.origin !== DEFAULT_SITE_URL) {
     throw new Error(
-      `Document "${docId}" URL must be scoped strictly to https://treedb.dev (got "${url}")`,
+      `Document "${docId}" URL must be scoped strictly to ${DEFAULT_SITE_URL} (got "${url}")`,
     );
   }
 }
@@ -175,15 +175,45 @@ function extractAstroFrontmatterVar(frontmatter, name) {
   return "";
 }
 
-function resolveHeadingExpression(raw, pageSlug) {
+function loadRootProductData(resolvedRoot) {
+  if (resolvedRoot === DEFAULT_ROOT_DIR) {
+    return { searchExampleTitle: searchExample.title, cases: databaseCases };
+  }
+  let searchExampleTitle = searchExample.title;
+  const productPath = path.join(resolvedRoot, "src/data/product.mjs");
+  if (fs.existsSync(productPath)) {
+    const src = fs.readFileSync(productPath, "utf8");
+    const match = /export\s+const\s+searchExample\s*=\s*\{[\s\S]*?title\s*:\s*["']([^"']+)["']/.exec(src);
+    if (match) searchExampleTitle = match[1];
+  }
+  let cases = [];
+  const useCasesPath = path.join(resolvedRoot, "src/data/use-cases.mjs");
+  if (fs.existsSync(useCasesPath)) {
+    const src = fs.readFileSync(useCasesPath, "utf8");
+    const blockMatch = /export\s+const\s+databaseCases\s*=\s*\[([\s\S]*?)\];/.exec(src);
+    if (blockMatch) {
+      const entryRe = /id\s*:\s*["']([^"']+)["']\s*,\s*title\s*:\s*(?:["']([^"']+)["']|searchExample\.title)(?:\s*,\s*summary\s*:\s*(?:["']([^"']+)["']|`([^`]*)`))?/g;
+      for (const m of blockMatch[1].matchAll(entryRe)) {
+        cases.push({
+          id: m[1],
+          title: m[2] ?? searchExampleTitle,
+          summary: m[3] ?? m[4] ?? "",
+        });
+      }
+    }
+  }
+  return { searchExampleTitle, cases };
+}
+
+function resolveHeadingExpression(raw, pageSlug, searchExampleTitle = searchExample.title) {
   const trimmed = String(raw ?? "").trim();
   if (pageSlug === "engine" && trimmed === "{searchExample.title}") {
-    return searchExample.title;
+    return searchExampleTitle;
   }
   return stripTagsAndExpressions(trimmed);
 }
 
-function extractProductPage(pageDef, pagesDir) {
+function extractProductPage(pageDef, pagesDir, productData) {
   const filePath = path.join(pagesDir, `${pageDef.slug}.astro`);
   if (!fs.existsSync(filePath)) {
     throw new Error(`Missing product page source: ${filePath}`);
@@ -213,25 +243,28 @@ function extractProductPage(pageDef, pagesDir) {
     if (heroText) bodyChunks.push(heroText);
   }
 
+  const searchExampleTitle = productData?.searchExampleTitle ?? searchExample.title;
+  const cases = productData?.cases ?? databaseCases;
+
   const sectionRe = /<Section\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)(?=<Section\b|<\/Page>|$)/g;
   for (const match of template.matchAll(sectionRe)) {
     const id = match[1];
     const sectionBody = match[2];
     const h2Match = sectionBody.match(/<h2[^>]*>([\s\S]*?)<\/h2>/);
-    const headingText = h2Match ? resolveHeadingExpression(h2Match[1], pageDef.slug) : "";
+    const headingText = h2Match ? resolveHeadingExpression(h2Match[1], pageDef.slug, searchExampleTitle) : "";
     if (headingText && !seenAnchors.has(id)) {
       seenAnchors.add(id);
       headings.push({ depth: 2, text: headingText, id });
     }
     const proseMatches = [...sectionBody.matchAll(/<(?:h2|h3|p|li)\b[^>]*>([\s\S]*?)<\/(?:h2|h3|p|li)>/g)];
     for (const proseMatch of proseMatches) {
-      const text = resolveHeadingExpression(proseMatch[1], pageDef.slug);
+      const text = resolveHeadingExpression(proseMatch[1], pageDef.slug, searchExampleTitle);
       if (text) bodyChunks.push(text);
     }
   }
 
   if (pageDef.slug === "use-cases") {
-    for (const item of databaseCases) {
+    for (const item of cases) {
       if (!seenAnchors.has(item.id)) {
         seenAnchors.add(item.id);
         headings.push({ depth: 3, text: item.title, id: item.id });
@@ -328,6 +361,7 @@ function buildApiDocuments(apiData, docsRoutes) {
   const pkgIndexRoute = "/docs/pkg";
   if (docsRoutes[pkgIndexRoute]) {
     coveredRoutes.add(pkgIndexRoute);
+    const pkgGroups = [...new Set(apiData.packages.map(pkg => String(pkg.group ?? "").trim()).filter(Boolean))];
     docs.push({
       id: "docs:pkg",
       title: "Go API Reference — TreeDB Packages",
@@ -340,10 +374,10 @@ function buildApiDocuments(apiData, docsRoutes) {
         .map(pkg => `${pkg.importPath} (${pkg.group}): ${pkg.synopsis || pkg.name}`)
         .join("\n"),
       tags: normalizeTags(["docs", "api", "go", "reference"]),
-      headings: apiData.packages.map(pkg => ({
+      headings: pkgGroups.map(groupName => ({
         depth: 2,
-        text: pkg.importPath,
-        id: pkg.slug,
+        text: groupName,
+        id: `group-${groupName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
       })),
       markdown_url: `${DEFAULT_SITE_URL}${docsRoutes[pkgIndexRoute]}`,
     });
@@ -568,7 +602,8 @@ export function buildSearchCorpus({ rootDir = DEFAULT_ROOT_DIR } = {}) {
   const docsRoutes = JSON.parse(fs.readFileSync(docsRoutesPath, "utf8"));
   const blogIndex = JSON.parse(fs.readFileSync(blogIndexPath, "utf8"));
 
-  const productResults = CORE_PRODUCT_PAGES.map(pageDef => extractProductPage(pageDef, pagesDir));
+  const productData = loadRootProductData(resolvedRoot);
+  const productResults = CORE_PRODUCT_PAGES.map(pageDef => extractProductPage(pageDef, pagesDir, productData));
   const productDocs = productResults.map(r => r.doc);
   const guideResult = buildGuideDocuments(guidesData, docsRoutes);
   const apiResult = buildApiDocuments(apiData, docsRoutes);

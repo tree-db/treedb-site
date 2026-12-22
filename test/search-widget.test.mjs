@@ -363,3 +363,61 @@ test("treedb.dev mounts lazy search trigger without eager network bytes, treedb.
   const agentHome = fs.readFileSync("dist/agent-home/index.html", "utf8");
   assert.doesNotMatch(agentHome, /data-search-trigger/);
 });
+
+test("evicts stale OPFS snapshots across page loads when loading a new manifest", async () => {
+  const files = new Map([
+    ["snap-old_documents.jsonl_0", new Uint8Array([1, 2, 3])],
+    ["snap-old_full_documents.jsonl", new Uint8Array([4, 5, 6])],
+    ["snap-cur_documents.jsonl_0", new Uint8Array([7, 8, 9])],
+  ]);
+  const mockOpfsStorage = {
+    async getDirectory() {
+      return {
+        async getDirectoryHandle() {
+          return {
+            async getFileHandle(name, opts) {
+              if (!files.has(name)) {
+                if (!opts?.create) throw new Error("not found");
+                files.set(name, new Uint8Array(0));
+              }
+              return {
+                async getFile() {
+                  return { async arrayBuffer() { return files.get(name).buffer; } };
+                },
+                async createWritable() {
+                  let buf = new Uint8Array(0);
+                  return {
+                    async write(data) { buf = new Uint8Array(data); },
+                    async close() { files.set(name, buf); },
+                  };
+                },
+              };
+            },
+            async *entries() {
+              for (const [name, data] of files.entries()) {
+                yield [name, data];
+              }
+            },
+            async removeEntry(name) {
+              files.delete(name);
+            },
+          };
+        },
+      };
+    },
+  };
+
+  const cache = await createBlockCache({ storage: mockOpfsStorage });
+  const client = createRangeClient({
+    cache,
+    fetchImpl: makeRangeFetch(
+      {},
+      [{ schema_version: 1, snapshot_id: "snap-cur", prefix: "search/v1" }],
+    ),
+  });
+  await client.loadManifest(false);
+
+  assert.equal(files.has("snap-old_documents.jsonl_0"), false);
+  assert.equal(files.has("snap-old_full_documents.jsonl"), false);
+  assert.equal(files.has("snap-cur_documents.jsonl_0"), true);
+});

@@ -115,17 +115,15 @@ function ifNoneMatchSatisfied(header: string | null, etag: string): boolean {
   });
 }
 
-function ifRangeMatches(header: string | null, etag: string, uploaded?: Date): boolean {
+function ifRangeMatches(header: string | null, etag: string): boolean {
   if (!header) return true;
   const value = header.trim();
-  if (value.startsWith('"') || value.startsWith('W/"')) {
-    // RFC 9110 §13.1.5: If-Range requires strong ETag comparison.
-    return !value.startsWith("W/") && !etag.startsWith("W/") && value === etag;
+  // RFC 9110 §13.1.5: only strong ETag comparison is valid for R2 objects;
+  // upload timestamps are not guaranteed to be strong validators.
+  if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
+    return !etag.startsWith("W/") && value === etag;
   }
-  const dateMs = Date.parse(value);
-  if (Number.isNaN(dateMs) || !uploaded) return false;
-  const uploadedSec = Math.floor(uploaded.getTime() / 1000) * 1000;
-  return uploadedSec <= dateMs;
+  return false;
 }
 
 function inferSearchContentType(key: string, metaContentType?: string): string {
@@ -243,9 +241,14 @@ async function handleSearchSnapshot(request: Request, env: Env, pathname: string
     "X-Frame-Options": "DENY",
   });
 
+  if (ifNoneMatchSatisfied(request.headers.get("if-none-match"), etag)) {
+    baseHeaders.delete("Content-Type");
+    return new Response(null, { status: 304, headers: baseHeaders });
+  }
+
   const rangeHeader = request.headers.get("range");
   const ifRangeHeader = request.headers.get("if-range");
-  const applyRange = Boolean(rangeHeader) && ifRangeMatches(ifRangeHeader, etag, meta.uploaded);
+  const applyRange = Boolean(rangeHeader) && ifRangeMatches(ifRangeHeader, etag);
 
   if (applyRange && rangeHeader) {
     const parsed = parseByteRange(rangeHeader, meta.size);
@@ -261,25 +264,47 @@ async function handleSearchSnapshot(request: Request, env: Env, pathname: string
     if (request.method === "HEAD") {
       return new Response(null, { status: 206, headers: baseHeaders });
     }
-    const rangedObj = await bucket.get(key, { range: { offset, length } });
+    const rangedObj = await bucket.get(key, {
+      range: { offset, length },
+      onlyIf: { etagMatches: meta.etag },
+    });
     if (!rangedObj) {
       return searchNotFoundResponse();
     }
+    if (!("body" in rangedObj) || rangedObj.body == null || rangedObj.etag !== meta.etag) {
+      return new Response("Precondition Failed", {
+        status: 412,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "X-Frame-Options": "DENY",
+        },
+      });
+    }
     return new Response(rangedObj.body, { status: 206, headers: baseHeaders });
-  }
-
-  if (ifNoneMatchSatisfied(request.headers.get("if-none-match"), etag)) {
-    baseHeaders.delete("Content-Type");
-    return new Response(null, { status: 304, headers: baseHeaders });
   }
 
   baseHeaders.set("Content-Length", String(meta.size));
   if (request.method === "HEAD") {
     return new Response(null, { status: 200, headers: baseHeaders });
   }
-  const obj = await bucket.get(key);
+  const obj = await bucket.get(key, { onlyIf: { etagMatches: meta.etag } });
   if (!obj) {
     return searchNotFoundResponse();
+  }
+  if (!("body" in obj) || obj.body == null || obj.etag !== meta.etag) {
+    return new Response("Precondition Failed", {
+      status: 412,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "X-Frame-Options": "DENY",
+      },
+    });
   }
   return new Response(obj.body, { status: 200, headers: baseHeaders });
 }
@@ -362,7 +387,22 @@ function discoveryResponse(request: Request, pathname: string, agentSite: boolea
   }
 
   const origin = agentSite ? AGENT_ORIGIN : CANONICAL_ORIGIN;
-  const blogPaths = ["/blog", ...blogIndex.posts.map(post => `/blog/${post.slug}`)];
+  const blogPaths = [
+    "/blog",
+    ...blogIndex.posts
+      .filter(post => {
+        const canonical = (post as { canonical?: string }).canonical;
+        if (!canonical) return true;
+        try {
+          const parsed = new URL(canonical);
+          const expected = `${CANONICAL_ORIGIN}/blog/${post.slug}`;
+          return `${parsed.origin}${normalizeRoute(parsed.pathname)}` === expected;
+        } catch {
+          return false;
+        }
+      })
+      .map(post => `/blog/${post.slug}`),
+  ];
   const paths = agentSite ? [...AGENT_PAGES.keys()] : [...Object.keys(DATABASE_PAGES), ...blogPaths];
   const robots = pathname === "/robots.txt";
   // Only advertise the sitemap. Leave crawler permissions to the zone's managed policy.
