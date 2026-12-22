@@ -87,6 +87,203 @@ const MARKDOWN_ALTERNATES: Record<string, string> = {
   "/palette": DATABASE_PAGES["/pallette"],
 };
 
+const SEARCH_V1_PREFIX = "/search/v1/";
+const SEARCH_R2_PREFIX = "search/v1/";
+const SEARCH_MUTABLE_KEYS = new Set([
+  "search/v1/manifest.json",
+  "search/v1/previous_snapshot.json",
+]);
+const SEARCH_IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+const SEARCH_MUTABLE_CACHE_CONTROL = "public, max-age=60, stale-while-revalidate=300";
+
+function formatEtag(etag: string, httpEtag?: string): string {
+  if (httpEtag) return httpEtag;
+  if (etag.startsWith('"') || etag.startsWith('W/"')) return etag;
+  return `"${etag}"`;
+}
+
+function stripWeak(tag: string): string {
+  return tag.startsWith("W/") ? tag.slice(2) : tag;
+}
+
+function ifNoneMatchSatisfied(header: string | null, etag: string): boolean {
+  if (!header) return false;
+  const target = stripWeak(etag);
+  return header.split(",").some((part) => {
+    const candidate = part.trim();
+    return candidate === "*" || stripWeak(candidate) === target;
+  });
+}
+
+function ifRangeMatches(header: string | null, etag: string, uploaded?: Date): boolean {
+  if (!header) return true;
+  const value = header.trim();
+  if (value.startsWith('"') || value.startsWith('W/"')) {
+    // RFC 9110 §13.1.5: If-Range requires strong ETag comparison.
+    return !value.startsWith("W/") && !etag.startsWith("W/") && value === etag;
+  }
+  const dateMs = Date.parse(value);
+  if (Number.isNaN(dateMs) || !uploaded) return false;
+  const uploadedSec = Math.floor(uploaded.getTime() / 1000) * 1000;
+  return uploadedSec <= dateMs;
+}
+
+function inferSearchContentType(key: string, metaContentType?: string): string {
+  if (metaContentType) return metaContentType;
+  if (key.endsWith(".json")) return "application/json; charset=utf-8";
+  if (key.endsWith(".wasm")) return "application/wasm";
+  return "application/octet-stream";
+}
+
+function parseByteRange(header: string, size: number): { offset: number; length: number } | null {
+  const trimmed = header.trim();
+  if (!trimmed.startsWith("bytes=")) return null;
+  const spec = trimmed.slice("bytes=".length).trim();
+  // Support single byte range only; reject multi-range or empty specs.
+  if (!spec || spec.includes(",")) return null;
+  const match = /^(\d*)-(\d*)$/.exec(spec);
+  if (!match) return null;
+  const [, startStr, endStr] = match;
+  if (startStr === "" && endStr === "") return null;
+  if (size <= 0) return null;
+
+  if (startStr === "") {
+    const suffix = Number.parseInt(endStr, 10);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return null;
+    const offset = Math.max(0, size - suffix);
+    return { offset, length: size - offset };
+  }
+
+  const start = Number.parseInt(startStr, 10);
+  if (!Number.isSafeInteger(start) || start < 0 || start >= size) return null;
+
+  if (endStr === "") {
+    return { offset: start, length: size - start };
+  }
+
+  const end = Number.parseInt(endStr, 10);
+  if (!Number.isSafeInteger(end) || end < start) return null;
+  const clampedEnd = Math.min(end, size - 1);
+  return { offset: start, length: clampedEnd - start + 1 };
+}
+
+function searchNotFoundResponse(): Response {
+  return new Response("Not Found", {
+    status: 404,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Frame-Options": "DENY",
+    },
+  });
+}
+
+function resolveSearchKey(pathname: string): string | null {
+  const rawSuffix = pathname.slice(SEARCH_V1_PREFIX.length);
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawSuffix);
+  } catch {
+    return null;
+  }
+  if (!decoded || decoded.includes("\0") || decoded.includes("\\") || decoded.startsWith("/") || decoded.includes("//")) {
+    return null;
+  }
+  const segments = decoded.split("/");
+  if (segments.some((seg) => !seg || seg === "." || seg === "..")) {
+    return null;
+  }
+  return `${SEARCH_R2_PREFIX}${decoded}`;
+}
+
+async function handleSearchSnapshot(request: Request, env: Env, pathname: string): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("Method Not Allowed", {
+      status: 405,
+      headers: {
+        Allow: "GET, HEAD",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "X-Frame-Options": "DENY",
+      },
+    });
+  }
+
+  const bucket = (env as { SEARCH_SNAPSHOTS?: R2Bucket }).SEARCH_SNAPSHOTS;
+  if (!bucket) {
+    return searchNotFoundResponse();
+  }
+
+  const key = resolveSearchKey(pathname);
+  if (!key) {
+    return searchNotFoundResponse();
+  }
+
+  const meta = await bucket.head(key);
+  if (!meta) {
+    return searchNotFoundResponse();
+  }
+
+  const etag = formatEtag(meta.etag, meta.httpEtag);
+  const cacheControl = SEARCH_MUTABLE_KEYS.has(key)
+    ? SEARCH_MUTABLE_CACHE_CONTROL
+    : SEARCH_IMMUTABLE_CACHE_CONTROL;
+  const contentType = inferSearchContentType(key, meta.httpMetadata?.contentType);
+
+  const baseHeaders = new Headers({
+    "Accept-Ranges": "bytes",
+    "Cache-Control": cacheControl,
+    "Content-Type": contentType,
+    ETag: etag,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+  });
+
+  const rangeHeader = request.headers.get("range");
+  const ifRangeHeader = request.headers.get("if-range");
+  const applyRange = Boolean(rangeHeader) && ifRangeMatches(ifRangeHeader, etag, meta.uploaded);
+
+  if (applyRange && rangeHeader) {
+    const parsed = parseByteRange(rangeHeader, meta.size);
+    if (!parsed) {
+      baseHeaders.set("Cache-Control", "no-store");
+      baseHeaders.set("Content-Range", `bytes */${meta.size}`);
+      baseHeaders.delete("Content-Type");
+      return new Response(null, { status: 416, headers: baseHeaders });
+    }
+    const { offset, length } = parsed;
+    baseHeaders.set("Content-Range", `bytes ${offset}-${offset + length - 1}/${meta.size}`);
+    baseHeaders.set("Content-Length", String(length));
+    if (request.method === "HEAD") {
+      return new Response(null, { status: 206, headers: baseHeaders });
+    }
+    const rangedObj = await bucket.get(key, { range: { offset, length } });
+    if (!rangedObj) {
+      return searchNotFoundResponse();
+    }
+    return new Response(rangedObj.body, { status: 206, headers: baseHeaders });
+  }
+
+  if (ifNoneMatchSatisfied(request.headers.get("if-none-match"), etag)) {
+    baseHeaders.delete("Content-Type");
+    return new Response(null, { status: 304, headers: baseHeaders });
+  }
+
+  baseHeaders.set("Content-Length", String(meta.size));
+  if (request.method === "HEAD") {
+    return new Response(null, { status: 200, headers: baseHeaders });
+  }
+  const obj = await bucket.get(key);
+  if (!obj) {
+    return searchNotFoundResponse();
+  }
+  return new Response(obj.body, { status: 200, headers: baseHeaders });
+}
+
 function normalizeRoute(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith("/")) {
     return pathname.slice(0, -1);
@@ -260,6 +457,9 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     if (path === "/agents.md" || path === "/agents-llms.txt") {
       const destination = path === "/agents.md" ? path : "/llms.txt";
       return redirectPermanent(`${AGENT_ORIGIN}${destination}${url.search}`);
+    }
+    if (url.pathname.startsWith(SEARCH_V1_PREFIX)) {
+      return handleSearchSnapshot(request, env, url.pathname);
     }
     // Check the path the asset binding would resolve, including escaped bytes.
     let decoded: string;

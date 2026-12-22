@@ -18,6 +18,12 @@
     { "pattern": "treedb.cloud", "custom_domain": true },
     { "pattern": "www.treedb.cloud", "custom_domain": true }
   ],
+  "r2_buckets": [
+    {
+      "binding": "SEARCH_SNAPSHOTS",
+      "bucket_name": "treedb-site-snapshots-prod"
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

@@ -1,0 +1,111 @@
+name: Build Search Index
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Stage and validate without uploading to R2"
+        type: boolean
+        default: true
+      snapshot_id:
+        description: "Optional explicit immutable snapshot id (default: content hash)"
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  group: build-search-index
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    env:
+      R2_BUCKET: treedb-site-snapshots-prod
+      R2_PREFIX: search/v1
+      CORPUS_OUT_DIR: dist/treedb-dev-search
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Build site and compile search corpus
+        run: |
+          npm run build
+          node scripts/search/build-corpus.mjs --out "${CORPUS_OUT_DIR}"
+
+      - name: Check R2 secret availability
+        id: r2_gate
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "${R2_ACCESS_KEY_ID}" ] && [ -n "${R2_SECRET_ACCESS_KEY}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            echo "configured=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "configured=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Stage snapshot (dry-run)
+        if: ${{ inputs.dry_run || steps.r2_gate.outputs.configured != 'true' }}
+        run: |
+          extra_args=()
+          if [ -n "${{ inputs.snapshot_id }}" ]; then
+            extra_args+=(--snapshot-id "${{ inputs.snapshot_id }}")
+          fi
+          python3 scripts/search/publish_r2.py \
+            --bucket "${R2_BUCKET}" \
+            --prefix "${R2_PREFIX}" \
+            --source-dir "${CORPUS_OUT_DIR}" \
+            --dry-run \
+            "${extra_args[@]}"
+          if [ "${{ steps.r2_gate.outputs.configured }}" != "true" ]; then
+            echo "R2 secrets are not configured; skipping live publish and GC."
+          fi
+
+      - name: Install boto3
+        if: ${{ !inputs.dry_run && steps.r2_gate.outputs.configured == 'true' }}
+        run: python3 -m pip install --no-cache-dir boto3
+
+      - name: Publish snapshot to R2
+        if: ${{ !inputs.dry_run && steps.r2_gate.outputs.configured == 'true' }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          extra_args=()
+          if [ -n "${{ inputs.snapshot_id }}" ]; then
+            extra_args+=(--snapshot-id "${{ inputs.snapshot_id }}")
+          fi
+          python3 scripts/search/publish_r2.py \
+            --bucket "${R2_BUCKET}" \
+            --prefix "${R2_PREFIX}" \
+            --source-dir "${CORPUS_OUT_DIR}" \
+            "${extra_args[@]}"
+
+      - name: Run mark-and-sweep GC on R2
+        if: ${{ !inputs.dry_run && steps.r2_gate.outputs.configured == 'true' }}
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 scripts/search/gc_r2.py \
+            --bucket "${R2_BUCKET}" \
+            --prefix "${R2_PREFIX}" \
+            --apply
