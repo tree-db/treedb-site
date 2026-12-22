@@ -1,5 +1,5 @@
 ---
-import { atlasBlockCommand, atlasBuild, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSources, atlasPipeline } from "../data/atlas.mjs";
+import { atlasBlockCommand, atlasBuild, atlasDeployRevision, atlasExtending, atlasReads, atlasRequests, atlasResult, atlasRevision, atlasSources, atlasPipeline } from "../data/atlas.mjs";
 import Action from "../components/Action.astro";
 import { snapshotCopies, snapshotPackage, snapshotReads, snapshotRevision, snapshotRun, snapshotSetup, snapshotZip } from "../data/snapshot.mjs";
 import checkout from "../../examples/snapshot/checkout.sh?raw";
@@ -21,14 +21,14 @@ import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
 import Walkthrough from "../components/Walkthrough.astro";
 import Workbench from "../patterns/Workbench.astro";
-import { mirrorExample, parquetExample } from "../content/object-storage-examples";
+import { mirrorExample, objectStorageUseCases, objsearchLoop, parquetExample } from "../content/object-storage-examples";
 import TransferEstimate from "../components/TransferEstimate.astro";
 import { transferGuide } from "../data/transfer";
 import { storageReports, symbolSteps, transferIntro, transferSizes } from "../content/object-storage-tables";
 
-const description = "Search a TreeDB index in your browser. See what WebAssembly reads from object storage, build the Go reader and compare cold and cached lookups on S3.";
+const description = "Object-Storage Search (Object-Storage-Backed Search) with TreeDB. Serve docs, static sites, public corpora and codebases from R2, S3 or GitHub Releases over HTTP Range.";
 const metadata = {
-  title: "Object storage in the browser and Go — TreeDB",
+  title: "Object-Storage Search in the browser and Go — TreeDB",
   description,
   canonicalPath: "/object-storage",
   markdownPath: "/object-storage.md",
@@ -36,7 +36,7 @@ const metadata = {
   jsonLd: {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    headline: "Search object storage from a browser or Go",
+    headline: "Object-Storage Search in a browser or Go",
     url: "https://treedb.dev/object-storage",
     description,
   },
@@ -45,47 +45,62 @@ const metadata = {
 <Site {...metadata}>
   <Page template="product">
     <Card slot="hero" variant="split" id="browser-demo">
-      <Hero kicker="Object storage · Live demo" title="Search a remote index in your browser.">
-        <p>Frontier Math Atlas runs TreeDB in your tab with WebAssembly. Search theorems and papers, or fetch a single block over HTTP.</p>
+      <Hero kicker="Object-Storage Search · Live demo" title="Search a remote index in your browser.">
+        <p><strong>Object-Storage-Backed Search</strong> turns static files on R2, S3 or GitHub Releases into a fast search engine using HTTP byte ranges and WebAssembly. Live on <a href="https://math.treedb.dev/">math.treedb.dev</a>, and dogfooded right here on <code>treedb.dev</code> via <code>Cmd+K</code> / <code>/</code>.</p>
         <RangeExample />
-        <p>In the Atlas, choose <strong>Inspect</strong>. Reload the search and compare <strong>Network Downloaded</strong> to see what the browser cached.</p>
+        <p>On <code>math.treedb.dev</code>, choose <strong>Inspect</strong>. Reload the search and compare <strong>Network Downloaded</strong> to see what the browser cached.</p>
         <Group layout="row">
           <a href="#browser-reads">Inspect the request ↓</a>
+          <a href="#objsearch-pattern">3-step loop ↓</a>
           <a href="#wasm-build">See the Wasm build ↓</a>
         </Group>
       </Hero>
       <Group>
         <Walkthrough title={atlasResult} steps={atlasReads} />
-        <p>Recorded in Chrome on <a href={atlasSources.measurement}>Atlas {atlasRevision.slice(0, 7)}</a>. {atlasRequests} Search and repeat count only data blocks. The app and Wasm download separately.</p>
+        <p>Historical Dec 12 measurement recorded in Chrome on <a href={atlasSources.measurement}>frontier-math {atlasRevision.slice(0, 7)}</a> (distinct from the current <code>objsearch</code>-backed deployment at <a href={atlasSources.checkout}>{atlasDeployRevision.slice(0, 7)}</a>). {atlasRequests} Search and repeat count only data blocks. The app and Wasm download separately.</p>
       </Group>
     </Card>
     <Navigation kind="links" label="Object storage topics" links={[
-      ["#go-snapshot", "Go snapshot"], ["#live-measurement", "Transfer sizes"],
+      ["#objsearch-pattern", "3-step loop"], ["#go-snapshot", "Go snapshot"], ["#live-measurement", "Transfer sizes"],
       ["#three-tiers", "Deployment options"], ["#mirror", "Mirror to S3"], ["#landscape", "Estimate traffic"],
       ["#live-aws-s3", "S3 latency"],
       ["#s3-h2h-benchmark", "Database comparisons"], ["#parquet-column-split", "Parquet"],
       ["#s3-vector-scale", "Vector search"], ["#searchbench-1b-s3", "1B log search"],
     ]} />
+    <Section id="objsearch-pattern">
+      <Kicker>General-purpose pattern</Kicker>
+      <h2>One pattern for docs, sites, corpora and codebases</h2>
+      <p>TreeDB’s <strong>Object-Storage Search</strong> keeps immutable segments on cheap object storage and runs queries locally in WebAssembly or Go. The same <code>objsearch</code> contract (<code>search.config.json</code> + <code>manifest.json</code>) works across four common workloads.</p>
+      <Card variant="split">
+        <Walkthrough title="Where Object-Storage Search fits" steps={objectStorageUseCases} />
+        <Group>
+          <h3>The 3-step loop: Corpus → TreeDB Snapshot → Object Storage + WASM</h3>
+          <p>Start from any static corpus (Markdown, JSONL, Lean, statutes or source code), build an immutable snapshot with <code>treedb-index</code>, and host the output beside the WASM reader. Read the <a href={atlasExtending}>extending guide</a> for the <code>objsearch</code> schema and custom adapters.</p>
+          <CodeBlock title="3-step loop · shell" code={objsearchLoop} copy />
+          <p>On <code>treedb.dev</code>, press <code>Cmd+K</code> or <code>/</code> to query the live <code>/search/v1/*</code> index served from Cloudflare R2. For public corpora, explore <a href="https://math.treedb.dev/">math.treedb.dev</a>, <a href="https://pequalnp.treedb.dev/">pequalnp.treedb.dev</a> and <a href="https://law.treedb.dev/">law.treedb.dev</a>.</p>
+        </Group>
+      </Card>
+    </Section>
     <Disclosure id="browser-reads" title="Inspect one HTTP range request">
       <Card variant="split">
         <Group>
           <h2>Read part of a file</h2>
-          <p>The <a href={atlasSources.manifest}>Atlas manifest</a> lists each file’s byte length, SHA-256 digest and immutable content-addressed <code>object_key</code>.</p>
+          <p>The <a href={atlasSources.manifest}>release manifest</a> lists each file’s byte length, SHA-256 digest and immutable content-addressed <code>object_key</code>.</p>
           <p>The command uses <code>curl</code> and <code>jq</code> to request bytes 0 through 131,071. Look for <code>206</code> and <code>Content-Range</code>. The number after the slash is the full file size in bytes.</p>
-          <p>A host that ignores the range may return <code>200</code> and the entire file. The browser example stops that download. The Atlas can use the full file instead.</p>
+          <p>A host that ignores the range may return <code>200</code> and the entire file. The browser example stops that download. The production reader can use the full file instead.</p>
         </Group>
         <CodeBlock title="HTTP headers · shell" code={atlasBlockCommand} copy />
       </Card>
-      <p>To inspect a search, filter for <code>.log</code> in your browser’s Network panel. The Atlas serves immutable segments from Cloudflare R2 via a Worker. The same layout works on S3.</p>
+      <p>To inspect a search, filter for <code>.log</code> in your browser’s Network panel. <code>math.treedb.dev</code> serves immutable segments from Cloudflare R2 via a Worker. The same layout works on S3 and GitHub Releases.</p>
     </Disclosure>
     <Section id="wasm-build">
       <Kicker>From Go to WebAssembly</Kicker>
-      <h2>How the Atlas runs TreeDB in a tab</h2>
+      <h2>How Object-Storage Search runs TreeDB in a tab</h2>
       <Card variant="split">
         <Walkthrough title="What runs where" steps={atlasPipeline} />
         <Group>
           <h3>Compile the reader</h3>
-          <p>Start at the root of a fresh <a href={atlasSources.checkout}>Frontier Math Atlas checkout</a> with Go 1.26. These commands put the module and its matching JavaScript runtime in <code>web/wasm/</code>.</p>
+          <p>Start at the root of a fresh <a href={atlasSources.checkout}>frontier-math checkout</a> (<code>{atlasDeployRevision.slice(0, 7)}</code>, <code>objsearch</code>-backed) with Go 1.26. These commands put the module and its matching JavaScript runtime in <code>web/wasm/</code>.</p>
           <CodeBlock title="Go 1.26 · shell" code={atlasBuild} copy />
           <p>For deployment, serve <code>web/</code> as the site root with the index under <code>/release/v1/</code> on a host that supports byte ranges. The <a href={atlasSources.build}>deployment workflow</a> assembles both.</p>
         </Group>
