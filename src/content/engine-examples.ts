@@ -28,11 +28,14 @@ export const examples = [
     id: "eng-rust", label: "Embedded Rust",
     code: `use treedb_embedded::{Database, SqlParam};
 
-let db = Database::open("./my_data")?;
-db.set(b"hello", b"treedb")?;
-db.execute("CREATE TABLE notes (_id TEXT PRIMARY KEY, body TEXT NOT NULL) ENGINE = row;", &[])?;
-db.execute("INSERT INTO notes VALUES ($1, $2)", &[SqlParam::String("n1".into()), SqlParam::String("hello".into())])?;
-db.close()?;`,
+fn main() -> treedb_embedded::Result<()> {
+    let db = Database::open("./my_data")?;
+    db.set(b"hello", b"treedb")?;
+    db.execute("CREATE TABLE notes (_id TEXT PRIMARY KEY, body TEXT NOT NULL) ENGINE = row;", &[])?;
+    db.execute("INSERT INTO notes VALUES ($1, $2)", &[SqlParam::String("n1".into()), SqlParam::String("hello".into())])?;
+    db.close()?;
+    Ok(())
+}`,
   },
   {
     id: "eng-python", label: "Embedded Python",

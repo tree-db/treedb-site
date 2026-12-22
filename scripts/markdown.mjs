@@ -904,8 +904,11 @@ ${reproduceCommands.powerLoss}
     "For a single page, request its `.md` URL or send `Accept: text/markdown`.",
     ...pages.map(page => "---\n\n" + page.trim()),
   ].join("\n\n") + "\n";
+  const embeddedGuide = docsGuides.find(g => g.slug === "guides/embedded-bindings");
+  const embeddedGuideMd = embeddedGuide ? `# ${embeddedGuide.title}\n\n${embeddedGuide.body}\n` : "";
   const llmsFull = fullGuide("TreeDB database engine", [
     indexMd, useCasesMd, engineMd, objectStorageMd, analyticsMd, benchmarksMd, clickbenchMd, verificationMd, docsMd,
+    ...(embeddedGuideMd ? [embeddedGuideMd] : []),
   ]);
   const agentLlmsFull = fullGuide("TreeDB for Agents", [
     agentsMd, readFileSync(new URL("../src/content/agent-tools.md", import.meta.url), "utf8"),
