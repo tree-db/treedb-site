@@ -368,6 +368,22 @@ Use the [TreeDB native protocol](${engineLinks.native}) on \`127.0.0.1:17130\` (
 ${engineExamples[2].code}
 \`\`\`
 
+### Embedded Rust (\`treedb-embedded\`)
+
+In-process Rust bindings over \`cabi/\` (directory storage, Pre-Alpha). [Read the embedded bindings guide](https://treedb.dev/docs/guides/embedded-bindings).
+
+\`\`\`rust
+${engineExamples[3].code}
+\`\`\`
+
+### Embedded Python (\`treedb-embedded\`)
+
+DuckDB-style embedded Python bindings (\`import treedb\`, directory storage; use \`spawn\` instead of \`os.fork()\`). For networked server access, use [\`treedb-client\`](https://github.com/tree-db/treedb-integrations/tree/main/python/treedb_client).
+
+\`\`\`python
+${engineExamples[4].code}
+\`\`\`
+
 ## Indexed inserts
 
 ${engineSummary}
