@@ -160,3 +160,9 @@ Edit the measured records in `src/data/` for agent results, ClickHouse queries,
 SearchBench and the 43 ClickBench rows. HTML and Markdown read these records.
 The historical scorecards in `src/content/*-tables.ts` use the shared DataTable.
 Keep the published suite fragments and methodology next to their results.
+
+### Blog and Object-Storage Search
+
+- **Engineering blog (`/blog`):** Markdown posts and frontmatter schema live under `src/blog/` (see [`src/blog/README.md`](src/blog/README.md)). `scripts/blog/build-index.mjs` compiles `src/data/blog-index.json` and `public/blog/index.json`; `scripts/blog/export-treedb-jsonl.mjs` exports deterministic `documents.jsonl` and `search.config.json` for `atlascore` / Object-Storage Search indexing.
+- **Live `Cmd+K` / `/` Object-Storage Search (`treedb.dev`):** `scripts/search/build-corpus.mjs` builds the site search corpus; `scripts/search/publish_r2.py` and `scripts/search/gc_r2.py` publish immutable content-hashed snapshots and run mark-and-sweep GC against the R2 bucket `treedb-site-snapshots-prod` (served at `/search/v1/manifest.json`). Automation lives in [`.github/workflows/build-search-index.yml`](.github/workflows/build-search-index.yml).
+- **Standalone engine and sibling apps:** The reusable Go/WebAssembly Object-Storage Search engine is published as [`github.com/tree-db/objsearch@v0.1.0`](https://github.com/tree-db/objsearch) and powers sibling wrappers including [`math.treedb.dev`](https://math.treedb.dev), [`pequalnp.treedb.dev`](https://pequalnp.treedb.dev), and [`law.treedb.dev`](https://law.treedb.dev).
