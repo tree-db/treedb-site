@@ -1,0 +1,329 @@
+/* Lazy-loaded styles for TreeDB search modal (/search/widget.css).
+ * Uses theme tokens from /styles.css so light/dark modes stay in sync. */
+
+html.treedb-search-open {
+  overflow: hidden;
+}
+
+.treedb-search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(1rem, 8vh, 4.5rem) 1rem 1rem;
+  background: color-mix(in srgb, var(--text) 42%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.treedb-search-backdrop[hidden] {
+  display: none;
+}
+
+.treedb-search-dialog {
+  width: min(44rem, 100%);
+  max-height: min(80vh, 42rem);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--rule-strong);
+  border-radius: 12px;
+  box-shadow: 0 24px 64px color-mix(in srgb, var(--shadow-ink, var(--text)) 26%, transparent);
+  font-family: var(--sans);
+  overflow: hidden;
+}
+
+.treedb-search-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg);
+}
+
+.treedb-search-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.treedb-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+  outline: none;
+}
+
+.treedb-search-input::placeholder {
+  color: var(--text-dim);
+}
+
+.treedb-search-close {
+  appearance: none;
+  flex-shrink: 0;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.treedb-search-close:hover {
+  background: var(--bg-secondary);
+  color: var(--text);
+}
+
+.treedb-search-close:focus-visible {
+  outline: 2px solid var(--accent-secondary-text);
+  outline-offset: 2px;
+}
+
+.treedb-search-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.treedb-search-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.treedb-search-tab:hover {
+  background: var(--bg-secondary);
+  color: var(--text);
+}
+
+.treedb-search-tab.is-active,
+.treedb-search-tab[aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.treedb-search-tab:focus-visible {
+  outline: 2px solid var(--accent-secondary-text);
+  outline-offset: 1px;
+}
+
+.treedb-search-tab-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.treedb-search-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--rule);
+}
+
+.treedb-search-status[hidden] {
+  display: none;
+}
+
+.treedb-search-status.is-error {
+  background: var(--accent-red-tint);
+  color: var(--text);
+}
+
+.treedb-search-retry {
+  appearance: none;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.treedb-search-retry:hover {
+  background: var(--bg-secondary);
+}
+
+.treedb-search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.treedb-search-item {
+  margin: 0;
+}
+
+.treedb-search-link {
+  display: block;
+  padding: 0.65rem 1rem;
+  text-decoration: none;
+  color: inherit;
+  border-left: 3px solid transparent;
+}
+
+.treedb-search-item.is-active .treedb-search-link,
+.treedb-search-link:hover {
+  background: var(--accent-tint);
+  border-left-color: var(--accent);
+}
+
+.treedb-search-link:focus-visible {
+  outline: 2px solid var(--accent-secondary-text);
+  outline-offset: -2px;
+}
+
+.treedb-search-item-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.treedb-search-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.treedb-search-badge {
+  flex-shrink: 0;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.treedb-search-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.treedb-search-path {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.76rem;
+}
+
+.treedb-search-anchor {
+  color: var(--accent-secondary-text);
+  font-weight: 600;
+}
+
+.treedb-search-snippet {
+  margin: 0.3rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.treedb-search-dialog mark {
+  background: var(--accent-soft);
+  color: var(--text);
+  padding: 0 0.12rem;
+  border-radius: 3px;
+}
+
+.treedb-search-empty {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.treedb-search-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--rule);
+  background: var(--bg);
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+
+.treedb-search-hints {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.treedb-search-hints kbd {
+  display: inline-block;
+  margin-right: 0.15rem;
+  padding: 0.08rem 0.32rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.treedb-search-meta {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .treedb-search-backdrop {
+    padding: 0.5rem;
+  }
+
+  .treedb-search-dialog {
+    max-height: 92vh;
+  }
+
+  .treedb-search-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+}
