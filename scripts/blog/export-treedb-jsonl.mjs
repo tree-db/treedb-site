@@ -195,7 +195,7 @@ export function exportBlogAtlas({
   fs.mkdirSync(resolvedOut, { recursive: true });
 
   const jsonlPath = path.join(resolvedOut, "documents.jsonl");
-  const configPath = path.join(resolvedOut, "atlas.config.json");
+  const configPath = path.join(resolvedOut, "search.config.json");
 
   const jsonlContent =
     documents.map(doc => JSON.stringify(doc)).join("\n") + (documents.length > 0 ? "\n" : "");
@@ -284,6 +284,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     postsDir: args.postsDir,
   });
   console.log(
-    `Exported ${result.documents.length} blog documents to ${result.outDir} (documents.jsonl, atlas.config.json)`,
+    `Exported ${result.documents.length} blog documents to ${result.outDir} (documents.jsonl, search.config.json)`,
   );
 }

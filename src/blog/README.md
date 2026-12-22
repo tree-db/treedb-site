@@ -7,9 +7,9 @@ This directory contains the Markdown source posts and strict frontmatter schema 
 - `src/blog/posts/*.md` — Source Markdown posts with YAML-style frontmatter.
 - `src/blog/schema.ts` — TypeScript types and frontmatter validation contract.
 - `scripts/blog/build-index.mjs` — Compiles published posts into `src/data/blog-index.json` and `public/blog/index.json`.
-- `scripts/blog/export-treedb-jsonl.mjs` — Exports `documents.jsonl` and `atlas.config.json` for `tree-db/frontier-math`'s `tools/internal/atlascore`.
+- `scripts/blog/export-treedb-jsonl.mjs` — Exports `documents.jsonl` and `search.config.json` for `tree-db/frontier-math`'s `tools/internal/atlascore` (Object-Storage Search).
 - `test/blog-index.test.mjs` — Tests frontmatter validation, sorting, backlinks, and deterministic index output.
-- `test/blog-export.test.mjs` — Tests deterministic JSONL export, record schema, and `atlas.config.json` structure.
+- `test/blog-export.test.mjs` — Tests deterministic JSONL export, record schema, and `search.config.json` structure.
 
 ## Authoring a post
 
@@ -90,7 +90,7 @@ The exporter writes two byte-deterministic files:
    - `headings` (`[{ depth, text, id }, ...]`)
    - `backlinks` (deduplicated, sorted ascending)
 
-2. `<out>/atlas.config.json` — corpus metadata compatible with `tree-db/frontier-math`'s `tools/internal/atlascore`:
+2. `<out>/search.config.json` — Object-Storage Search corpus metadata compatible with `tree-db/frontier-math`'s `tools/internal/atlascore`:
    - `id`, `name`, `description`
    - `site_url`, `repo_url`, `url_template`, `manifest_url`
    - `facets` definitions for `tag` (`multi: true`, field `tags`) and `author` (`multi: false`, field `author`) with sorted value counts
@@ -98,7 +98,7 @@ The exporter writes two byte-deterministic files:
 
 ### Feeding exported output into `atlascore`
 
-Point `atlascore` at the generated `<out>/atlas.config.json` and `<out>/documents.jsonl` directory (for example, after running `node scripts/blog/export-treedb-jsonl.mjs --out /tmp/treedb-blog-export`) to build or update a read-only TreeDB search atlas with zero server runtime.
+Point `atlascore` at the generated `<out>/search.config.json` and `<out>/documents.jsonl` directory (for example, after running `node scripts/blog/export-treedb-jsonl.mjs --out /tmp/treedb-blog-export`) to build or update a read-only TreeDB Object-Storage Search index with zero server runtime.
 
 ## Testing
 
