@@ -32,7 +32,7 @@ function withTempDir(prefix, fn) {
   }
 }
 
-test("exportBlogAtlas produces byte-identical documents.jsonl and atlas.config.json across runs", () => {
+test("exportBlogAtlas produces byte-identical documents.jsonl and search.config.json across runs", () => {
   withTempDir("treedb-blog-export-", tmp => {
     const out1 = path.join(tmp, "run1");
     const out2 = path.join(tmp, "run2");
@@ -42,8 +42,8 @@ test("exportBlogAtlas produces byte-identical documents.jsonl and atlas.config.j
 
     const jsonl1 = fs.readFileSync(path.join(out1, "documents.jsonl"), "utf8");
     const jsonl2 = fs.readFileSync(path.join(out2, "documents.jsonl"), "utf8");
-    const cfg1 = fs.readFileSync(path.join(out1, "atlas.config.json"), "utf8");
-    const cfg2 = fs.readFileSync(path.join(out2, "atlas.config.json"), "utf8");
+    const cfg1 = fs.readFileSync(path.join(out1, "search.config.json"), "utf8");
+    const cfg2 = fs.readFileSync(path.join(out2, "search.config.json"), "utf8");
 
     assert.equal(jsonl1, jsonl2);
     assert.equal(cfg1, cfg2);
@@ -100,7 +100,7 @@ test("documents.jsonl adheres to canonical schema for every published post", () 
   });
 });
 
-test("atlas.config.json matches atlascore metadata, facets, and tabs shape", () => {
+test("search.config.json matches Object-Storage Search metadata, facets, and tabs shape", () => {
   withTempDir("treedb-blog-export-config-", tmp => {
     const blogIndex = JSON.parse(fs.readFileSync(path.resolve("src/data/blog-index.json"), "utf8"));
     const { configPath } = exportBlogAtlas({ outDir: tmp });
@@ -234,6 +234,6 @@ test("CLI accepts --out and validates flags", () => {
       outDir,
     ]);
     assert.ok(fs.existsSync(path.join(outDir, "documents.jsonl")));
-    assert.ok(fs.existsSync(path.join(outDir, "atlas.config.json")));
+    assert.ok(fs.existsSync(path.join(outDir, "search.config.json")));
   });
 });

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "corpus": "treedb-dev",
+  "siteUrl": "https://treedb.dev",
+  "corpusPrefix": "treedb-dev",
+  "documentCount": 1928,
+  "bytes": {
+    "documentsJsonl": 3870227,
+    "searchConfigJson": 7995
+  },
+  "sha256": {
+    "documentsJsonl": "46948f887d77855b3096e325a315bf4d9e735982c650943899eea39a58ab1c67",
+    "searchConfigJson": "098ded48606c11e4ede25e5e306556044868cc093b322c89351284bf69dccdbc"
+  },
+  "countsBySection": {
+    "api": 1905,
+    "blog": 3,
+    "docs": 1,
+    "guides": 13,
+    "product": 6
+  },
+  "countsByKind": {
+    "api-func": 328,
+    "api-package": 21,
+    "api-type": 1556,
+    "blog-post": 3,
+    "docs-index": 1,
+    "guide": 13,
+    "product-page": 6
+  },
+  "coverage": {
+    "docsRoutesTotal": 35,
+    "docsRoutesCovered": 35,
+    "apiPackages": 21,
+    "apiFuncs": 328,
+    "apiTypes": 1556,
+    "guides": 13,
+    "blogPosts": 3,
+    "productPages": 6
+  },
+  "sourceFiles": [
+    {
+      "path": "src/blog/posts/crash-safe-snapshot-publishing-and-gc.md",
+      "sha256": "3231d92d3b25b719c81baeabab0be9b8fcb08d93999eb58f4c06a17b04dc061b"
+    },
+    {
+      "path": "src/blog/posts/static-seo-blog-and-search-index.md",
+      "sha256": "01b80fa5fc0aafde8184f8b9740919f56225d252374e75d04536f5a49ebfdea9"
+    },
+    {
+      "path": "src/blog/posts/zero-server-atlases-on-r2-and-wasm.md",
+      "sha256": "d5700d8c08afc60c267cc8cf46ac885433542c7492ead14775fd95744781d463"
+    },
+    {
+      "path": "src/data/blog-index.json",
+      "sha256": "a37748dde48f156edbfb97419f2b88e5b68dc9b1821e8aee61b3f9fc9bdf908e"
+    },
+    {
+      "path": "src/data/docs-routes.json",
+      "sha256": "6e07fca460da445f02c90c9731fd309ced72c1a816954191f6003cd59d2e2d8e"
+    },
+    {
+      "path": "src/data/treedb-api.json",
+      "sha256": "6ea8e8032a478ed7acbb2fcdb888097f16f739924a51e858f8cb3db3e8549cb4"
+    },
+    {
+      "path": "src/data/treedb-guides.json",
+      "sha256": "141c13aae0f47cc99f7bb9923ffc1176658900be7f812fcf1020d3f71160b5a6"
+    },
+    {
+      "path": "src/pages/analytics.astro",
+      "sha256": "204752083410f311fd9aa69845ed1372e90264664c34bbe14d7d3bd92194b360"
+    },
+    {
+      "path": "src/pages/benchmarks.astro",
+      "sha256": "f04743321ac8e4460045f3fb0dc250b0a1042f25d98b4e79e83568c6f5bbdf17"
+    },
+    {
+      "path": "src/pages/engine.astro",
+      "sha256": "9b44448125c31dcfdfe65ea0873f6f47db874a21497b181f4b8246cb983930f3"
+    },
+    {
+      "path": "src/pages/object-storage.astro",
+      "sha256": "f5c88282cd54ec6e4f077b6b6e7158d44bd843754d0648eb2f0459424a670f63"
+    },
+    {
+      "path": "src/pages/use-cases.astro",
+      "sha256": "530b9dcb59148a099c4fe7380c27e4601635591bd0c58b66fb50b9d3349392a3"
+    },
+    {
+      "path": "src/pages/verification.astro",
+      "sha256": "69a9a5f174abeb0ef5e245f5adc5de59280412fd727ab4840d3eb2efd62369e4"
+    }
+  ]
+}
