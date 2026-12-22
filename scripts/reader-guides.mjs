@@ -106,6 +106,7 @@ ${sourceGuide} ${sourceRequirements}
 ## Guides
 
 - [Database examples and local server setup](https://treedb.dev/docs.md)
+- [Embedded bindings (Rust and Python)](https://treedb.dev/docs/guides/embedded-bindings.md) — DuckDB-style in-process bindings via Go \`c-shared\`, safe Rust (\`treedb-embedded\`), and Python (\`PyO3\`/\`maturin\`, \`import treedb\`)
 - [Range scans, unique indexes, search and recovery](https://treedb.dev/engine.md)
 - [Examples by workload](https://treedb.dev/use-cases.md)
 - [Browser storage, WebAssembly and public indexes](https://treedb.dev/object-storage.md)

@@ -24,7 +24,7 @@ import { engineLinks, examples } from "../content/engine-examples";
 import { compactMetrics } from "../data/verification.mjs";
 
 const title = "TreeDB engine — Keys, indexes, search and deployment";
-const description = "Scan city keys in order or find a customer by email with a unique index. Combine text and vector search. Embed the engine in Go or run a local server.";
+const description = "Scan city keys in order or find a customer by email with a unique index. Combine text and vector search. Embed the engine in Go, Rust, or Python, or run a local server.";
 const metadata = {
   title, description,
   canonicalPath: "/engine",
@@ -175,6 +175,8 @@ const metadata = {
           <Fragment slot="eng-go"><p>Embed TreeDB directly inside a Go 1.26 module for zero-network calls. <a href="/#quickstart">Write your first key →</a></p></Fragment>
           <Fragment slot="eng-mongo"><p><strong>Step 1 (zero code changes):</strong> keep the gateway running and connect your existing MongoDB driver to <code>mongodb://127.0.0.1:27130/?directConnection=true</code>.</p></Fragment>
           <Fragment slot="eng-native"><p><strong>Step 2 (largest lift):</strong> run from <a href={engineLinks.source}>this source checkout</a> and connect a <a href={engineLinks.native}>TreeDB native client</a> on <code>127.0.0.1:17130</code> (Go client available today; multi-language SDKs on the roadmap).</p></Fragment>
+          <Fragment slot="eng-rust"><p>Embed TreeDB in-process in Rust via <code>treedb-embedded</code> over <code>cabi/</code> (directory storage, Pre-Alpha). <a href="/docs/guides/embedded-bindings">Read the embedded bindings guide →</a></p></Fragment>
+          <Fragment slot="eng-python"><p>DuckDB-style embedded Python access via <code>treedb-embedded</code> (<code>import treedb</code>, directory storage, use <code>spawn</code> rather than <code>os.fork()</code>). For networked server access, use <a href="https://github.com/tree-db/treedb-integrations/tree/main/python/treedb_client"><code>treedb-client</code> ↗</a>. <a href="/docs/guides/embedded-bindings">Read the guide →</a></p></Fragment>
         </Workbench>
       </Card>
     </Section>

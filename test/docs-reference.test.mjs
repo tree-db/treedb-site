@@ -72,4 +72,18 @@ test("Go-style documentation hub, guides, and package API reference serve HTML a
   const aiPkgRedirect = await get("https://treedb.ai/docs/pkg/treedb");
   assert.equal(aiPkgRedirect.status, 301);
   assert.equal(aiPkgRedirect.headers.get("location"), "https://treedb.dev/docs/pkg/treedb");
+
+  // 6. Embedded Rust & Python bindings guide serves HTML + Markdown + treedb.ai 301 redirect
+  const ebRes = await get("https://treedb.dev/docs/guides/embedded-bindings");
+  assert.equal(ebRes.status, 200);
+  const ebHtml = await ebRes.text();
+  assert.match(ebHtml, /Embedded Bindings \(Rust and Python\)/);
+
+  const ebMdRes = await get("https://treedb.dev/docs/guides/embedded-bindings", { Accept: "text/markdown" });
+  assert.equal(ebMdRes.status, 200);
+  assert.match(await ebMdRes.text(), /# Embedded Bindings \(Rust and Python\)/);
+
+  const aiEbRedirect = await get("https://treedb.ai/docs/guides/embedded-bindings");
+  assert.equal(aiEbRedirect.status, 301);
+  assert.equal(aiEbRedirect.headers.get("location"), "https://treedb.dev/docs/guides/embedded-bindings");
 });

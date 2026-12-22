@@ -114,7 +114,7 @@ test("the range example includes the lower key and stops before the upper key", 
   assert.equal(examples[2].id, "eng-native");
   for (const path of ["engine/index.html", "engine.md"]) {
     const text = readFileSync("dist/" + path, "utf8").replaceAll("&quot;", '"')
-      .replaceAll("&lt;", "<").replaceAll("&gt;", ">");
+      .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").replaceAll("&#39;", "'");
     for (const { code } of [...scanSteps, ...examples]) assert.ok(text.includes(code), path + " " + code);
     assert.ok(text.includes(scanOutput));
     assert.ok(text.includes(engineLinks.gateway));

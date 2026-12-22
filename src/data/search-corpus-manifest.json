@@ -3,20 +3,20 @@
   "corpus": "treedb-dev",
   "siteUrl": "https://treedb.dev",
   "corpusPrefix": "treedb-dev",
-  "documentCount": 1928,
+  "documentCount": 1929,
   "bytes": {
-    "documentsJsonl": 3871062,
-    "searchConfigJson": 7998
+    "documentsJsonl": 3879196,
+    "searchConfigJson": 8080
   },
   "sha256": {
-    "documentsJsonl": "467519eab53ab2a7a4e201b076d320da4de9b97f01fe3056df133684338e152d",
-    "searchConfigJson": "a7af78e08fba5b9c695ec4a54baaf1ee901c688f3c3a7879dde0492f7f347a58"
+    "documentsJsonl": "75ceae50454bc95d4ee2f3fdcd84b2f4dcc90ad0a329328bddf32d8ceaf1ad99",
+    "searchConfigJson": "3125b127c95b0634d275bdd736209a5e97b34a56c23c97a82cb46141885fe8ba"
   },
   "countsBySection": {
     "api": 1905,
     "blog": 3,
     "docs": 1,
-    "guides": 13,
+    "guides": 14,
     "product": 6
   },
   "countsByKind": {
@@ -25,16 +25,16 @@
     "api-type": 1556,
     "blog-post": 3,
     "docs-index": 1,
-    "guide": 13,
+    "guide": 14,
     "product-page": 6
   },
   "coverage": {
-    "docsRoutesTotal": 35,
-    "docsRoutesCovered": 35,
+    "docsRoutesTotal": 36,
+    "docsRoutesCovered": 36,
     "apiPackages": 21,
     "apiFuncs": 328,
     "apiTypes": 1556,
-    "guides": 13,
+    "guides": 14,
     "blogPosts": 3,
     "productPages": 6
   },
@@ -57,7 +57,7 @@
     },
     {
       "path": "src/data/docs-routes.json",
-      "sha256": "6e07fca460da445f02c90c9731fd309ced72c1a816954191f6003cd59d2e2d8e"
+      "sha256": "25db2b9e7be14f9fa2a36f414511f532bbf875af150dd0e51909ce2f157ba397"
     },
     {
       "path": "src/data/treedb-api.json",
@@ -65,7 +65,7 @@
     },
     {
       "path": "src/data/treedb-guides.json",
-      "sha256": "141c13aae0f47cc99f7bb9923ffc1176658900be7f812fcf1020d3f71160b5a6"
+      "sha256": "4c7f5decaa2985683916cfe373d20dbab7bc6996a89e03317e9d7451869a9bd7"
     },
     {
       "path": "src/pages/analytics.astro",
@@ -77,7 +77,7 @@
     },
     {
       "path": "src/pages/engine.astro",
-      "sha256": "9b44448125c31dcfdfe65ea0873f6f47db874a21497b181f4b8246cb983930f3"
+      "sha256": "e510912de60ad4ae63c6fd4820339d73bc798da91132f72ab3e5e909e7a84f39"
     },
     {
       "path": "src/pages/object-storage.astro",
