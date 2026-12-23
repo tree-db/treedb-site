@@ -370,14 +370,22 @@ function withSecurityHeaders(response: Response, pathname: string, varyAccept = 
   }
 
   // A change to the engine or its glue always gets a fresh versioned path.
-  if (response.ok && /^\/demo\/[0-9a-f]{7,40}\/(?:worker\.js|opfs\.js|wasm_exec\.js|treedb\.wasm\.gz)$/.test(pathname)) {
+  let encodeBody: "manual" | undefined;
+  if (response.ok && /^\/demo\/[0-9a-f]{7,40}(?:-br)?\/(?:worker\.js|opfs\.js|wasm_exec\.js|treedb\.wasm\.(?:gz|br))$/.test(pathname)) {
     headers.set("Cache-Control", "public, max-age=31536000, immutable");
+    if (pathname.endsWith("/treedb.wasm.br")) {
+      headers.set("Content-Type", "application/wasm");
+      headers.set("Content-Encoding", "br");
+      headers.set("Vary", "Accept-Encoding");
+      encodeBody = "manual";
+    }
   }
 
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers,
+    ...(encodeBody ? { encodeBody } : {}),
   });
 }
 

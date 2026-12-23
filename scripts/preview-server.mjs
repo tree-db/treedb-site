@@ -22,7 +22,13 @@ export const server = createServer(async (request, response) => {
     const path = resolve(dist, "." + route);
     if (!path.startsWith(dist + sep)) throw new Error("Path outside dist");
     const content = await readFile(path);
-    response.writeHead(200, { "Content-Type": mime[extname(path)] ?? "application/octet-stream" }).end(content);
+    const headers = { "Content-Type": mime[extname(path)] ?? "application/octet-stream" };
+    if (pathname.endsWith(".wasm.br")) {
+      headers["Content-Type"] = "application/wasm";
+      headers["Content-Encoding"] = "br";
+      headers["Vary"] = "Accept-Encoding";
+    }
+    response.writeHead(200, headers).end(content);
   } catch {
     response.writeHead(404).end("Not found");
   }

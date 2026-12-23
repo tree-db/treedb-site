@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 
 export async function checkBrowserRuntime(browser, origin) {
   const page = await browser.newPage();
-  const base = origin + "/demo/fc572a5/";
-  const assets = new Set(["worker.js", "opfs.js", "wasm_exec.js", "treedb.wasm.gz"].map(name => base + name));
+  const base = origin + "/demo/fc572a5-br/";
+  const assets = new Set(["worker.js", "opfs.js", "wasm_exec.js", "treedb.wasm.br"].map(name => base + name));
   const input = { worker: base + "worker.js", store: "site-check", value: "Honolulu 🌴" };
   const urls = [];
   page.on("request", request => urls.push(request.method() + " " + request.url()));

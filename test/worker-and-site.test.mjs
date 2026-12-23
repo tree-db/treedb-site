@@ -2000,6 +2000,16 @@ test("only successful, revisioned browser runtime assets get immutable caching",
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("Cache-Control"), "public, max-age=31536000, immutable");
   }
+  for (const asset of ["worker.js", "opfs.js", "wasm_exec.js", "treedb.wasm.br"]) {
+    const response = await head("/demo/fc572a5-br/" + asset);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "public, max-age=31536000, immutable");
+    if (asset === "treedb.wasm.br") {
+      assert.equal(response.headers.get("Content-Type"), "application/wasm");
+      assert.equal(response.headers.get("Content-Encoding"), "br");
+      assert.equal(response.headers.get("Vary"), "Accept-Encoding");
+    }
+  }
   for (const path of ["/demo/deadbee/worker.js", "/demo/worker.js", "/app.js", "/engine.md"]) {
     assert.doesNotMatch((await head(path)).headers.get("Cache-Control") ?? "", /immutable/);
   }

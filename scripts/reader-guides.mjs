@@ -13,7 +13,7 @@ const { swe } = agentResults;
 const preview = "TreeDB is in Pre-Alpha Developer Preview — APIs & on-disk formats may evolve.";
 const browser = `[Search “quantum group” in Frontier Math Object-Storage Search](${atlasSearch}). A Web Worker runs TreeDB in your browser. Our [sample search](https://treedb.dev/object-storage#browser-demo) fetched ${atlasReads[1].code} of ${atlasDataSize} in remote blocks. The app, module and metadata downloaded separately. [Fetch one block](https://treedb.dev/object-storage#range-example). [Follow the Go to WebAssembly build](https://treedb.dev/object-storage#wasm-build).`;
 
-export const localDemo = "[Write and read a key in your browser](https://treedb.dev/#browser-demo). The [experimental WebAssembly example](https://treedb.dev/engine#browser) downloads an 8.3 MiB module when you run it. Use a test value. Reload the page and choose **Read saved** to check it again.";
+export const localDemo = "[Write and read a key in your browser](https://treedb.dev/#browser-demo). The [experimental WebAssembly example](https://treedb.dev/engine#browser) downloads a 5.9 MiB module when you run it. Use a test value. Reload the page and choose **Read saved** to check it again.";
 
 export const databaseIntro = `# TreeDB — ${engineIntro.title}
 

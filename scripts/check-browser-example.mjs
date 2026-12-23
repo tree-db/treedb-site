@@ -59,7 +59,7 @@ export async function checkBrowserExample(browser, origin) {
     await page.evaluate(() => { delete navigator.storage.getDirectory; });
 
     // Block the first download, then retry the same value with the real Worker.
-    await page.route("**/treedb.wasm.gz", route => route.abort(), { times: 1 });
+    await page.route("**/treedb.wasm.br", route => route.abort(), { times: 1 });
     const first = "Oʻahu 🌴";
     await input.fill(first);
     await input.press("Tab");
@@ -84,7 +84,7 @@ export async function checkBrowserExample(browser, origin) {
     await press("read");
     await wait("success");
     assert.equal(await output.textContent(), second);
-    assert.ok(requests.some(request => request.url().endsWith("/treedb.wasm.gz")));
+    assert.ok(requests.some(request => request.url().endsWith("/treedb.wasm.br")));
     for (const request of requests) {
       assert.equal(request.method(), "GET");
       assert.ok(!request.url().includes("local-demo-value"));
