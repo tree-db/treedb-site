@@ -1,12 +1,12 @@
 // This is the dedicated store used by the example, shared across reloads.
 const namespace = "gomap-treedb-opfs-v1";
 const store = "treedb-dev-example-v1";
-const engine = "/demo/fc572a5/worker.js";
+const engine = "/demo/fc572a5-br/worker.js";
 
 function supported() {
   try {
     return window.isSecureContext && typeof Worker === "function" &&
-      typeof WebAssembly?.instantiateStreaming === "function" && typeof DecompressionStream === "function" &&
+      typeof WebAssembly?.instantiateStreaming === "function" &&
       typeof navigator.storage?.getDirectory === "function" && typeof navigator.locks?.request === "function";
   } catch {
     return false;
