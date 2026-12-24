@@ -315,7 +315,7 @@ export const codeReviewPregatherTable = {
       cells: [
         [["strong", "deepseek-v4.1-flash · pre-gathered dossier"]],
         "0 FP · 17 s · 5 req · $0.0087",
-        "1/3 bugs (vacuum loop defect) · 218 s · 632k cache",
+        "Caught vacuum loop defect · 218 s · 632k cache",
         "76 s · 17 req · $0.0105 (0 MCP err; bug count unscored)",
         "Finished #490 with a verified defect instead of hitting the 300 s unprimed timeout",
       ],
