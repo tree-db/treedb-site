@@ -1,0 +1,17 @@
+{
+  "name": "@tree-db/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tracked TreeDB.ai UI design kit (tokens, icons, brand markup, and SHA-256 asset manifest) for Astro and React consumers.",
+  "exports": {
+    "./icons": "./icons.mjs",
+    "./icons.mjs": "./icons.mjs",
+    "./brand": "./brand.mjs",
+    "./brand.mjs": "./brand.mjs",
+    "./brand.html": "./brand.html",
+    "./theme.css": "./theme.css",
+    "./manifest.json": "./manifest.json",
+    "./package.json": "./package.json"
+  }
+}

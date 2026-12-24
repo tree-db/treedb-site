@@ -13,7 +13,9 @@
     "dev:ai": "npm run build && wrangler dev --local --ip 127.0.0.1 --port 8789 --local-upstream treedb.ai",
     "types": "wrangler types",
     "typecheck": "tsc -p tsconfig.worker.json --noEmit && astro check",
-    "test": "npm run build && node --test test/*.test.mjs",
+    "ui:emit": "node scripts/emit-ui-kit.mjs",
+    "ui:check": "node scripts/emit-ui-kit.mjs --check",
+    "test": "npm run ui:check && npm run build && node --test test/*.test.mjs",
     "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
     "deploy": "npm run build && wrangler deploy",
     "test:browser": "node scripts/check-browser.mjs"

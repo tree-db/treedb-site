@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "package": "@tree-db/ui",
+  "preset": "cyber",
+  "siteAssets": {
+    "LICENSE.txt": "LICENSE",
+    "brand.html": "packages/ui/brand.html",
+    "font-licenses.txt": "public/agent-palette/font-licenses.txt",
+    "fonts.css": "public/agent-palette/fonts.css",
+    "ibm-plex-mono.woff2": "public/agent-palette/ibm-plex-mono.woff2",
+    "icons.mjs": "packages/ui/icons.mjs",
+    "site.css": "public/agent-home/site.css",
+    "source-sans-400.woff2": "public/agent-palette/source-sans-400.woff2",
+    "source-sans-600.woff2": "public/agent-palette/source-sans-600.woff2",
+    "source-sans-700.woff2": "public/agent-palette/source-sans-700.woff2",
+    "space-grotesk.woff2": "public/agent-palette/space-grotesk.woff2",
+    "studio.css": "public/agent-palette/studio.css",
+    "theme.css": "packages/ui/theme.css"
+  },
+  "files": {
+    "LICENSE": {
+      "sha256": "c04326be2c1fb0b1ac9eec0c88a61ed93ebbc3fe5334243e964ed4525b2e098e",
+      "bytes": 1071
+    },
+    "packages/ui/brand.html": {
+      "sha256": "6264cb458c85db42cb7e054d03bc540fc8b0b9d0c563efd39457cdb935a4e233",
+      "bytes": 5280
+    },
+    "packages/ui/brand.mjs": {
+      "sha256": "b67a5fd215801e46bec24137dd95fd36465cf089e8e6097039ab8529179146b9",
+      "bytes": 6960
+    },
+    "packages/ui/icons.mjs": {
+      "sha256": "ffef0f3963cfb00b8a4ed0e06fcd79c34adbca7f772fddca040d800ad7076787",
+      "bytes": 1466
+    },
+    "packages/ui/package.json": {
+      "sha256": "cc8c2370c160e6224f1771f7eede01e2a9664887d79d38d6520504a4d94a87bd",
+      "bytes": 529
+    },
+    "packages/ui/theme.css": {
+      "sha256": "e94063e94e44ebd15bcf26e9511332935fc55a62a1d644a9cc6b9934fe7bde30",
+      "bytes": 1130
+    },
+    "public/agent-home/site.css": {
+      "sha256": "ce20def3275dc162037fec48bfd0f60d30c180512973d6eb7951d21d279daefc",
+      "bytes": 5171
+    },
+    "public/agent-palette/font-licenses.txt": {
+      "sha256": "aad329dedd8d52f03a72fedbf04130b30621b19affef206ae9530833681a94db",
+      "bytes": 5753
+    },
+    "public/agent-palette/fonts.css": {
+      "sha256": "13ac07add8aca8868e4d782dc880de7aca301f3e9798108d95d12b369667cacc",
+      "bytes": 790
+    },
+    "public/agent-palette/ibm-plex-mono.woff2": {
+      "sha256": "7ced53420784c93cecccb7c27237594f0e41e5a7990581565f0aef8eda9e9d2f",
+      "bytes": 14648
+    },
+    "public/agent-palette/source-sans-400.woff2": {
+      "sha256": "7b348b30ea1fe43857e68fc462c29e5c6e63c97666af75135c4396a272e54762",
+      "bytes": 14892
+    },
+    "public/agent-palette/source-sans-600.woff2": {
+      "sha256": "ca57b79a870bbf54700730858603a70d79743779c1b059922ec401bfddc5adc9",
+      "bytes": 14824
+    },
+    "public/agent-palette/source-sans-700.woff2": {
+      "sha256": "0d0a6262c545e8bbc895116e5afb22579c468d7abb77e378f377d6fed57c1dce",
+      "bytes": 14712
+    },
+    "public/agent-palette/space-grotesk.woff2": {
+      "sha256": "0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d",
+      "bytes": 22288
+    },
+    "public/agent-palette/studio.css": {
+      "sha256": "fb05f7ed409ce2c8870eb5b5b88334764bd326194006d69749b90d033a002e3a",
+      "bytes": 22841
+    }
+  }
+}
