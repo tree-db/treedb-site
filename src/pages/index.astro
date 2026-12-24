@@ -115,7 +115,7 @@ const metadata = {
     <Section id="cluster" variant="compact">
       <Kicker>Raft consensus · treedb-cluster</Kicker>
       <h2>Replicate across nodes with pure-Go Raft</h2>
-      <p>Pair Apache-2.0 <code>{clusterMeta.raftLibrary}</code> Safekeeper quorums with serverless S3 CAS logs under one monotonic <code>VirtualLog</code>. Written-extent zero-fill and fused Linux <code>pwritev2(RWF_DSYNC)</code> reach <strong>{clusterMeta.oneNodeSyncC64}</strong> durable synced writes on 1-node NVMe (<strong>{clusterMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync and <strong>{clusterMeta.oneNodeEfficiencyVsNoop}</strong> of no-op Raft ceiling).</p>
+      <p>Pair Apache-2.0 <code>{clusterMeta.raftLibrary}</code> Safekeeper quorums with serverless S3 CAS logs under one monotonic <code>VirtualLog</code>. Written-extent zero-fill and fused Linux <code>pwritev2(RWF_DSYNC)</code> reach <strong>{clusterMeta.oneNodeSyncC64}</strong> durable synced writes on 1-node NVMe (<strong>{clusterMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync and <strong>{clusterMeta.oneNodeControlEfficiencyVsNoop}</strong> of the synced no-op Raft control).</p>
       <Metrics label="TreeDB Raft cluster summary" items={compactClusterMetrics} />
       <Group layout="row">
         <a href="/cluster#features">Raft features and deployment modes →</a>

@@ -35,13 +35,19 @@ export const clusterMeta = {
   oneNodeSyncC1: "1,303 ops/s",
   oneNodeSyncC1P50: "0.75 ms",
   oneNodeSyncC1P95: "0.81 ms",
+  oneNodeWave2C1P95: "3.85 ms",
+  oneNodeC1P95ReductionVsWave2: "79.0%",
   bareNonRaftSyncC64: "30,800 ops/s",
+  bareNonRaftControlSyncC64: "30,758 ops/s",
+  oneNodeControlSyncC64: "38,617 ops/s",
   noopRaftDiskSyncC64: "39,563 ops/s",
   noopRaftMemC64: "291,593 ops/s",
   oneNodeSpeedupVsWave0: "40.8×",
   oneNodeSpeedupVsWave2: "4.74×",
   oneNodeAdvantageOverNonRaft: "+25.9%",
-  oneNodeEfficiencyVsNoop: "98.0%",
+  oneNodeControlAdvantageOverNonRaft: "+25.6%",
+  oneNodeControlEfficiencyVsNoop: "97.6%",
+  oneNodeControlDeltaVsNoop: "2.4%",
 };
 
 /** @type {readonly (readonly [string, string, string])[]} */
@@ -50,7 +56,7 @@ export const clusterHeadlineMetrics = [
   ["+25.9%", "Faster than bare non-Raft sync (30,800 ops/s)", "#controls"],
   ["0.75 ms", "1-node synced write p50 (p95 0.81 ms)", "#benchmarks"],
   ["291.6k ops/s", "In-memory no-op Raft control (c=64) · 3.43×", "#controls"],
-  ["CGO_ENABLED=0", "Pure-Go MIT / Apache-2.0 dependency firewall", "#features"],
+  ["CGO_ENABLED=0", "Pure-Go build · dependency denylist & import guard", "#features"],
 ];
 
 /** @type {readonly (readonly [string, string, string])[]} */
@@ -135,9 +141,9 @@ export const raftFeatures = [
     details: "Node registration and heartbeats, dynamic partition mounting, online ConfChangeV2 Safekeeper add/remove (--join, /v1/safekeeper/members), /v1/admin/* lifecycle endpoints, and Jepsen-compatible /v1/kv/{write,read,cas,delete} and /v1/txn/append handlers.",
   },
   {
-    area: "Pure-Go & OSS firewall",
+    area: "Pure-Go & dependency guard",
     components: "internal/repoguards/firewall_test.go",
-    details: "Builds cleanly with CGO_ENABLED=0 on Linux and macOS. Automated AST and go.mod firewall enforces permissive OSS licenses (MIT, Apache-2.0, BSD) and blocks hashicorp/*, bbolt, dragonboat, and treedb.dev/internal/* imports.",
+    details: "Builds cleanly with CGO_ENABLED=0 on Linux and macOS. Automated AST and go.mod denylist and import-boundary checks keep virtuallog consensus-library-agnostic and block hashicorp/*, bbolt, dragonboat, and treedb.dev/internal/* imports.",
   },
 ];
 
@@ -242,7 +248,7 @@ export const waveMatrixRows = [
     workload: "raft-3host-sync · mixed 80r/20w c=16",
     w0: "2,723 (0.08 ms)",
     w2: "4,328 (0.06 ms)",
-    w3: "6,515.9 (0.04 ms)",
+    w3: "6,516 (0.04 ms)",
     w3w2: "1.51×",
     w3w0: "2.39×",
   },
@@ -311,7 +317,7 @@ export const controlDecompositionRows = [
     c16: "10,743 (1.453 ms)",
     c64: "38,617 (1.567 ms)",
     lin16: "217,893 ops/s",
-    takeaway: "97.6%–98.0% of noop-raft-1node-disksync; beats bare non-Raft sync by +25.9%.",
+    takeaway: "97.6% of noop-raft-1node-disksync (2.4% lower c=64 write throughput); beats bare non-Raft sync by +25.6% (+25.9% in the 4s matrix).",
   },
   {
     layer: "tcp-ping 111->171 (raw TCP control)",
@@ -398,8 +404,15 @@ export const clusterCommands = {
     "./bin/treedb-node --mode=selfhosted --node-id=3 --role=follower --partition=demo \\",
     '  --data-dir=/tmp/tdb-n3 --http-addr=127.0.0.1:18403 --raft-addr=127.0.0.1:17403 --peers="$PEERS" &',
     "",
-    "# Write through Raft quorum and perform a linearizable ReadIndex read",
-    "curl -sf -X PUT -d 'Honolulu' http://127.0.0.1:18401/kv/city:hnl",
-    "curl -sf 'http://127.0.0.1:18401/kv/city:hnl?consistency=linearizable'",
+    "# Wait for HTTP and Raft quorum readiness, then write and read back (prints: Honolulu)",
+    "ready=0",
+    "for _ in $(seq 1 50); do",
+    "  if curl -sf -X PUT -d 'Honolulu' http://127.0.0.1:18401/kv/city:hnl >/dev/null; then",
+    "    ready=1",
+    "    break",
+    "  fi",
+    "  sleep 0.2",
+    "done",
+    "test \"$ready\" -eq 1 && curl -sf 'http://127.0.0.1:18401/kv/city:hnl?consistency=linearizable'",
   ].join("\n"),
 };

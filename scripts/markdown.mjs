@@ -136,7 +136,7 @@ ${jsonStudy.summary} ${jsonStudy.counts} ${jsonStudy.hashes}
 
 ## Raft consensus and clustering
 
-\`treedb-cluster\` replicates TreeDB with pure-Go \`${clusterMeta.raftLibrary}\` Safekeeper quorums and serverless S3 CAS logs under one monotonic \`VirtualLog\` (\`CGO_ENABLED=0\`, MIT/Apache-2.0 firewall). Written-extent chunked zero-fill and fused Linux \`pwritev2(RWF_DSYNC)\` reach **${clusterMeta.oneNodeSyncC64}** durable synced writes on 1-node NVMe (${clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync ${clusterMeta.bareNonRaftSyncC64} and ${clusterMeta.oneNodeEfficiencyVsNoop} of no-op Raft ceiling ${clusterMeta.noopRaftDiskSyncC64}). [Raft features and deployment modes](https://treedb.dev/cluster#features) · [Wave 3 benchmarks and controls](https://treedb.dev/cluster#benchmarks) · [Run a local 3-node cluster](https://treedb.dev/cluster#quickstart).
+\`treedb-cluster\` replicates TreeDB with pure-Go \`${clusterMeta.raftLibrary}\` Safekeeper quorums and serverless S3 CAS logs under one monotonic \`VirtualLog\` (\`CGO_ENABLED=0\`, automated dependency denylist and import-boundary guard). Written-extent chunked zero-fill and fused Linux \`pwritev2(RWF_DSYNC)\` reach **${clusterMeta.oneNodeSyncC64}** durable synced writes on 1-node NVMe (${clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync ${clusterMeta.bareNonRaftSyncC64} and ${clusterMeta.oneNodeControlEfficiencyVsNoop} of the synced no-op Raft control ${clusterMeta.noopRaftDiskSyncC64}). [Raft features and deployment modes](https://treedb.dev/cluster#features) · [Wave 3 benchmarks and controls](https://treedb.dev/cluster#benchmarks) · [Run a local 3-node cluster](https://treedb.dev/cluster#quickstart).
 
 ## Formal verification and crash durability
 
@@ -363,10 +363,6 @@ The [Atlas reader](https://treedb.dev/object-storage#wasm-build) uses a separate
 3. TreeDB publishes a new root. Readers holding older snapshots can finish using the previous pages.
 
 [Architecture](${engineLinks.architecture}) · [Collection examples](${engineLinks.collections}) · [Text and vector search](${engineLinks.hybrid}) · [Crash-recovery verification](https://treedb.dev/verification#power-loss)
-
-## Raft consensus and clustering
-
-\`treedb-cluster\` replicates TreeDB with pure-Go \`${clusterMeta.raftLibrary}\` Safekeeper quorums and serverless S3 CAS logs under one monotonic \`VirtualLog\` (\`CGO_ENABLED=0\`, MIT/Apache-2.0 firewall). Written-extent chunked zero-fill and fused Linux \`pwritev2(RWF_DSYNC)\` reach **${clusterMeta.oneNodeSyncC64}** durable synced writes on 1-node NVMe (${clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync ${clusterMeta.bareNonRaftSyncC64} and ${clusterMeta.oneNodeEfficiencyVsNoop} of no-op Raft ceiling ${clusterMeta.noopRaftDiskSyncC64}). [Raft features and deployment modes](https://treedb.dev/cluster#features) · [Wave 3 benchmarks and controls](https://treedb.dev/cluster#benchmarks) · [Run a local 3-node cluster](https://treedb.dev/cluster#quickstart).
 
 ## Formal verification and crash durability
 
@@ -1004,12 +1000,12 @@ ${reproduceCommands.powerLoss}
 
   const clusterMd = `# Raft consensus and clustering — TreeDB
 
-\`treedb-cluster\` replicates TreeDB with pure-Go \`${clusterMeta.raftLibrary}\` Safekeeper quorums and serverless \`loglet/s3cas\` logs under a single monotonic \`VirtualLog\` (\`${clusterMeta.goVersion}\`, \`CGO_ENABLED=0\`, permissive MIT/Apache-2.0/BSD dependency firewall).
+\`treedb-cluster\` replicates TreeDB with pure-Go \`${clusterMeta.raftLibrary}\` Safekeeper quorums and serverless \`loglet/s3cas\` logs under a single monotonic \`VirtualLog\` (\`${clusterMeta.goVersion}\`, \`CGO_ENABLED=0\`, automated dependency denylist and import-boundary guard).
 
-- **1-node durable Raft (\`c=64\`):** ${clusterMeta.oneNodeSyncC64} (\`p50 ${clusterMeta.oneNodeSyncC64P50}\`, \`p95 ${clusterMeta.oneNodeSyncC64P95}\`) — ${clusterMeta.oneNodeSpeedupVsWave2} vs. Wave 2, ${clusterMeta.oneNodeSpeedupVsWave0} vs. Wave 0, ${clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync (${clusterMeta.bareNonRaftSyncC64}), and ${clusterMeta.oneNodeEfficiencyVsNoop} of no-op Raft disk sync (${clusterMeta.noopRaftDiskSyncC64})
-- **1-node durable Raft (\`c=1\`):** ${clusterMeta.oneNodeSyncC1} (\`p50 ${clusterMeta.oneNodeSyncC1P50}\`, \`p95 ${clusterMeta.oneNodeSyncC1P95}\`, within 26 µs of raw NVMe \`fdatasync\`)
+- **1-node durable Raft (\`c=64\`):** ${clusterMeta.oneNodeSyncC64} (\`p50 ${clusterMeta.oneNodeSyncC64P50}\`, \`p95 ${clusterMeta.oneNodeSyncC64P95}\`) — ${clusterMeta.oneNodeSpeedupVsWave2} vs. Wave 2, ${clusterMeta.oneNodeSpeedupVsWave0} vs. Wave 0, ${clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync (${clusterMeta.bareNonRaftSyncC64}) in the 4s matrix, and ${clusterMeta.oneNodeControlEfficiencyVsNoop} of no-op Raft disk sync (${clusterMeta.noopRaftDiskSyncC64}) in the matched control run (${clusterMeta.oneNodeControlSyncC64})
+- **1-node durable Raft (\`c=1\`):** ${clusterMeta.oneNodeSyncC1} (\`p50 ${clusterMeta.oneNodeSyncC1P50}\`, \`p95 ${clusterMeta.oneNodeSyncC1P95}\` — cut ${clusterMeta.oneNodeC1P95ReductionVsWave2} from Wave 2 ${clusterMeta.oneNodeWave2C1P95}, within 26 µs of raw NVMe \`fdatasync\`)
 - **In-memory no-op Raft control (\`c=64\`):** ${clusterMeta.noopRaftMemC64} (3.43× vs. pre-Wave-3 84.9k)
-- **Bare-metal qualification (\`main@${clusterMeta.revision}\`):** ${clusterMeta.totalRuns} runs (${clusterMeta.matrixRuns} full-matrix + ${clusterMeta.controlRuns} control runs), 0 errors across \`host111\`, \`host171\`, and \`host185\`
+- **Bare-metal qualification (\`main@${clusterMeta.revision}\`):** ${clusterMeta.totalRuns} runs (${clusterMeta.matrixRuns} full-matrix + ${clusterMeta.controlRuns} control runs), 0 errors across \`host111\` (AMD Ryzen 7 9700X), \`host171\` (Intel Core Ultra 5 225F), and \`host185\` (Intel Core i5-11400F)
 
 ## Three deployment modes
 
@@ -1046,7 +1042,7 @@ ${controlDecompositionRows.map(row => `| **${row.layer}** | ${row.c1} | ${row.c1
 
 ### Hardware and Wi-Fi LAN caveats
 
-- **Local NVMe stack:** full durable 1-node \`treedb-node\` (${clusterMeta.oneNodeSyncC64}) captures ${clusterMeta.oneNodeEfficiencyVsNoop} of \`noop-raft-1node-disksync\` (${clusterMeta.noopRaftDiskSyncC64}), confirming TreeDB + \`PartitionHost\` + \`StateApplier\` add only 2.0% total overhead.
+- **Local NVMe stack:** in the matched control run, full durable 1-node \`treedb-node\` (${clusterMeta.oneNodeControlSyncC64}) achieves ${clusterMeta.oneNodeControlEfficiencyVsNoop} of \`noop-raft-1node-disksync\` (${clusterMeta.noopRaftDiskSyncC64}) — a ${clusterMeta.oneNodeControlDeltaVsNoop} lower \`c=64\` write throughput than the synced no-op Raft control while beating bare non-Raft sync (${clusterMeta.bareNonRaftControlSyncC64}) by ${clusterMeta.oneNodeControlAdvantageOverNonRaft}. At \`c=1\`, synced p50 (${clusterMeta.oneNodeSyncC1P50}) sits within 26 µs of raw NVMe \`fdatasync\` physics (\`0.724 ms\`), with p95 cut ${clusterMeta.oneNodeC1P95ReductionVsWave2} from Wave 2 (${clusterMeta.oneNodeWave2C1P95}) to ${clusterMeta.oneNodeSyncC1P95}.
 - **Multi-host Wi-Fi ceiling:** the three lab hosts communicated over a shared consumer Wi-Fi AP. Raw \`tcp-ping\` exposed 802.11 power-save sleep (99.7 ms DTIM idle RTT on \`111↔171\`; 20.0 ms on \`111↔185\`). On \`111+171\` at \`c=64\`, \`noop-raft-disksync\` (5,180 ops/s, 11.48 ms) added only 0.16 ms (1.5%) over in-memory no-op Raft (5,259 ops/s), and full \`raft-2host-111+171\` (4,854 ops/s) reached 92.3% of in-memory Raft. On 3 hosts, half-duplex Wi-Fi airtime contention across two concurrent follower streams dropped in-memory no-op Raft to 3,893 ops/s, and \`raft-3host-nosync\` (3,842 ops/s) captured 98.7% of that network ceiling.
 
 ## Deterministic simulation testing

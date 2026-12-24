@@ -20,8 +20,28 @@ const decodeEntities = text => text
   .replaceAll("&gt;", ">")
   .replaceAll("&amp;", "&");
 
+const extractHtmlRows = html => {
+  const rows = [];
+  for (const [, tr] of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)) {
+    const cells = [...tr.matchAll(/<(?:th|td)\b[^>]*>([\s\S]*?)<\/(?:th|td)>/g)]
+      .map(([, cell]) => decodeEntities(cell.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()));
+    if (cells.length > 0) rows.push(cells);
+  }
+  return rows;
+};
+
+const assertHtmlRowSequence = (rows, expectedCells, label) => {
+  const match = rows.some(cells =>
+    cells.length === expectedCells.length &&
+    expectedCells.every((expected, idx) => cells[idx] === expected),
+  );
+  assert.ok(match, `cluster/index.html missing exact row sequence for ${label}: ${JSON.stringify(expectedCells)}`);
+};
+
 test("cluster HTML, Markdown, and LLM guides share exact Raft features, modes, benchmarks, and controls", () => {
-  const html = decodeEntities(readFileSync("dist/cluster/index.html", "utf8"));
+  const rawHtml = readFileSync("dist/cluster/index.html", "utf8");
+  const html = decodeEntities(rawHtml);
+  const htmlRows = extractHtmlRows(rawHtml);
   const md = readFileSync("dist/cluster.md", "utf8");
   const llms = readFileSync("dist/llms.txt", "utf8");
   const llmsFull = readFileSync("dist/llms-full.txt", "utf8");
@@ -33,9 +53,11 @@ test("cluster HTML, Markdown, and LLM guides share exact Raft features, modes, b
     clusterMeta.revision,
     clusterMeta.raftLibrary,
     clusterMeta.oneNodeSyncC64,
+    clusterMeta.oneNodeControlSyncC64,
     clusterMeta.bareNonRaftSyncC64,
     clusterMeta.noopRaftDiskSyncC64,
     clusterMeta.noopRaftMemC64,
+    clusterMeta.oneNodeControlEfficiencyVsNoop,
     "pwritev2(RWF_DSYNC)",
     "CGO_ENABLED=0",
     "ConfChangeV2",
@@ -50,24 +72,35 @@ test("cluster HTML, Markdown, and LLM guides share exact Raft features, modes, b
     for (const [name, href] of Object.entries(clusterLinks)) {
       assert.ok(body.includes(href), `${label} missing link ${name}: ${href}`);
     }
-    for (const row of deploymentModes) {
-      assert.ok(body.includes(row.mode) && body.includes(row.binary), `${label} missing mode ${row.mode}`);
-    }
-    for (const row of raftFeatures) {
-      assert.ok(body.includes(row.area) && body.includes(row.components), `${label} missing feature ${row.area}`);
-    }
-    for (const row of waveMatrixRows) {
-      assert.ok(body.includes(row.workload) && body.includes(row.w3), `${label} missing matrix row ${row.workload}`);
-    }
-    for (const row of controlDecompositionRows) {
-      assert.ok(body.includes(row.layer) && body.includes(row.c64), `${label} missing control row ${row.layer}`);
-    }
-    for (const wave of optimizationWaves) {
-      assert.ok(body.includes(wave.wave) && body.includes(wave.href), `${label} missing wave ${wave.wave}`);
-    }
     for (const [key, cmd] of Object.entries(clusterCommands)) {
       assert.ok(body.includes(cmd), `${label} missing command ${key}`);
     }
+  }
+
+  for (const row of deploymentModes) {
+    assertHtmlRowSequence(htmlRows, [row.mode, row.binary, row.logTier, row.objectStore, row.bestFor], row.mode);
+    const mdRow = `| **${row.mode}** | \`${row.binary}\` | ${row.logTier} | ${row.objectStore} | ${row.bestFor} |`;
+    assert.ok(md.includes(mdRow), `cluster.md missing exact mode row: ${mdRow}`);
+  }
+  for (const row of raftFeatures) {
+    assertHtmlRowSequence(htmlRows, [row.area, row.components, row.details], row.area);
+    const mdRow = `| **${row.area}** | \`${row.components}\` | ${row.details} |`;
+    assert.ok(md.includes(mdRow), `cluster.md missing exact feature row: ${mdRow}`);
+  }
+  for (const row of waveMatrixRows) {
+    assertHtmlRowSequence(htmlRows, [row.workload, row.w0, row.w2, row.w3, row.w3w2, row.w3w0], row.workload);
+    const mdRow = `| **${row.workload}** | ${row.w0} | ${row.w2} | **${row.w3}** | ${row.w3w2} | **${row.w3w0}** |`;
+    assert.ok(md.includes(mdRow), `cluster.md missing exact wave row: ${mdRow}`);
+  }
+  for (const row of controlDecompositionRows) {
+    assertHtmlRowSequence(htmlRows, [row.layer, row.c1, row.c16, row.c64, row.lin16, row.takeaway], row.layer);
+    const mdRow = `| **${row.layer}** | ${row.c1} | ${row.c16} | **${row.c64}** | ${row.lin16} | ${row.takeaway} |`;
+    assert.ok(md.includes(mdRow), `cluster.md missing exact control row: ${mdRow}`);
+  }
+  for (const wave of optimizationWaves) {
+    assertHtmlRowSequence(htmlRows, [wave.wave, wave.changes], wave.wave);
+    const mdLine = `- [${wave.wave}](${wave.href}): ${wave.changes}`;
+    assert.ok(md.includes(mdLine), `cluster.md missing exact wave line: ${mdLine}`);
   }
 });
 
@@ -86,5 +119,7 @@ test("cluster page exposes all expected anchors and links from homepage and benc
   assert.ok(indexMd.includes("https://treedb.dev/cluster#benchmarks"));
 
   const benchHtml = readFileSync("dist/benchmarks/index.html", "utf8");
+  const benchMd = readFileSync("dist/benchmarks.md", "utf8");
   assert.ok(benchHtml.includes('href="/cluster#benchmarks"'), "benchmarks/index.html missing /cluster#benchmarks link");
+  assert.ok(benchMd.includes("https://treedb.dev/cluster#benchmarks"), "benchmarks.md missing /cluster#benchmarks link");
 });
