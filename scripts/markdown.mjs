@@ -853,7 +853,7 @@ ${serverGuide}
 
   const agentCodeReviewMd = `# Automated PR code review — TreeDB for Agents
 
-Self-hosted, model-agnostic PR code review engine combining \`<100 ms\` commit-exact \`review_context\`, a CI-complementary Gen-2 3-pass pipeline with an Adversarial Static Defender, billed-USD prefix-cache engineering, and 8-harness org \`[auto_review]\`.
+Self-hosted, model-agnostic PR code review engine combining a \`52–253 ms\` p50 commit-exact \`review_context\` + batched caller-fetch workflow, a CI-complementary Gen-2 3-pass pipeline with an Adversarial Static Defender, billed-USD prefix-cache engineering, and 8-harness org \`[auto_review]\`.
 
 ${codeReviewHeadlineMetrics.map(([value, label]) => `- **${value}:** ${label}`).join("\n")}
 
@@ -885,14 +885,22 @@ ${renderTableMd(pregatherTable)}
 
 ## IDE and GitHub org setup
 
-### Interactive IDE prompt (\`--profile=review\`)
+### Interactive IDE prompt (\`--profile=review\`, 10 single-repo / 11 multi-repo read-only tools)
 
 > ${codeReviewPrompt.split("\n").join("\n> ")}
 
 ### Recommended org daemon config (GitHub App + webhooks + \`pi\`)
 
+Extends an existing \`repos.toml\` that already has at least one registered \`[[repos]]\` entry. HMAC webhooks trigger reviews immediately without waiting for the next poll while configured discovery polling continues under the quota governor.
+
 \`\`\`toml
 ${githubAppReviewConfig}
+\`\`\`
+
+### Zero-network local PR review demo
+
+\`\`\`sh
+./examples/pr-review-demo/run_pr_review_demo.sh
 \`\`\`
 
 ## Honest scope and trust boundaries

@@ -18,7 +18,7 @@ export const codeReviewWalkthrough = [
   {
     label: "1 · Overlay",
     code: "review_context(base, head)",
-    detail: "git diff-tree + git cat-file overlay at exact base_ref/ref (<100 ms, drift: false, zero per-PR re-indexing).",
+    detail: "git diff-tree + git cat-file overlay at exact base_ref/ref (52–253 ms p50 workflow with batched caller fetch, drift: false, zero per-PR re-indexing).",
   },
   {
     label: "2 · Signals",
@@ -38,9 +38,9 @@ export const codeReviewWalkthrough = [
 ];
 
 export const codeReviewHeadlineMetrics = [
-  /** @type {const} */ (["279×–6,988×", "Smaller PR context vs. grep/read (28.5–35.1 KB in 52–253 ms p50, 0 drift)"]),
-  /** @type {const} */ (["50–70% → 10%", "Clean-PR false-positive drop on fresh 2026 PRs (0% on Wave 5 / #556 controls)"]),
-  /** @type {const} */ (["-39.7% USD", "Actual provider spend cut via 16 KiB view=evidence + Turn-1/Turn-0 pre-gather"]),
+  /** @type {const} */ (["279×–6,988×", "Smaller PR context workflow vs. grep/read (28.5–35.1 KB in 52–253 ms p50, 0 drift)"]),
+  /** @type {const} */ (["50–70% → 10%", "Wave 2 clean-PR FP drop (arm2/arm3 local config; 0% on targeted Wave 5 & #556 controls)"]),
+  /** @type {const} */ (["-39.7% USD", "Phase A actual provider spend cut via 16 KiB view=evidence + Turn-1 parallel kickoff"]),
   /** @type {const} */ (["8 harnesses", "pi, codex-alpha, codex, claude, gemini, opencode, agy, and custom command"]),
 ];
 
@@ -56,32 +56,32 @@ export const reviewSignalsTable = {
       "review_page.go · #568, #629",
     ],
     [
-      ["strong", "Untouched & same-file callers"],
+      [["strong", "Untouched & same-file callers"]],
       "1–2 hop AST callers across untouched files, unchanged call sites inside changed files, and mounted sibling repos (fleet impact)",
       "#433, #549, #566",
     ],
     [
-      ["strong", "Boundary diff & public API"],
+      [["strong", "Boundary diff & public API"]],
       "Cross-package boundary delta, public-API symbol flags, and Before/After Mermaid package-boundary diff",
       "#537, #551",
     ],
     [
-      ["strong", "Static test-reachability & CI topology"],
+      [["strong", "Static test-reachability & CI topology"]],
       "Uncovered changed symbols/branches plus cached .github/workflows/*.yml PR vs. nightly CI gates (suppresses CI-duplicate noise)",
       "#538, #539",
     ],
     [
-      ["strong", "Co-change siblings & semantic clones"],
+      [["strong", "Co-change siblings & semantic clones"]],
       "Evolutionary git co-change forgotten-sibling hints and TreeDB vector nearest-neighbor duplicate-helper detection",
       "#547, #548",
     ],
     [
-      ["strong", "Living Invariant Twin & [STALE CODE]"],
+      [["strong", "Living Invariant Twin & [STALE CODE]"]],
       "Symbol- and path-anchored architectural invariants plus Defender guard memories, drift-checked automatically against head_sha",
       "#544, #546",
     ],
     [
-      ["strong", "Go-first opt-in StaticAnalyzer"],
+      [["strong", "Go-first opt-in StaticAnalyzer"]],
       "Net-new go vet diff, zero-subprocess go/types interface disambiguation, -gcflags=-m escape/inlining diff, and resource-lifecycle taint",
       "#540, #541, #550, #632",
     ],
@@ -95,27 +95,27 @@ export const multipassStagesTable = {
   columns: ["Stage", "Role", "Key Output & Guardrails"],
   rows: [
     [
-      ["strong", "Turn-0 Dossier"],
+      [["strong", "Turn-0 Dossier"]],
       "Pre-gather verified outline, hunks, and evidence before model turn 1 (pi harness)",
       "Eliminates blind tool-call fan-out and mid-sync drift; preserves append-only prefix caching (#724, #829)",
     ],
     [
-      ["strong", "Pass 1 · Decompose"],
+      [["strong", "Pass 1 · Decompose"]],
       "Group PR into 3–6 semantic Change Layers and build a verifiable PR Claim Ledger",
       "Strict <untrusted_pr_content> delimiters; fast structured JSON suitable for low-cost models (#543)",
     ],
     [
-      ["strong", "Pass 2 · Audit"],
+      [["strong", "Pass 2 · Audit"]],
       "Failure-mode rubric (concurrency, state-machine, failure containment) & conceptual test audit",
       "Schema v2 cross-file evidence chains, blast_radius, MISSING_TEST_PREDICTED_FAIL / MISSING_BOUNDARY_TEST (#542, #543)",
     ],
     [
-      ["strong", "Pass 3 · Adversarial Defender"],
+      [["strong", "Pass 3 · Adversarial Defender"]],
       "Tries to disprove every candidate at head_sha via code_graph, get_file_context, and cached ci_gates",
-      "Zero-cost skip on clean PRs; suppresses false positives (DISPROVED) and retains guard memories (#544)",
+      "Zero-cost skip on clean PRs; verdicts UPHOLD_VERIFIED_STATIC, UPHOLD_INFERRED, or DISPROVED; retains guard memories (#544)",
     ],
     [
-      ["strong", "Grounded Posting & Remediation"],
+      [["strong", "Grounded Posting & Remediation"]],
       "Exact head_sha line verification, dedup marker, Mermaid diff, and agent_message packet",
       "0 inline threads on clean PRs; optional Agent Remediation Packet for active coding agents (#551)",
     ],
@@ -124,7 +124,7 @@ export const multipassStagesTable = {
 
 /** @type {import("./table.ts").TableData} */
 export const costForensicsTable = {
-  caption: "Matched Billed-USD & Prefix-Cache Gate Progression (#556 / #560 · DeepSeek V4.1 Flash low on treedb#490 + clean control #414)",
+  caption: "Matched Billed-USD & Prefix-Cache Gate Progression (#556 / #560 · treedb#490 + clean control #414)",
   stickyFirst: true,
   columns: [
     "Iteration & Commit",
@@ -136,7 +136,7 @@ export const costForensicsTable = {
   ],
   rows: [
     [
-      "Baseline (2720ec6 + pi-treedb@0.3.1)",
+      "Baseline (2720ec6 + pi-treedb@0.3.1 · deepseek-v4.1-flash low)",
       "48",
       "4,018,048",
       "$0.06443",
@@ -149,7 +149,7 @@ export const costForensicsTable = {
       "1,695,232 (-57.8%)",
       "$0.02457 (-61.9%)",
       "50/52 · 0 spills",
-      "FAIL (held): missed mixed_encoding_downgrade with lines 3140–3500 visible (0/3 repeats). Proved visibility is not recall.",
+      "FAIL (held): missed mixed_encoding_downgrade with lines 3140–3500 visible (0/3 repeats retained both required defects). Proved visibility is not recall.",
     ],
     [
       "Phase 2 (1d4846a · added view=evidence)",
@@ -172,12 +172,12 @@ export const costForensicsTable = {
     },
     {
       cells: [
-        [["strong", "Phase B (#590/#592 @ 3b0053f · 3× cold repeats)"]],
-        [["strong", "25.0 avg (-34.2%)"]],
-        [["strong", "2,172,928 (-43.0%)"]],
-        "route-dep. ($0.027–$0.065)",
-        [["strong", "104/104 (#490) · 0 spills"]],
-        "6/6 invoked outline+evidence, 0 FP (#414 3/3 clean), 3/4 consecutive full-pair recall incl. Phase A (vs. 0/3 pre-Phase A).",
+        [["strong", "Phase B (#590/#592 @ 3b0053f · 3× cold, deepseek-v3.2 low)"]],
+        [["strong", "34.7 pair (-27.8%) · 25.0 #490 (-34.2%)"]],
+        [["strong", "2,407,247 pair (-40.1%) · 2,172,928 #490 (-43.0%)"]],
+        "$0.05683 pair (-11.8%; #490 route swing $0.027–$0.065)",
+        [["strong", "152/160 (#490 104/104) · 0 spills"]],
+        "6/6 invoked outline+evidence, 0 FP (#414 3/3 clean; 8 local validator catches), 2/3 full-pair recall on #490 (3/4 incl. Phase A, vs. 0/3 pre-Phase A).",
       ],
       highlight: true,
     },
@@ -205,14 +205,14 @@ export const pregatherTable = {
         [["strong", "deepseek-v4.1-flash · PREGATHER=1"]],
         "17 s · 5 req · $0.0087 (0 FP)",
         "218 s · 632k cache (vs. 300 s timeout)",
-        [["strong", "2/2 + perf bug"], " · 76 s · $0.0105"],
+        "76 s · 17 req · $0.0105 (0 err)",
         "Eliminated #490 300 s timeout seen under PREGATHER=0",
       ],
       highlight: true,
     },
     [
       [["strong", "gpt-6.3-astra (OAuth) · PREGATHER=1"]],
-      "21 s · 6 req · 22k cache (0 FP)",
+      "—",
       "38 s · 6 req · 107k cache",
       "16 s · 3 req · 33k cache (0 err)",
       "Fastest & leanest low-effort interactive loop",
@@ -234,22 +234,22 @@ export const scopeBoundaryTable = {
   columns: ["Area", "Current State", "Explicit Boundary / Caveat"],
   rows: [
     [
-      ["strong", "Test execution"],
+      [["strong", "Test execution"]],
       "Strictly zero test execution inside code review",
       "TreeDB stays fast, read-only, and parallel with CI; predicts MISSING_TEST_PREDICTED_FAIL instead of blocking on test sandboxes.",
     ],
     [
-      ["strong", "Language support"],
+      [["strong", "Language support"]],
       "Go-first deep static analysis; multi-language AST/LLM review",
       "AST overlays cover Go, Rust, Python, TS, JS, Java, C, C++. Deep go vet / go/types / -gcflags=-m analyzers are Go-first; non-Go repos receive an explicit Developer Preview notice.",
     ],
     [
-      ["strong", "Gen-2 qualification & N=50"],
+      [["strong", "Gen-2 qualification & N=50"]],
       "Harnesses & manifests merged and validated (93 unit tests)",
       "All 15 Gen-2 PRs (#537–#551) and qualify_n8.json (#545) are merged on main, but a live arm4 vs. arm6/arm7 qualification sweep and full N=50 Martian run have not yet been published.",
     ],
     [
-      ["strong", "Production dogfooding"],
+      [["strong", "Production dogfooding"]],
       "Continuous [auto_review] across github.com/tree-db/*",
       "Runs pi + gpt-6.2-sol (medium) with Turn-0 dossier, GitHub App auth, HMAC webhooks, ETag caching, quota governor, and traces-db correlation alongside Codex and CodeRabbit.",
     ],
@@ -257,17 +257,20 @@ export const scopeBoundaryTable = {
 };
 
 export const githubAppReviewConfig = [
+  "# Extends an existing repos.toml that already has >= 1 registered [[repos]] entry",
+  "allow_repo_admin = true # required for org_discovery auto-mount and POST /api/auto-reviews/run",
+  "",
   "[github_auth]",
-  'mode = "app"',
+  'mode = "github_app"',
   "app_id = 123456",
   "installation_id = 98765432",
-  'private_key_path = "~/.config/treedb-mcp/github-app.pem"',
+  'private_key_file = "/home/<user>/.config/treedb-mcp/github-app.pem" # absolute path (or use private_key_env)',
   "",
   "[auto_review]",
   "enabled = true",
-  'mode = "shadow" # verify on /dashboard, then switch to "comment"',
+  'mode = "shadow" # verify on /dashboard/operations, then switch to "comment"',
   'allowlist = ["github.com/<your-org>/*"]',
-  'poll_interval = "15m" # fallback when HMAC webhooks are enabled',
+  'poll_interval = "15m" # recurring discovery poll interval (webhooks trigger immediately between polls)',
   'webhook_secret_env = "TREEDB_GITHUB_WEBHOOK_SECRET"',
   "max_concurrency = 2",
   'runner = "pi" # pi | codex-alpha | codex | claude | gemini | opencode | agy | command',

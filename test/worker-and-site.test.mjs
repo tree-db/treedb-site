@@ -2049,6 +2049,7 @@ test("each host owns its pages, discovery and full reference", async () => {
       }
       if (agent) {
         assert.match(body, /MCP/);
+        assert.doesNotMatch(body, /<t[hd][^>]*>\s*strong[A-Z]/, `malformed TablePart ["strong", ...] rendered literally on ${host}${route}`);
         assert.doesNotMatch(text, /treedb\.dev\/(?:docs|benchmarks|use-cases)|treedb-key\.zip/);
         if (route !== "/") assert.equal(await (await read(route + "/")).text(), body);
       } else {

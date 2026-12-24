@@ -17,7 +17,7 @@ import { codeReviewLinks, costForensicsTable, pregatherTable } from "../data/cod
 ---
 <AgentSite path="/benchmarks" title="Agent search, memory, review & trace benchmarks — TreeDB for Agents" description="Measured benchmarks across TreeDB for Agents: PR code review context and 5-PR model ablation vs. Codex and CodeRabbit, SWE-bench & ORCA-Bench memory handoffs, 4 GiB Linux indexing survival, code search vs. XERJ, memory APIs and 0.58 ms OTLP traces.">
   <Page template="benchmarks">
-    <Hero slot="hero" kicker="TreeDB for Agents · MCP benchmarks · v0.20.0" title="Search, memory, review and trace benchmarks">
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP benchmarks · v0.22.0" title="Search, memory, review and trace benchmarks">
       <p>4 GiB Linux indexing survival, SWE-bench &amp; ORCA-Bench memory handoffs, PR code review ablation vs. Codex and CodeRabbit, cold search vs. XERJ, and 0.58 ms OTLP trace lookup vs. ClickHouse.</p>
     </Hero>
     <Navigation slot="navigation" kind="suites" label="Benchmark workloads" links={[
@@ -41,7 +41,7 @@ import { codeReviewLinks, costForensicsTable, pregatherTable } from "../data/cod
       <DataTable table={codeReviewTables[1]} />
       <p><strong>Scope &amp; honest caveats:</strong> {ablationSummary.scope} {ablationSummary.caveat}</p>
       <h3>Matched billed-USD &amp; prefix-cache forensics (#556 / #560)</h3>
-      <p>Paired DeepSeek V4.1 Flash (<code>low</code>) runs on pinned <code>tree-db/treedb#490</code> plus clean control <code>#414</code> proved that turn count × growing append-only prefix cache drives real billed spend. Early payload-only reductions failed recall gates until Turn-1 parallel <code>outline+evidence</code> (<code>#588</code>) and Turn-0 <code>&lt;treedb-review-dossier&gt;</code> pre-gather (<code>#634</code> / <code>#724</code>) cut requests 33%–43%, cached input 38%–43%, and billed USD 39.7% at 100% verified calls and 0 spills.</p>
+      <p>Paired runs on pinned <code>tree-db/treedb#490</code> plus clean control <code>#414</code> proved that turn count × growing append-only prefix cache drives real billed spend. Early payload-only reductions failed recall gates until Phase A Turn-1 parallel <code>outline+evidence</code> (<code>#588</code>) cut aggregate requests 33.3%, cached input 37.9%, and billed USD 39.7% at 100% verified calls and 0 spills; Phase B 3× cold repeats (<code>#590</code>/<code>#592</code>, <code>deepseek-v3.2</code>) averaged -27.8% pair / -34.2% <code>#490</code> requests and -40.1% pair / -43.0% <code>#490</code> cached input, while separate Turn-0 <code>&lt;treedb-review-dossier&gt;</code> pre-gather (<code>#634</code> / <code>#724</code>) lifted <code>mistral-5-nano (low)</code> recall on <code>#490</code> from 1/3 to 3/3 defects at $0.0382.</p>
       <DataTable table={costForensicsTable} />
       <DataTable table={pregatherTable} />
       <h3>Multi-harness LLM review baselines (Martian N=20 &amp; Fresh/Clean N=20)</h3>
