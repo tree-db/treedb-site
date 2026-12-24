@@ -331,9 +331,9 @@ export const codeReviewPregatherTable = {
     [
       "3-way parallel file sharding (opt-in, OpenRouter low-effort)",
       "Not needed on small PRs",
-      "$0.0653–$0.0783 (2.6×–3.7× vs. $0.025–$0.038 single-pass dossier)",
+      "$0.0653–$0.0783 (1.7×–2.1× vs. $0.0382 mistral-5-nano dossier)",
       "Not needed on small PRs",
-      "Lost on 4–7 file PRs due to 3× cold-prefix duplication and repeated cross-file lookups; reserve for very large PRs",
+      "Cost 2.6×–3.7× more across 4–7 file PRs due to 3× cold-prefix duplication and repeated cross-file lookups; reserve for very large PRs",
     ],
   ],
 };
@@ -437,9 +437,9 @@ export const pregatherTable = {
     [
       "3-Shard Parallel (review_sharded.py)",
       "—",
-      "$0.0653–$0.0783 (2.6×–3.7× costlier)",
+      "$0.0653–$0.0783 (1.7×–2.1× vs. $0.0382)",
       "—",
-      "Negative result on 4–7 file PRs (3× cold prefix + cross-file duplication); opt-in only for huge PRs",
+      "Negative result (2.6×–3.7× costlier across 4–7 file PRs from 3× cold prefix + cross-file duplication); opt-in only for huge PRs",
     ],
   ],
 };
