@@ -702,7 +702,7 @@ async function checkClickBench(page, theme) {
 }
 
 async function checkCopies(page) {
-  for (const path of ["/docs/", "/object-storage/", "/distributed/", "/verification/", agent + "/docs/", agent + "/use-cases/"]) {
+  for (const path of ["/docs/", "/object-storage/", "/distributed/", "/verification/", agent + "/code-review/", agent + "/docs/", agent + "/use-cases/"]) {
     await open(page, path);
     await page.evaluate(() => {
       document.querySelectorAll("details").forEach(panel => panel.open = true);
@@ -1006,10 +1006,32 @@ try {
         await page.addInitScript(mode => {
           if (location.hostname === "treedb.ai") localStorage.setItem("treedb-theme", mode);
         }, theme);
-        for (const path of [...pages, ...["/docs/", "/use-cases/", "/benchmarks/"].map(path => agent + path)]) {
+        for (const path of [...pages, ...["/code-review/", "/docs/", "/use-cases/", "/benchmarks/"].map(path => agent + path)]) {
           await open(page, path);
           assert.equal(await page.locator("main h1").count(), 1, path);
           await assertLayout(page, theme);
+        }
+        if (width === 1440) {
+          await open(page, agent + "/code-review/");
+          for (const desktopWidth of [1024, 1280, 1440]) {
+            await page.setViewportSize({ width: desktopWidth, height: 930 });
+            await assertLayout(page, theme);
+            const tableOverflow = await page.locator("main .table-wrap").evaluateAll(els =>
+              els
+                .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth)
+                .map(el => ({
+                  caption: el.querySelector("caption")?.innerText?.trim() || "untitled",
+                  clientWidth: el.clientWidth,
+                  scrollWidth: el.scrollWidth,
+                }))
+            );
+            assert.deepEqual(tableOverflow, [], `/code-review/ tables overflow at ${desktopWidth}px (${theme}): ${JSON.stringify(tableOverflow)}`);
+            const narrowHeaders = await page.locator("main thead th").evaluateAll(headers =>
+              headers.filter(th => th.offsetWidth > 0 && th.offsetWidth < 80).map(th => th.innerText.trim())
+            );
+            assert.deepEqual(narrowHeaders, [], `/code-review/ headers <80px at ${desktopWidth}px (${theme})`);
+          }
+          await page.setViewportSize({ width, height: 930 });
         }
         await checkNavigation(page, width === 390);
         await checkQuickstart(page);
