@@ -1361,3 +1361,6 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
 [data-ui="Page.benchmarks"] .chapter[data-suite="postgres"] > .eyebrow {
   color: color-mix(in srgb, var(--accent-red) 78%, var(--text));
 }
+:is(.publication, .catalog) .semantic-callout p {
+  color: inherit;
+}
