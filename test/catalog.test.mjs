@@ -226,7 +226,7 @@ test("query measurements stay in shared data, outside the templates", async () =
 
 test("the workload index links to each published report and cites its results", async () => {
   const { database, agents, clickbench } = await import("../src/data/workloads.mjs");
-  assert.equal(database.length + agents.length, 10);
+  assert.equal(database.length + agents.length, 11);
   for (const [prefix, workloads] of [["", database], ["agent-", agents]]) {
     const body = readFileSync("dist/" + prefix + "benchmarks/index.html", "utf8");
     const index = body.split('id="benchmark-index"')[1].split(prefix ? 'id="agent-results"' : 'id="core-engine"')[0];

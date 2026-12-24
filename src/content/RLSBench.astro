@@ -1,0 +1,47 @@
+---
+import CodeBlock from "../components/CodeBlock.astro";
+import DataTable from "../components/DataTable.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Metrics from "../components/Metrics.astro";
+import {
+  rlsBenchEvidence as evidence,
+  rlsBenchMetrics,
+  rlsBenchReproduction,
+  rlsBenchSource as source,
+  rlsBurstTable,
+  rlsQueryTable,
+} from "../data/rlsbench.mjs";
+---
+<Metrics items={rlsBenchMetrics} label="Multi-tenant RLS columnar analytics headline metrics" />
+
+<h3>{rlsQueryTable.caption}</h3>
+<DataTable table={rlsQueryTable} />
+
+<h3>{rlsBurstTable.caption}</h3>
+<DataTable table={rlsBurstTable} />
+
+<p>
+  <strong>Protocol &amp; security unification (<code>tree-db/treedb@{evidence.wave2Sha}</code>):</strong>
+  Measured on exclusive bare-metal <code>{evidence.host}</code> across <code>{evidence.scaleRows}</code>-row interleaved,
+  clustered, and indexed hybrid datasets plus a <code>{evidence.scale1M}</code>-row clustered dataset
+  (<code>{evidence.burstConc}</code> concurrent tenants × 2 queries per burst, <code>0</code> errors, ground-truth parity validated on every query and burst tenant).
+  Wave 2 unified JSON duplicate-key (last-key-wins) and strict <code>encoding/json</code> Unicode/UTF-8 parity across
+  RLS, <code>RowFieldProjector</code>, flat &amp; nested secondary indexes, covering-index guards, and oracle-free retained-document fallback
+  (<a href={source.wave2Tracker} target="_blank" rel="noopener"><code>tree-db/treedb#1236</code></a>).
+</p>
+<p>
+  <strong>Honest caveats &amp; provenance:</strong>
+  Arbitrary Go <code>ReadPredicate</code> closures (<code>RLS_CustomABAC_Closure</code>) cannot push down into typedcolumn parts and
+  fall back fail-closed to document-level <code>parallel_projected_scan</code> (<code>{evidence.abac300kMs}</code> at 300k rows,
+  <code>{evidence.abac1mMs}</code> at 1M rows); expressing ABAC policies declaratively via <code>RLSPolicy.ReadFilter</code> achieves full
+  columnar pushdown (<code>{evidence.declarativeRangeMs}</code>, <code>0</code> docs read). Bound RLS integer <code>AVG</code> intentionally
+  declines the metadata-direct shortcut so pure-tenant and mixed/indexed layouts share identical <code>float64</code> accumulation rounding.
+  Harness &amp; artifacts: <a href={source.harness} target="_blank" rel="noopener"><code>cmd/rls_columnar_bench</code></a> ·
+  <a href={source.wave1Scorecard} target="_blank" rel="noopener">Wave 1 JSON (<code>{evidence.wave1Sha}</code>)</a> ·
+  <a href={source.wave2Scorecard} target="_blank" rel="noopener">Wave 2 JSON (<code>{evidence.wave2Sha}</code>)</a> ·
+  Trackers: <a href={source.wave1Tracker} target="_blank" rel="noopener"><code>#1157</code></a> &amp;
+  <a href={source.wave2Tracker} target="_blank" rel="noopener"><code>#1236</code></a>.
+</p>
+<Disclosure id="rls-reproduce" title="How to reproduce on Linux or macOS">
+  <CodeBlock code={rlsBenchReproduction} />
+</Disclosure>

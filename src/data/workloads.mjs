@@ -2,6 +2,7 @@ import { jsonStudy } from "./jsonbench.mjs";
 import { agentResults } from "./agents.mjs";
 import { documentQueriesSummary, engineHighlights, rawSummary } from "./engine.mjs";
 import { searchBenchEvidence as s3 } from "./searchbench.mjs";
+import { rlsBenchEvidence as rls } from "./rlsbench.mjs";
 
 // The overview and the opening of each report share a scoped observation.
 // Keep the IDs stable for published links and the Markdown editions.
@@ -21,6 +22,10 @@ export const database = [
   {
     href: "#searchbench-1b-s3", title: "Log search on S3", tab: "S3 logs", key: "searchbench",
     summary: `Across 57 cold searches with indexes, the geometric mean was ${s3.indexed.cold} for TreeDB and ${s3.datadog.cold} for Datadog BYOC.`,
+  },
+  {
+    href: "#rls-analytics", title: "Multi-tenant RLS analytics", tab: "Multi-tenant RLS", key: "rls-analytics",
+    summary: `With engine-level RLS enforced, clustered 300k-row group rollups reach ${rls.clusteredSidecarMs} (${rls.clusteredSidecarQps} across 60 concurrent tenants), pure-part metadata queries hit ${rls.pureMetaMs}, and indexed GROUP BY runs up to ${rls.indexedMaxGain} faster.`,
   },
 ];
 export const clickbench = {
