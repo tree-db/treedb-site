@@ -85,6 +85,12 @@ const metadata = {
           <p>On official AWS EC2 <code>c6a.4xlarge</code> hardware with zero CGO, TreeDB completes all 43 ClickBench queries over 100 million 105-column web events in <strong>5.64 s hot</strong> and <strong>10.49 s cold</strong> inside <strong>8.42 GiB</strong> on disk — and sweeps ClickHouse 26.11 43/43 on same-host bare metal.</p>
           <p><a href={clickbench.href}>Inspect all 43 ClickBench queries &amp; SQL plans →</a></p>
         </Card>
+        <Card>
+          <Kicker>Raft Consensus &amp; Clustering · Bare-Metal NVMe (Wave 3)</Kicker>
+          <h3>Reach 38,780 ops/s durable synced writes with pure-Go Raft</h3>
+          <p>Across 107 bare-metal matrix and control runs (0 errors), <code>treedb-cluster</code> achieves <strong>38,780 ops/s</strong> on 1-node durable Raft (<code>p50 1.57 ms</code>, <strong>40.8×</strong> vs. Wave 0 and <strong>+25.9%</strong> faster than bare non-Raft sync) with full bare non-Raft, no-op Raft, and raw TCP control decomposition.</p>
+          <p><a href="/cluster#benchmarks">Inspect Raft cluster benchmarks &amp; controls →</a></p>
+        </Card>
         <ResultList title="Inside the core engine" items={engineOperations} />
       </Group>
     </Section>

@@ -16,6 +16,7 @@ import Site from "../layouts/Site.astro";
 import BrowserExample from "../components/BrowserExample.astro";
 import GoFirstRun from "../content/GoFirstRun.astro";
 import { jsonStudy } from "../data/jsonbench.mjs";
+import { compactClusterMetrics, clusterMeta } from "../data/cluster.mjs";
 import { compactMetrics } from "../data/verification.mjs";
 
 const { description } = engineIntro;
@@ -109,6 +110,17 @@ const metadata = {
         <Action href={atlasSearch} tone="primary">Search “quantum group” ↗</Action>
         <a href="/object-storage#range-example">Fetch one 128 KiB block →</a>
         <a href="/object-storage#wasm-build">How Go becomes WebAssembly →</a>
+      </Group>
+    </Section>
+    <Section id="cluster" variant="compact">
+      <Kicker>Raft consensus · treedb-cluster</Kicker>
+      <h2>Replicate across nodes with pure-Go Raft</h2>
+      <p>Pair Apache-2.0 <code>{clusterMeta.raftLibrary}</code> Safekeeper quorums with serverless S3 CAS logs under one monotonic <code>VirtualLog</code>. Written-extent zero-fill and fused Linux <code>pwritev2(RWF_DSYNC)</code> reach <strong>{clusterMeta.oneNodeSyncC64}</strong> durable synced writes on 1-node NVMe (<strong>{clusterMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync and <strong>{clusterMeta.oneNodeEfficiencyVsNoop}</strong> of no-op Raft ceiling).</p>
+      <Metrics label="TreeDB Raft cluster summary" items={compactClusterMetrics} />
+      <Group layout="row">
+        <a href="/cluster#features">Raft features and deployment modes →</a>
+        <a href="/cluster#benchmarks">Wave 3 benchmarks and controls →</a>
+        <a href="/cluster#quickstart">Run a local 3-node cluster →</a>
       </Group>
     </Section>
     <Section id="verification" variant="compact">

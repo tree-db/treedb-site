@@ -1,0 +1,167 @@
+---
+import Action from "../components/Action.astro";
+import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import DataTable from "../components/DataTable.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Grid from "../components/Grid.astro";
+import Group from "../components/Group.astro";
+import Kicker from "../components/Kicker.astro";
+import Metrics from "../components/Metrics.astro";
+import Notice from "../components/Notice.astro";
+import Walkthrough from "../components/Walkthrough.astro";
+import Page from "../layouts/Page.astro";
+import Site from "../layouts/Site.astro";
+import Hero from "../patterns/Hero.astro";
+import Navigation from "../patterns/Navigation.astro";
+import Section from "../patterns/Section.astro";
+import {
+  clusterCommands,
+  clusterHeadlineMetrics,
+  clusterLinks,
+  clusterMeta,
+  clusterWalkthrough,
+} from "../data/cluster.mjs";
+import {
+  controlDecompositionTable,
+  deploymentModesTable,
+  optimizationWavesTable,
+  raftFeaturesTable,
+  waveMatrixTable,
+} from "../content/cluster-tables";
+
+const title = "Raft consensus and clustering — TreeDB";
+const description = "Replicate TreeDB with pure-Go Raft (go.etcd.io/raft/v3), two-tier VirtualLog hot/cold durability, written-extent RWF_DSYNC WAL batching, and 38,780 ops/s 1-node durable throughput.";
+const metadata = {
+  title,
+  description,
+  canonicalPath: "/cluster",
+  markdownPath: "/cluster.md",
+  currentNav: "cluster",
+  jsonLd: {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: "Raft consensus, tiered durability, and cluster benchmarks for TreeDB",
+    url: "https://treedb.dev/cluster",
+    description,
+  },
+};
+---
+<Site {...metadata}>
+  <Page template="product">
+    <Card slot="hero" variant="split">
+      <Hero variant="headline" kicker="Raft consensus · treedb-cluster" title="Replicate TreeDB with Raft and tiered durability.">
+        <p><code>treedb-cluster</code> pairs pure-Go <code>{clusterMeta.raftLibrary}</code> Safekeeper quorums with serverless S3 CAS logs under one monotonic <code>VirtualLog</code> — reaching <strong>{clusterMeta.oneNodeSyncC64}</strong> durable synced writes on 1-node NVMe ({clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync).</p>
+        <Group layout="row">
+          <Action href="#quickstart" tone="primary">Run a 3-node cluster</Action>
+          <a href="#benchmarks">Wave 3 benchmarks ↓</a>
+          <a href={clusterLinks.repo} target="_blank" rel="noopener">treedb-cluster on GitHub ↗</a>
+        </Group>
+      </Hero>
+      <Walkthrough title="Four layers of cluster durability" steps={clusterWalkthrough} />
+    </Card>
+    <Navigation kind="links" label="Cluster topics" links={[
+      ["#modes", "Deployment modes"],
+      ["#features", "Raft features"],
+      ["#architecture", "Two-tier VirtualLog"],
+      ["#benchmarks", "Wave 3 benchmarks"],
+      ["#controls", "Control decomposition"],
+      ["#testing", "Simulation testing"],
+      ["#quickstart", "Run a cluster"],
+    ]} />
+    <Section variant="compact">
+      <Metrics label="TreeDB Raft cluster performance and safety summary" items={clusterHeadlineMetrics} />
+    </Section>
+    <Section id="modes">
+      <Kicker>Three deployment topologies · One codebase</Kicker>
+      <h2>Run self-hosted Raft, disaggregated 3-AZ pools, or cold S3 CAS</h2>
+      <p>Start with a single <code>treedb-node</code> binary in <code>selfhosted</code> mode with zero object-store dependencies, scale out to a disaggregated 3-AZ <code>treedb-safekeeper</code> pool managed by <code>treedb-controlplane</code>, or demote idle partitions online to zero-Raft <code>loglet/s3cas</code>.</p>
+      <DataTable table={deploymentModesTable} mobileHeadings />
+    </Section>
+    <Section id="features">
+      <Kicker>Pure-Go consensus · {clusterMeta.goVersion}</Kicker>
+      <h2>Supported Raft consensus and cluster capabilities</h2>
+      <p>Every package compiles with <code>CGO_ENABLED=0</code> on Linux and macOS and consumes only the narrow public <code>treedb.dev</code>, <code>treedb.dev/replication</code>, and <code>treedb.dev/objstore</code> seams.</p>
+      <DataTable table={raftFeaturesTable} mobileHeadings />
+      <Group layout="row">
+        <a href={clusterLinks.safekeeper} target="_blank" rel="noopener">Inspect loglet/safekeeper ↗</a>
+        <a href={clusterLinks.controlplane} target="_blank" rel="noopener">Inspect controlplane ↗</a>
+        <a href={clusterLinks.firewall} target="_blank" rel="noopener">Dependency firewall test ↗</a>
+      </Group>
+    </Section>
+    <Section id="architecture">
+      <Kicker>Two-tier VirtualLog · Epoch fencing</Kicker>
+      <h2>Switch partitions between Raft and S3 CAS without split-brain</h2>
+      <Grid columns="two">
+        <Card>
+          <h3>Monotonic epoch handoff</h3>
+          <p><code>virtuallog.VirtualLog</code> and <code>EpochCoordinator</code> own a strictly monotonic epoch sequence per partition. <code>Promote</code> and <code>Demote</code> seal epoch <em>E</em>, replay committed tail records into <code>StateApplier</code>, export a CAS-fenced copy-on-write snapshot cut at the sealed watermark, and open epoch <em>E+1</em> while fencing stale owners.</p>
+        </Card>
+        <Card>
+          <h3>Zero-TOCTOU ETag fencing and GC safety</h3>
+          <p><code>PartitionHost</code> passes the exact ETag returned by <code>replication.InstallSnapshotCutWithPrefix</code> directly as <code>ExpectedETag</code> into <code>ExportSnapshotCut</code> (using <code>If-None-Match: *</code> on empty mounts). <code>loglet/s3cas</code> keeps WAL objects under <code>&lt;prefix&gt;/wal/...</code> so remote snapshot GC never sweeps active WAL segments.</p>
+        </Card>
+      </Grid>
+      <Group layout="row">
+        <a href={clusterLinks.virtuallog} target="_blank" rel="noopener">Browse virtuallog ↗</a>
+        <a href={clusterLinks.s3cas} target="_blank" rel="noopener">Browse loglet/s3cas ↗</a>
+        <a href="/object-storage#three-tiers">Object storage snapshot architecture →</a>
+      </Group>
+    </Section>
+    <Section id="benchmarks">
+      <Kicker>Bare-metal qualification · main@{clusterMeta.revision}</Kicker>
+      <h2>40.8× higher 1-node durable Raft throughput across three waves</h2>
+      <p>Measured across three Linux NVMe hosts (<code>host111</code> AMD Ryzen 7 9700X, <code>host171</code> Intel Core Ultra 5 225F, and <code>host185</code>) over <strong>{clusterMeta.matrixRuns} full-matrix runs</strong> across seven topologies with <strong>0 errors</strong>. Under Wave 3, 1-node durable Raft reaches <strong>{clusterMeta.oneNodeSyncC64}</strong> (<code>p50 {clusterMeta.oneNodeSyncC64P50}</code>, <code>p95 {clusterMeta.oneNodeSyncC64P95}</code>) — <strong>{clusterMeta.oneNodeSpeedupVsWave2}</strong> faster than Wave 2, <strong>{clusterMeta.oneNodeSpeedupVsWave0}</strong> faster than Wave 0, and <strong>{clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync TreeDB</strong> ({clusterMeta.bareNonRaftSyncC64}) because Safekeeper batches concurrent proposals into one fused <code>pwritev2(RWF_DSYNC)</code> write over written extents.</p>
+      <DataTable table={waveMatrixTable} mobileHeadings />
+      <Disclosure id="optimization-waves" title="Inspect what changed in Waves 1, 2, and 3">
+        <p>Three focused optimization waves eliminated double-fsyncs, lock contention, ext4 unwritten-extent JBD2 stalls, and per-append channel and timer allocations while hardening crash recovery under adversarial review.</p>
+        <DataTable table={optimizationWavesTable} mobileHeadings />
+      </Disclosure>
+      <Group layout="row">
+        <a href={clusterLinks.wave3} target="_blank" rel="noopener">Wave 3 tracker (#91) ↗</a>
+        <a href={clusterLinks.pr94} target="_blank" rel="noopener">RP-7 WAL zero-fill &amp; RWF_DSYNC (PR #94) ↗</a>
+        <a href={clusterLinks.pr95} target="_blank" rel="noopener">RP-8 Append &amp; MemoryWAL (PR #95) ↗</a>
+      </Group>
+    </Section>
+    <Section id="controls">
+      <Kicker>Scientific controls · 55 control runs · 0 errors</Kicker>
+      <h2>Isolate TreeDB, Raft, WAL sync, and network overhead</h2>
+      <p>To separate database, consensus, filesystem, and LAN overhead cleanly, we benchmarked four explicit controls alongside full <code>treedb-node</code>: bare non-Raft TreeDB (<code>sync</code> and zero-fsync <code>relaxed</code>), a no-op Raft harness (<code>MemoryWALStore</code>, <code>DiskWALStore</code> without sync, and synced <code>DiskWALStore</code> with zero TreeDB/StateApplier), and raw <code>TCP_NODELAY</code> round-trip ping.</p>
+      <DataTable table={controlDecompositionTable} mobileHeadings />
+      <Notice tone="blue" title="Hardware and Wi-Fi LAN caveats on multi-host runs">
+        <p><strong>Local NVMe stack:</strong> full durable 1-node <code>treedb-node</code> ({clusterMeta.oneNodeSyncC64}) achieves <strong>{clusterMeta.oneNodeEfficiencyVsNoop}</strong> of <code>noop-raft-1node-disksync</code> ({clusterMeta.noopRaftDiskSyncC64}), confirming that TreeDB + <code>PartitionHost</code> + <code>StateApplier</code> add only <strong>2.0%</strong> total overhead. With disk sync removed, in-memory <code>noop-raft-1node-mem</code> reaches <strong>{clusterMeta.noopRaftMemC64}</strong> (3.43× faster than pre-Wave-3). At <code>c=1</code>, synced p50 ({clusterMeta.oneNodeSyncC1P50}) sits within 26 µs of raw NVMe <code>fdatasync</code> physics (<code>0.724 ms</code>), with p95 cut 79.2% from <code>3.90 ms</code> to <code>{clusterMeta.oneNodeSyncC1P95}</code>.</p>
+        <p><strong>Multi-host Wi-Fi ceiling:</strong> the three lab hosts communicated over a shared consumer Wi-Fi AP. Raw <code>tcp-ping</code> exposed 802.11 power-save sleep (<code>99.7 ms</code> DTIM idle RTT on <code>111↔171</code>; <code>20.0 ms</code> on <code>111↔185</code>). On <code>111+171</code> at <code>c=64</code>, <code>noop-raft-disksync</code> (<code>5,180 ops/s</code>, <code>11.48 ms</code>) added just <strong>0.16 ms (1.5%)</strong> over in-memory no-op Raft (<code>5,259 ops/s</code>), and full <code>raft-2host-111+171</code> (<code>4,854 ops/s</code>) reached <strong>92.3%</strong> of in-memory Raft. On 3 hosts, half-duplex Wi-Fi airtime contention across two concurrent follower streams dropped even in-memory no-op Raft to <code>3,893 ops/s</code> — and <code>raft-3host-nosync</code> (<code>3,842 ops/s</code>) captured <strong>98.7%</strong> of that network ceiling.</p>
+      </Notice>
+    </Section>
+    <Section id="testing">
+      <Kicker>Deterministic simulation · Crash durability</Kicker>
+      <h2>Test partitions, leader crashes, and torn WAL writes deterministically</h2>
+      <Grid columns="two">
+        <Card>
+          <h3>Seeded DST with go-dst-kit and sim/</h3>
+          <p><code>sim/</code> and <code>loglet/safekeeper</code> run seeded deterministic simulation tests (<code>go-dst-kit</code> + <code>dstlint -only map-order</code>) covering leader crashes, minority partitions, message drops and reorders, S3 HTTP 412 fencing, GC safety, online Hot↔Cold epoch handoff, and failover retry liveness.</p>
+          <a href={clusterLinks.sim} target="_blank" rel="noopener">Browse sim/ suite ↗</a>
+        </Card>
+        <Card>
+          <h3>Exact-boundary WAL crash recovery</h3>
+          <p><code>wal_prealloc_test.go</code> verifies written-extent chunk growth, seccomp <code>EPERM</code> and runtime <code>RWF_DSYNC</code> fallbacks, unsynced-prefix poisoning on writeback errors, deferred boundary commit-only frames, and 0/1/2/3-byte torn CRC trailer recovery on oversized appends while keeping complete corrupt frames fail-closed.</p>
+          <a href="/verification">Core TreeDB Lean 4 formal verification →</a>
+        </Card>
+      </Grid>
+    </Section>
+    <Section id="quickstart">
+      <Kicker>Quickstart · {clusterMeta.goVersion}</Kicker>
+      <h2>Build, verify, and run a local 3-node Raft cluster</h2>
+      <p>Clone <a href={clusterLinks.repo} target="_blank" rel="noopener"><code>tree-db/treedb-cluster</code></a>, run the required pure-Go verification gates, and start a three-node <code>selfhosted</code> cluster on localhost.</p>
+      <Grid columns="two">
+        <CodeBlock title="Verify and build treedb-node (CGO_ENABLED=0)" code={clusterCommands.buildAndVerify} copy />
+        <CodeBlock title="Start a 3-node selfhosted cluster and run a linearizable read" code={clusterCommands.threeNodeLocal} copy />
+      </Grid>
+      <Group layout="row">
+        <a href={clusterLinks.readme} target="_blank" rel="noopener">Full treedb-cluster README ↗</a>
+        <a href="/benchmarks">All TreeDB database benchmarks →</a>
+        <a href="/docs#engine-quickstart">Embedded Go quickstart →</a>
+      </Group>
+    </Section>
+  </Page>
+</Site>

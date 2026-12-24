@@ -33,6 +33,16 @@ import { jsonStudy } from "../src/data/jsonbench.mjs";
 import { searchBenchEvidence, searchBenchMarkdown } from "../src/data/searchbench.mjs";
 import { bugsCaught, leanModules, reproduceCommands, trustBoundary, verificationLinks, verificationMeta } from "../src/data/verification.mjs";
 import {
+  clusterCommands,
+  clusterLinks,
+  clusterMeta,
+  controlDecompositionRows,
+  deploymentModes,
+  optimizationWaves,
+  raftFeatures,
+  waveMatrixRows,
+} from "../src/data/cluster.mjs";
+import {
   codeReviewHeadlineMetrics, codeReviewLinks, codeReviewWalkthrough,
   costForensicsTable, githubAppReviewConfig, multipassStagesTable,
   pregatherTable, reviewSignalsTable, scopeBoundaryTable,
@@ -124,6 +134,10 @@ ${jsonStudy.summary} ${jsonStudy.counts} ${jsonStudy.hashes}
 - [Import Parquet logs](https://treedb.dev/docs#parquet-ingest) with SQL or a Go collection
 - [Share a read-only database](https://treedb.dev/object-storage#go-snapshot) over HTTP and check the local cache
 
+## Raft consensus and clustering
+
+\`treedb-cluster\` replicates TreeDB with pure-Go \`${clusterMeta.raftLibrary}\` Safekeeper quorums and serverless S3 CAS logs under one monotonic \`VirtualLog\` (\`CGO_ENABLED=0\`, MIT/Apache-2.0 firewall). Written-extent chunked zero-fill and fused Linux \`pwritev2(RWF_DSYNC)\` reach **${clusterMeta.oneNodeSyncC64}** durable synced writes on 1-node NVMe (${clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync ${clusterMeta.bareNonRaftSyncC64} and ${clusterMeta.oneNodeEfficiencyVsNoop} of no-op Raft ceiling ${clusterMeta.noopRaftDiskSyncC64}). [Raft features and deployment modes](https://treedb.dev/cluster#features) · [Wave 3 benchmarks and controls](https://treedb.dev/cluster#benchmarks) · [Run a local 3-node cluster](https://treedb.dev/cluster#quickstart).
+
 ## Formal verification and crash durability
 
 TreeDB proves ${verificationMeta.exportedTheorems} protocol theorems in pure Lean 4 (\`${verificationMeta.toolchain}\`, zero \`Mathlib\`, \`0 sorry\`, \`0 admit\`, \`0\` custom axioms) and checks production Go continuously with \`treedb-lean-oracle\`, ${verificationMeta.mandatoryMutants} mandatory (+ ${verificationMeta.companionMutants} companion) adversarial mutants under \`-race\`, and ${verificationMeta.powerLossWitnesses} continuous modeled power-loss crash witnesses (${verificationMeta.bugsFound} real bugs caught and fixed). [61 Lean 4 theorems](https://treedb.dev/verification#lean-proofs) · [29 modeled crash witnesses](https://treedb.dev/verification#power-loss) · [Trust boundary](https://treedb.dev/verification#scope).
@@ -133,6 +147,7 @@ TreeDB proves ${verificationMeta.exportedTheorems} protocol theorems in pure Lea
 - [Use cases](https://treedb.dev/use-cases.md) with example workloads and commands
 - [Storage engine](https://treedb.dev/engine.md) with a Go range scan and durability settings
 - [Object storage](https://treedb.dev/object-storage.md) with remote reads in a browser and Go
+- [Raft cluster](https://treedb.dev/cluster.md) with two-tier VirtualLog durability, pure-Go Safekeeper consensus, and Wave 3 bare-metal benchmarks
 - [JSON analytics](https://treedb.dev/analytics.md) comparing reads and disk use on ten million events
 - [Benchmarks](https://treedb.dev/benchmarks.md) with measurements, sources and test conditions
 - [ClickBench](https://treedb.dev/clickbench.md) with SQL and timings for all 43 queries
@@ -348,6 +363,10 @@ The [Atlas reader](https://treedb.dev/object-storage#wasm-build) uses a separate
 3. TreeDB publishes a new root. Readers holding older snapshots can finish using the previous pages.
 
 [Architecture](${engineLinks.architecture}) · [Collection examples](${engineLinks.collections}) · [Text and vector search](${engineLinks.hybrid}) · [Crash-recovery verification](https://treedb.dev/verification#power-loss)
+
+## Raft consensus and clustering
+
+\`treedb-cluster\` replicates TreeDB with pure-Go \`${clusterMeta.raftLibrary}\` Safekeeper quorums and serverless S3 CAS logs under one monotonic \`VirtualLog\` (\`CGO_ENABLED=0\`, MIT/Apache-2.0 firewall). Written-extent chunked zero-fill and fused Linux \`pwritev2(RWF_DSYNC)\` reach **${clusterMeta.oneNodeSyncC64}** durable synced writes on 1-node NVMe (${clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync ${clusterMeta.bareNonRaftSyncC64} and ${clusterMeta.oneNodeEfficiencyVsNoop} of no-op Raft ceiling ${clusterMeta.noopRaftDiskSyncC64}). [Raft features and deployment modes](https://treedb.dev/cluster#features) · [Wave 3 benchmarks and controls](https://treedb.dev/cluster#benchmarks) · [Run a local 3-node cluster](https://treedb.dev/cluster#quickstart).
 
 ## Formal verification and crash durability
 
@@ -983,6 +1002,71 @@ ${reproduceCommands.powerLoss}
 [Verification doc](${verificationLinks.docs}) · [Proofs README](${verificationLinks.proofsReadme}) · [Power-loss oracle README](${verificationLinks.powerlossReadme}) · [PR CI](${verificationLinks.ci}) · [Nightly workflow](${verificationLinks.nightly}) · [Storage engine](https://treedb.dev/engine.md) · [Documentation](https://treedb.dev/docs.md)
 `;
 
+  const clusterMd = `# Raft consensus and clustering — TreeDB
+
+\`treedb-cluster\` replicates TreeDB with pure-Go \`${clusterMeta.raftLibrary}\` Safekeeper quorums and serverless \`loglet/s3cas\` logs under a single monotonic \`VirtualLog\` (\`${clusterMeta.goVersion}\`, \`CGO_ENABLED=0\`, permissive MIT/Apache-2.0/BSD dependency firewall).
+
+- **1-node durable Raft (\`c=64\`):** ${clusterMeta.oneNodeSyncC64} (\`p50 ${clusterMeta.oneNodeSyncC64P50}\`, \`p95 ${clusterMeta.oneNodeSyncC64P95}\`) — ${clusterMeta.oneNodeSpeedupVsWave2} vs. Wave 2, ${clusterMeta.oneNodeSpeedupVsWave0} vs. Wave 0, ${clusterMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync (${clusterMeta.bareNonRaftSyncC64}), and ${clusterMeta.oneNodeEfficiencyVsNoop} of no-op Raft disk sync (${clusterMeta.noopRaftDiskSyncC64})
+- **1-node durable Raft (\`c=1\`):** ${clusterMeta.oneNodeSyncC1} (\`p50 ${clusterMeta.oneNodeSyncC1P50}\`, \`p95 ${clusterMeta.oneNodeSyncC1P95}\`, within 26 µs of raw NVMe \`fdatasync\`)
+- **In-memory no-op Raft control (\`c=64\`):** ${clusterMeta.noopRaftMemC64} (3.43× vs. pre-Wave-3 84.9k)
+- **Bare-metal qualification (\`main@${clusterMeta.revision}\`):** ${clusterMeta.totalRuns} runs (${clusterMeta.matrixRuns} full-matrix + ${clusterMeta.controlRuns} control runs), 0 errors across \`host111\`, \`host171\`, and \`host185\`
+
+## Three deployment modes
+
+| Mode | Binaries | Durability log | Snapshots | Recommended fit |
+| --- | --- | --- | --- | --- |
+${deploymentModes.map(row => `| **${row.mode}** | \`${row.binary}\` | ${row.logTier} | ${row.objectStore} | ${row.bestFor} |`).join("\n")}
+
+## Supported Raft consensus and cluster capabilities
+
+| Capability | Packages and types | Implemented behavior and invariants |
+| --- | --- | --- |
+${raftFeatures.map(row => `| **${row.area}** | \`${row.components}\` | ${row.details} |`).join("\n")}
+
+## Two-tier VirtualLog and zero-TOCTOU snapshots
+
+- **Monotonic epoch handoff:** \`virtuallog.VirtualLog\` and \`EpochCoordinator\` own a strictly monotonic epoch sequence per partition. \`Promote\` and \`Demote\` seal epoch E, replay committed tail records into \`StateApplier\`, export a CAS-fenced copy-on-write snapshot cut, and open epoch E+1 while fencing stale owners.
+- **Zero-TOCTOU ETag fencing and GC safety:** \`PartitionHost\` passes the exact ETag returned by \`replication.InstallSnapshotCutWithPrefix\` as \`ExpectedETag\` into \`ExportSnapshotCut\` (\`If-None-Match: *\` on empty mounts). \`loglet/s3cas\` stores WAL segments strictly under \`<prefix>/wal/...\` so \`objstore.GarbageCollectRemote\` never sweeps active WAL objects.
+
+## Bare-metal Raft benchmarks (Wave 0 to Wave 3)
+
+| Topology and workload | Wave 0 (\`${clusterMeta.baselineRevision}\`) | Wave 2 (\`${clusterMeta.wave2Revision}\`) | Wave 3 (\`${clusterMeta.revision}\`) | W3 / W2 | W3 / W0 |
+| --- | --- | --- | --- | --- | --- |
+${waveMatrixRows.map(row => `| **${row.workload}** | ${row.w0} | ${row.w2} | **${row.w3}** | ${row.w3w2} | **${row.w3w0}** |`).join("\n")}
+
+### Three optimization waves
+
+${optimizationWaves.map(w => `- [${w.wave}](${w.href}): ${w.changes}`).join("\n")}
+
+## Control-layer decomposition (55 control runs, 0 errors)
+
+| Control or full stack layer | 256 B c=1 | 256 B c=16 | 256 B c=64 | Linearizable read c=16 | What this layer isolates |
+| --- | --- | --- | --- | --- | --- |
+${controlDecompositionRows.map(row => `| **${row.layer}** | ${row.c1} | ${row.c16} | **${row.c64}** | ${row.lin16} | ${row.takeaway} |`).join("\n")}
+
+### Hardware and Wi-Fi LAN caveats
+
+- **Local NVMe stack:** full durable 1-node \`treedb-node\` (${clusterMeta.oneNodeSyncC64}) captures ${clusterMeta.oneNodeEfficiencyVsNoop} of \`noop-raft-1node-disksync\` (${clusterMeta.noopRaftDiskSyncC64}), confirming TreeDB + \`PartitionHost\` + \`StateApplier\` add only 2.0% total overhead.
+- **Multi-host Wi-Fi ceiling:** the three lab hosts communicated over a shared consumer Wi-Fi AP. Raw \`tcp-ping\` exposed 802.11 power-save sleep (99.7 ms DTIM idle RTT on \`111↔171\`; 20.0 ms on \`111↔185\`). On \`111+171\` at \`c=64\`, \`noop-raft-disksync\` (5,180 ops/s, 11.48 ms) added only 0.16 ms (1.5%) over in-memory no-op Raft (5,259 ops/s), and full \`raft-2host-111+171\` (4,854 ops/s) reached 92.3% of in-memory Raft. On 3 hosts, half-duplex Wi-Fi airtime contention across two concurrent follower streams dropped in-memory no-op Raft to 3,893 ops/s, and \`raft-3host-nosync\` (3,842 ops/s) captured 98.7% of that network ceiling.
+
+## Deterministic simulation testing
+
+- \`sim/\` and \`loglet/safekeeper\` run seeded deterministic simulation tests (\`go-dst-kit\` + \`dstlint -only map-order\`) covering leader crashes, minority partitions, message drops and reorders, S3 HTTP 412 fencing, GC safety, online Hot↔Cold epoch handoff, and failover retry liveness.
+- \`wal_prealloc_test.go\` verifies written-extent chunk growth, seccomp \`EPERM\` and runtime \`RWF_DSYNC\` fallbacks, unsynced-prefix poisoning on writeback errors, deferred boundary commit-only frames, and 0/1/2/3-byte torn CRC trailer recovery on oversized appends while keeping complete corrupt frames fail-closed.
+
+## Build and run a local 3-node cluster
+
+\`\`\`sh
+${clusterCommands.buildAndVerify}
+\`\`\`
+
+\`\`\`sh
+${clusterCommands.threeNodeLocal}
+\`\`\`
+
+[treedb-cluster](${clusterLinks.repo}) · [README](${clusterLinks.readme}) · [loglet/safekeeper](${clusterLinks.safekeeper}) · [loglet/s3cas](${clusterLinks.s3cas}) · [virtuallog](${clusterLinks.virtuallog}) · [controlplane](${clusterLinks.controlplane}) · [sim/](${clusterLinks.sim}) · [Dependency firewall](${clusterLinks.firewall}) · [Wave 3 tracker (#91)](${clusterLinks.wave3}) · [PR #94 (RP-7)](${clusterLinks.pr94}) · [PR #95 (RP-8)](${clusterLinks.pr95}) · [Object storage](https://treedb.dev/object-storage.md) · [Benchmarks](https://treedb.dev/benchmarks.md) · [Verification](https://treedb.dev/verification.md)
+`;
+
   const fullGuide = (name, pages) => [
     `# ${name} — Complete Machine Reference (llms-full.txt)`,
     "For a single page, request its `.md` URL or send `Accept: text/markdown`.",
@@ -992,7 +1076,7 @@ ${reproduceCommands.powerLoss}
   const embeddedGuide = (guidesJson.guides || []).find(g => g.slug === "guides/embedded-bindings");
   const embeddedGuideMd = embeddedGuide ? `# ${embeddedGuide.title}\n\n${embeddedGuide.body}\n` : "";
   const llmsFull = fullGuide("TreeDB database engine", [
-    indexMd, useCasesMd, engineMd, objectStorageMd, analyticsMd, benchmarksMd, clickbenchMd, verificationMd, docsMd,
+    indexMd, useCasesMd, engineMd, objectStorageMd, clusterMd, analyticsMd, benchmarksMd, clickbenchMd, verificationMd, docsMd,
     ...(embeddedGuideMd ? [embeddedGuideMd] : []),
   ]);
   const agentLlmsFull = fullGuide("TreeDB for Agents", [
@@ -1133,6 +1217,7 @@ ${harmonyLine("Dark", 3)}
     ["use-cases.md", useCasesMd],
     ["engine.md", engineMd],
     ["object-storage.md", objectStorageMd],
+    ["cluster.md", clusterMd],
     ["analytics.md", analyticsMd],
     ["benchmarks.md", benchmarksMd],
     ["clickbench.md", clickbenchMd],

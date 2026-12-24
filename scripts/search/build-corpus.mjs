@@ -25,6 +25,12 @@ export const CORE_PRODUCT_PAGES = [
     tags: ["object-storage", "s3", "r2", "wasm", "snapshots"],
   },
   {
+    slug: "cluster",
+    route: "/cluster",
+    markdownPath: "/cluster.md",
+    tags: ["cluster", "raft", "consensus", "safekeeper", "virtuallog", "s3cas"],
+  },
+  {
     slug: "analytics",
     route: "/analytics",
     markdownPath: "/analytics.md",
