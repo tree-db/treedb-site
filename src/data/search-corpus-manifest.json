@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1929,
   "bytes": {
-    "documentsJsonl": 3879322,
+    "documentsJsonl": 3887426,
     "searchConfigJson": 8080
   },
   "sha256": {
-    "documentsJsonl": "9525f7bbb9c44d35b557b903fef42d05bd6961042e42296d10106099ccbccb2a",
+    "documentsJsonl": "43348fd12e7d5ab2424c42ffdafbfe70fff23f49d28721e4beee10c5b0596643",
     "searchConfigJson": "3125b127c95b0634d275bdd736209a5e97b34a56c23c97a82cb46141885fe8ba"
   },
   "countsBySection": {
@@ -65,11 +65,11 @@
     },
     {
       "path": "src/data/treedb-guides.json",
-      "sha256": "4c7f5decaa2985683916cfe373d20dbab7bc6996a89e03317e9d7451869a9bd7"
+      "sha256": "e7fc460f316754d09e5081121c25d0c1ddd1bb1dbbeea583b2c1464a673c3c54"
     },
     {
       "path": "src/pages/analytics.astro",
-      "sha256": "204752083410f311fd9aa69845ed1372e90264664c34bbe14d7d3bd92194b360"
+      "sha256": "c6995975d614d2c65d30120d92fb328dd8b00a9383fe12c8a2ccb58af871cb53"
     },
     {
       "path": "src/pages/benchmarks.astro",
@@ -77,7 +77,7 @@
     },
     {
       "path": "src/pages/engine.astro",
-      "sha256": "bd3dc7f33ed6ebb11201423009fd49bd71f2047f5557213cf5f0a39b30cc8923"
+      "sha256": "38fa98c484d27969b36f47db6a342d443dad48b6b78dedc02a47cce8348dfaea"
     },
     {
       "path": "src/pages/object-storage.astro",

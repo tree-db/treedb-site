@@ -99,6 +99,34 @@ const [counts, authors] = queryResults;
         ]} />
       </Card>
     </Section>
+    <Section id="compression-profiles">
+      <Card variant="split">
+        <Group>
+          <Kicker>SQL &amp; columns · Automatic compression</Kicker>
+          <h2>Tune storage balance with one profile</h2>
+          <p>Tables default to <code>compression_profile = 'auto'</code>, powered by TreeDB’s semantic compression policy (<code>compresspolicy</code>). Choose one of eight high-level balance profiles instead of hand-tuning per-layer codecs: <code>auto</code>, <code>fastest_prefer_speed</code>, <code>read_latency</code>, <code>balanced_prefer_fast</code>, <code>balanced</code>, <code>read_heavy_full_section</code>, <code>best_compression_bounded_slow</code>, or <code>off</code>.</p>
+          <p>Set a database default through the DSN (<code>?compression_profile=...</code>) or server CLI flags (<code>-compression-profile</code>), or override per table in SQL DDL. <code>SHOW CREATE TABLE</code> preserves the policy, <code>LIKE ... INCLUDING ALL</code> copies it (bare <code>LIKE</code> defaults to <code>auto</code>), and <code>PARTITION OF</code> inherits the parent profile unless overridden. Run <code>COMPACT TABLE</code> outside an explicit transaction block to converge existing parts after changing a table’s policy.</p>
+          <Group layout="row">
+            <a href="/docs/guides/sql-quickstart#compression-profiles--compact">SQL compression &amp; COMPACT guide →</a>
+            <a href="/docs/guides/pgwire-quickstart#compression-profile-cli-flags--compact">CLI flags &amp; pgwire →</a>
+          </Group>
+        </Group>
+        <CodeBlock
+          title="SQL DDL and COMPACT"
+          code={`CREATE TABLE events (
+  id BIGINT,
+  ts TIMESTAMP,
+  v DOUBLE,
+  url TEXT
+) ENGINE = column WITH (compression_profile = 'best_compression_bounded_slow');
+
+SHOW CREATE TABLE events;
+ALTER TABLE events SET (compression_profile = 'read_latency');
+COMPACT TABLE events WITH (mode = 'full');
+ALTER TABLE events RESET (compression_profile);`}
+        />
+      </Card>
+    </Section>
     <Section>
       <Disclosure id="query-times" title="Compare all six queries with ClickHouse">
         <p>{measurements.modes}</p>

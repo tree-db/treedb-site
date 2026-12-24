@@ -121,6 +121,30 @@ const metadata = {
         </Card>
       </Grid>
     </Section>
+    <Section id="compression-lifecycle" variant="compact">
+      <Kicker>Storage lifecycle · Semantic compression</Kicker>
+      <h2>Compress data automatically as it ages</h2>
+      <p>TreeDB applies one semantic compression policy (<code>compresspolicy</code>) across value logs, outer leaves, command WAL, and typed columns. The default <code>auto</code> profile moves data across three tiers without manual codec tuning, stamping the effective policy onto <code>TCIM</code> part headers so repeated compactions converge cleanly.</p>
+      <Grid columns="three">
+        <Card>
+          <h3>1. Gen0 / L0 · Hot ingest</h3>
+          <p>Uses fast write-oriented codecs (<code>MinLZ</code>/raw, with automatic FSST or dictionary encoding on eligible strings) so background compression stays out of the foreground write path.</p>
+        </Card>
+        <Card>
+          <h3>2. Gen1 / L1 · Warm merge</h3>
+          <p>Evaluates eligible logical encodings (PCO, delta, dictionary, FSST, or raw) and physical codecs against the table or database balance profile during merge and rewrite passes.</p>
+        </Card>
+        <Card>
+          <h3>3. Cold · Archival pack</h3>
+          <p>Runs dense rewrite, pack, and merge passes that favor minimum stored footprint within the chosen profile’s bounded encode-speed floor.</p>
+        </Card>
+      </Grid>
+      <Group layout="row">
+        <a href="/docs/concepts/architecture#8-semantic-compression-policy-compresspolicy">Read the compression architecture →</a>
+        <a href="/docs/guides/collections-quickstart#semantic-compression-profiles">Configure profiles in Go →</a>
+        <a href="/analytics#compression-profiles">Use SQL compression_profile &amp; COMPACT →</a>
+      </Group>
+    </Section>
     <Section id="search">
       <Kicker>Collections · Full-text and vector search</Kicker>
       <h2>{searchExample.title}</h2>
