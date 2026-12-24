@@ -4,6 +4,7 @@ import DataTable from "../components/DataTable.astro";
 import Disclosure from "../components/Disclosure.astro";
 import Metrics from "../components/Metrics.astro";
 import Navigation from "../patterns/Navigation.astro";
+import Notice from "../components/Notice.astro";
 import {
   indexedSearchTable,
   noIndexSearchTable,
@@ -32,12 +33,14 @@ const { indexed, opensearch, datadog, clickhouse, noIndex, duckdb, comparison } 
 <h3>{noIndexSearchTable.caption}</h3>
 <DataTable table={noIndexSearchTable} />
 
-<p>
-  <strong>Honest trade-offs:</strong> Datadog BYOC still wins <code>{datadog.coldWins}</code> individual cold queries
-  (four-token phrase variants, within <code>1.11×–1.21×</code>). ClickHouse uses less CPU during initial indexed ingest
-  (<code>{clickhouse.load}</code> vs. <code>{indexed.load}</code> core-hr), and DuckDB uses slightly less CPU for
-  no-index ingest (<code>{duckdb.load}</code> vs. <code>{noIndex.load}</code> core-hr).
-</p>
+<Notice tone="blue" title="Honest trade-offs">
+  <p>
+    Datadog BYOC still wins <code>{datadog.coldWins}</code> individual cold queries
+    (four-token phrase variants, within <code>1.11×–1.21×</code>). ClickHouse uses less CPU during initial indexed ingest
+    (<code>{clickhouse.load}</code> vs. <code>{indexed.load}</code> core-hr), and DuckDB uses slightly less CPU for
+    no-index ingest (<code>{duckdb.load}</code> vs. <code>{noIndex.load}</code> core-hr).
+  </p>
+</Notice>
 
 <Navigation kind="links" label="Try object storage search" links={[
   ["/object-storage#browser-demo", "Search a live library in your browser"],

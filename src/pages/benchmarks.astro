@@ -4,10 +4,12 @@ import { database, engineOperations, clickbench, findings } from "../data/worklo
 import { clusterMeta } from "../data/cluster.mjs";
 import { jsonSources, jsonStudy } from "../data/jsonbench.mjs";
 import AdoptionPath from "../components/AdoptionPath.astro";
+import Badge from "../components/Badge.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
 import Card from "../components/Card.astro";
 import Disclosure from "../components/Disclosure.astro";
 import Group from "../components/Group.astro";
+import Notice from "../components/Notice.astro";
 import OperationsComparison from "../components/OperationsComparison.astro";
 import RateComparison from "../components/RateComparison.astro";
 import { adoptionPath, collectionComparison, engineBuild, engineHighlights, engineSource, insertExample, insertSetup, insertTimings, mongoInsertTiered, operationExample, operationMatrix, operationSetup, operationTiming, policies, rawEngineComparison, rawSetup, repeatSource, repeatSummary, reportDate, reportZip, runConditions } from "../data/engine.mjs";
@@ -49,45 +51,72 @@ const metadata = {
     ]} />
     <Section id="benchmark-index" suite="overview" variant="compact">
       <p>Every benchmark below runs TreeDB head-to-head against a specialized database on the same hardware, with reproducible harnesses and honest trade-offs. Pick the workload closest to what you are building, or use the tabs above to jump straight into the numbers.</p>
+      <Metrics label="TreeDB benchmark highlights" items={[
+        ["7.03× faster", "1B JSON ingest vs. ClickHouse (1.90× less disk)"],
+        ["50 / 57 wins", "1B cold S3 log queries (109.1 ms geomean)"],
+        ["47,696 QPS", "60-tenant RLS rollups (0 primary docs read)"],
+        ["5.64 s hot", "All 43 ClickBench 100M-row SQL queries in pure Go"],
+      ]} />
       <Group layout="stack">
         <Card>
-          <Kicker>Documents, Embedded Storage &amp; Vectors · 1M Docs</Kicker>
-          <h3>Replace MongoDB or SQLite without rewriting your stack</h3>
+          <Group layout="row">
+            <Kicker>Documents, Embedded Storage &amp; Vectors · 1M Docs</Kicker>
+            <Badge tone="green">Drop-in MongoDB adapter</Badge>
+          </Group>
+          <h3>Replace MongoDB without rewriting your app</h3>
           <p>Point existing MongoDB drivers at TreeDB’s drop-in adapter with zero code changes, or graduate hot paths to the native Go client. With two durable indexes, TreeDB ingests <strong>{engineHighlights.tree} docs/s</strong> via the Mongo adapter and <strong>{engineHighlights.nativeBson2} docs/s</strong> natively (vs. MongoDB’s {engineHighlights.mongo} docs/s) — alongside embedded SQLite comparisons, raw key-value throughput, 4-bit quantized vector search, and a real-world Go app migration.</p>
           <p><a href="#core-engine">Explore document, SQLite &amp; vector benchmarks →</a></p>
         </Card>
         <Card>
-          <Kicker>JSON Analytics vs. ClickHouse 26.12 · 1 Billion Bluesky Events</Kicker>
+          <Group layout="row">
+            <Kicker>JSON Analytics vs. ClickHouse 26.12 · 1 Billion Bluesky Events</Kicker>
+            <Badge tone="blue">7.03× faster load · 1.90× less disk</Badge>
+          </Group>
           <h3>Ingest and query a billion JSON events in half the disk</h3>
           <p>Semi-structured event streams usually force a painful ETL pipeline before analytics are fast. On the same AWS EC2 instance, TreeDB loaded 1 billion raw Bluesky JSON records <strong>7.03× faster</strong> than ClickHouse in <strong>1.90× less disk space</strong>, answering collection and hourly rollups in milliseconds with zero schema preprocessing.</p>
           <p><a href="#json-analytics">Explore the 1B JSONBench comparison →</a></p>
         </Card>
         <Card>
-          <Kicker>PostgreSQL 17 &amp; Embedded SQL · 500k Rows &amp; Hybrid Vector</Kicker>
+          <Group layout="row">
+            <Kicker>PostgreSQL 17 &amp; Embedded SQL · 500k Rows &amp; Hybrid Vector</Kicker>
+            <Badge tone="red">6.5× faster vector SQL</Badge>
+          </Group>
           <h3>Accelerate PostgreSQL or run SQL directly in Go</h3>
           <p>Whether you attach TreeDB behind PostgreSQL via its experimental Foreign Data Wrapper, connect over standard <code>pgwire</code>, or embed it via Go’s <code>database/sql</code>, you get synced bulk loads (500,000 4 KiB rows in <strong>17.1 s</strong> vs. PostgreSQL’s 26.6 s), hybrid analytical rollups, and SQL cosine vector search up to <strong>6.5× faster</strong> than <code>pgvector</code>.</p>
           <p><a href="#postgres-fdw">Explore PostgreSQL &amp; SQL benchmarks →</a></p>
         </Card>
         <Card>
-          <Kicker>Cold Log Search on S3 · 1 Billion OpenTelemetry Logs</Kicker>
+          <Group layout="row">
+            <Kicker>Cold Log Search on S3 · 1 Billion OpenTelemetry Logs</Kicker>
+            <Badge tone="green">50/57 cold wins · 2.09× less egress</Badge>
+          </Group>
           <h3>Search a billion cold logs straight from object storage</h3>
           <p>Skip paying for an always-on search cluster just to query historical logs. TreeDB reads compressed index blocks directly from S3 over HTTP range requests — winning <strong>50 of 57 cold queries</strong> (<strong>109.1 ms</strong> geometric mean vs. Datadog BYOC’s 208.1 ms) while downloading <strong>2.09× less data</strong> from S3.</p>
           <p><a href="#searchbench-1b-s3">Explore the 1B S3 SearchBench results →</a></p>
         </Card>
         <Card>
-          <Kicker>Multi-Tenant SaaS &amp; AI Analytics · 60 Concurrent Tenants</Kicker>
+          <Group layout="row">
+            <Kicker>Multi-Tenant SaaS &amp; AI Analytics · 60 Concurrent Tenants</Kicker>
+            <Badge tone="blue">47,696 QPS · 0 docs read</Badge>
+          </Group>
           <h3>Enforce row-level security without slow row scans</h3>
           <p>Keep every customer isolated inside the database engine — for both embedded dashboards and AI assistants — without sacrificing analytical speed. TreeDB pushes single-tenant, multi-org, and declarative access policies straight into compressed columns and part metadata, sustaining <strong>47,696 QPS</strong> across 60 concurrent tenants while reading zero primary documents.</p>
           <p><a href="#rls-analytics">Explore multi-tenant RLS analytics →</a></p>
         </Card>
         <Card>
-          <Kicker>Analytical SQL · 100 Million Web Events (ClickBench)</Kicker>
+          <Group layout="row">
+            <Kicker>Analytical SQL · 100 Million Web Events (ClickBench)</Kicker>
+            <Badge tone="red">3.79 s hot · 43/43 vs. ClickHouse on Ryzen</Badge>
+          </Group>
           <h3>Run all 43 ClickBench SQL queries in 5.64 s in pure Go</h3>
           <p>On official AWS EC2 <code>c6a.4xlarge</code> hardware with zero CGO, TreeDB completes all 43 ClickBench queries over 100 million 105-column web events in <strong>5.64 s hot</strong> and <strong>10.49 s cold</strong> inside <strong>8.42 GiB</strong> on disk — and sweeps ClickHouse 26.11 43/43 on same-host bare metal.</p>
           <p><a href={clickbench.href}>Inspect all 43 ClickBench queries &amp; SQL plans →</a></p>
         </Card>
         <Card>
-          <Kicker>Raft Consensus &amp; Clustering · Bare-Metal NVMe (Wave 3)</Kicker>
+          <Group layout="row">
+            <Kicker>Raft Consensus &amp; Clustering · Bare-Metal NVMe (Wave 3)</Kicker>
+            <Badge tone="green">{clusterMeta.oneNodeSyncC64} · {clusterMeta.oneNodeSpeedupVsWave0} vs. Wave 0</Badge>
+          </Group>
           <h3>Reach {clusterMeta.oneNodeSyncC64} durable synced writes with pure-Go Raft</h3>
           <p>Across {clusterMeta.totalRuns} bare-metal matrix and control runs (0 errors), <code>treedb-cluster</code> achieves <strong>{clusterMeta.oneNodeSyncC64}</strong> on 1-node durable Raft (<code>p50 {clusterMeta.oneNodeSyncC64P50}</code>, <strong>{clusterMeta.oneNodeSpeedupVsWave0}</strong> vs. Wave 0 and <strong>{clusterMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync) with full bare non-Raft, no-op Raft, and raw TCP control decomposition.</p>
           <p><a href="/cluster#benchmarks">Inspect Raft cluster benchmarks &amp; controls →</a></p>
@@ -197,7 +226,9 @@ const metadata = {
       <DataTable table={tables[20]} mobileHeadings />
       <h4>Disk size before and after compaction</h4>
       <DataTable table={tables[21]} mobileHeadings />
-      <p><strong>Honest trade-offs:</strong> TreeDB compaction still takes longer than SQLite <code>VACUUM</code> (<code>1.65 s</code> vs. <code>395 ms</code> on <code>gin</code>; <code>3.55 s</code> vs. <code>1.86 s</code> on <code>nestjs</code>), and very small databases under <code>1 MB</code> keep a <code>1 MB</code> index floor plus a <code>~3.4 MB</code> recovery log segment.</p>
+      <Notice tone="blue" title="Honest trade-offs">
+        <p>TreeDB compaction still takes longer than SQLite <code>VACUUM</code> (<code>1.65 s</code> vs. <code>395 ms</code> on <code>gin</code>; <code>3.55 s</code> vs. <code>1.86 s</code> on <code>nestjs</code>), and very small databases under <code>1 MB</code> keep a <code>1 MB</code> index floor plus a <code>~3.4 MB</code> recovery log segment.</p>
+      </Notice>
       <Disclosure id="gortex-method" title="Source commits & compaction timings">
         <p>Measured on bare-metal Linux NVMe with <code>snissn/gortex@203233beb</code> and <code>snissn/gomap@2ac34f512</code>. <code>CompactStorage</code> is <code>8.3×–15.7×</code> faster than earlier runs (<code>462.8 ms</code> vs. <code>41.8 ms</code> SQLite <code>VACUUM</code> on <code>di/nestjs</code>).</p>
       </Disclosure>
@@ -212,6 +243,12 @@ const metadata = {
         <h2 id="clickhouse">Querying a billion JSON events vs. ClickHouse 26.12</h2>
         <p>{findings.clickhouse}</p>
         <p>Semi-structured event streams normally force you to flatten schemas ahead of time or pay for twice the storage. TreeDB stores lossless JSON alongside compressed typed columns, loading all 1 billion Bluesky events <strong>7.03× faster</strong> than ClickHouse in <strong>1.90× less disk space</strong>. {jsonStudy.counts}</p>
+        <Metrics label="1B JSONBench headline metrics" items={[
+          ["7.03× faster", "Parallel load (16m 11s vs. ClickHouse 1h 53m 49s)"],
+          ["1.90× smaller", "On-disk footprint (97.94 GiB vs. 185.79 GiB)"],
+          ["1,029,638 rows/s", "Sustained JSON ingest rate with command log on"],
+          ["1.36 s", "Cold reopen time on 1 billion events"],
+        ]} />
         <DataTable table={tables[6]} />
         <Disclosure id="json-test-conditions" title="Test setup and source data">
           <p><a href={jsonSources.results}>December 10 results</a> · <a href={jsonSources.treedb}>TreeDB harness</a> · <a href={jsonSources.clickhouse}>ClickHouse scripts</a></p>
@@ -246,6 +283,12 @@ const metadata = {
       <h2>Running SQL through PostgreSQL or embedded Go</h2>
       <p>{findings.postgres}</p>
       <p>If your team already speaks SQL, you do not have to abandon PostgreSQL tooling to test TreeDB. The experimental foreign data wrapper (FDW) routes rows from PostgreSQL to TreeDB over a local Unix socket, while the embedded Go and standalone <code>pgwire</code> benchmarks below show what happens when you remove the Postgres process altogether.</p>
+      <Metrics label="PostgreSQL and SQL headline metrics" items={[
+        ["17.1 s vs. 26.6 s", "Synced bulk load of 500,000 4 KiB rows via FDW"],
+        ["719k QPS", "Embedded Go database/sql point reads (up to 11.2× PG)"],
+        ["11.6× faster", "Hybrid analytical GROUP BY (0.7 ms vs. 8.1 ms PG)"],
+        ["6.5× faster", "50k × 128D SQL cosine search vs. pgvector (0.2 ms p50)"],
+      ]} />
       <DataTable table={tables[7]} />
       <Disclosure id="postgres-fdw-method" title="Query plans, setup and limits of the experimental adapter">
         <p>Each row held a 4 KiB incompressible payload. The test used 50 buckets with 10,000 rows each and a shared Go process over a Unix socket.</p>

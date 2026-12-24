@@ -4,6 +4,7 @@ import DataTable from "../components/DataTable.astro";
 import Disclosure from "../components/Disclosure.astro";
 import Metrics from "../components/Metrics.astro";
 import Navigation from "../patterns/Navigation.astro";
+import Notice from "../components/Notice.astro";
 import {
   rlsBenchEvidence as evidence,
   rlsBenchMetrics,
@@ -28,14 +29,16 @@ import {
 <h3>{rlsBurstTable.caption}</h3>
 <DataTable table={rlsBurstTable} />
 
-<p>
-  <strong>Honest trade-offs:</strong> Arbitrary Go callback predicates (<code>ReadPredicate</code> closures) cannot be pushed
-  down into columnar parts, so they fall back fail-closed to document-level scans (<code>{evidence.abac300kMs}</code> at 300k
-  rows, <code>{evidence.abac1mMs}</code> at 1M rows). Expressing attribute-based access rules declaratively via
-  <code>RLSPolicy.ReadFilter</code> keeps full columnar speed (<code>{evidence.declarativeRangeMs}</code>, zero primary docs read).
-  Integer <code>AVG</code> under RLS also runs on the columnar scanner rather than part metadata so floating-point rounding stays
-  identical across layouts.
-</p>
+<Notice tone="blue" title="Honest trade-offs">
+  <p>
+    Arbitrary Go callback predicates (<code>ReadPredicate</code> closures) cannot be pushed
+    down into columnar parts, so they fall back fail-closed to document-level scans (<code>{evidence.abac300kMs}</code> at 300k
+    rows, <code>{evidence.abac1mMs}</code> at 1M rows). Expressing attribute-based access rules declaratively via
+    <code>RLSPolicy.ReadFilter</code> keeps full columnar speed (<code>{evidence.declarativeRangeMs}</code>, zero primary docs read).
+    Integer <code>AVG</code> under RLS also runs on the columnar scanner rather than part metadata so floating-point rounding stays
+    identical across layouts.
+  </p>
+</Notice>
 
 <Navigation kind="links" label="Try multi-tenant analytics" links={[
   ["/analytics#json-example", "Try JSON analytics in Go"],
