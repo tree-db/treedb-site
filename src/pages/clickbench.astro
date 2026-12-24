@@ -32,9 +32,10 @@ const metadata = {
 <Site {...metadata}>
   <Page template="benchmarks">
     <Hero slot="hero" kicker="ClickBench · 99,997,497 web events · 105 columns" title="TreeDB ran all 43 ClickBench queries in 5.64 s">
-      <p>Official AWS EC2 c6a.4xlarge: 5.64&nbsp;s hot and 10.49&nbsp;s cold in 8.42&nbsp;GiB on disk (489.8&nbsp;s load, zero swaps). Same-host Ryzen 7 9700X: 43/43 hot sweep over ClickHouse 26.11 and faster than Rayforce v3.5.</p>
+      <p>No C++ engine, no cluster, no CGO. On official AWS EC2 <code>c6a.4xlarge</code> hardware, embedded TreeDB finishes all 43 100M-row queries in <strong>5.64&nbsp;s hot</strong> and <strong>10.49&nbsp;s cold</strong> inside <strong>8.42&nbsp;GiB</strong> on disk — and beats ClickHouse 26.11 on all 43 hot queries on bare metal.</p>
     </Hero>
     <Section id="clickbench-overview">
+      <p>Analytical SQL usually forces teams to deploy a separate C++ warehouse cluster once tables pass tens of millions of rows. ClickBench tests 43 real-world web-analytics queries — counts, top-N filters, regex scans, and 100M-row groupings — against 100 million 105-column events. Here is how embedded pure-Go TreeDB performs on both the official EC2 instance and same-host bare metal.</p>
       <DataTable table={loadAndTotals} />
       <Disclosure id="clickbench-setup" title="Test setup, hardware, reproduction and source data">
         <p><a href="https://github.com/tree-db/treedb-bench/tree/main/benchmarks/clickbench/c6a.4xlarge_2026-12-16_w18">Wave 18 EC2 archive &amp; ClickBench JSON ↗</a> · <a href="https://github.com/tree-db/treedb-bench/tree/main/cmd/clickbench_treedb">Canonical Go harness ↗</a> · <a href="https://github.com/tree-db/treedb/commit/85fa8987d9748fb3538aa668c2e28ba113d92217"><code>tree-db/treedb@85fa8987</code> ↗</a> · <a href="https://github.com/tree-db/treedb/issues/34">Tracker #34 ↗</a></p>
@@ -44,9 +45,9 @@ const metadata = {
         <CodeBlock title="Reproduce official EC2 c6a.4xlarge load and 43-query run" code={clickbenchRepro} copy />
       </Disclosure>
       <h2 id="clickbench-spotlight">Six spotlight queries · Warm and cold</h2>
-      <p id="cb-spotlight-note">Same-host Ryzen 7 9700X vs. ClickHouse 26.11 (ratio = ClickHouse ÷ TreeDB), alongside official EC2 c6a.4xlarge timings.</p>
+      <p id="cb-spotlight-note">These six queries cover the hardest patterns in ClickBench — full-row retrieval, regex matching, and massive high-cardinality groupings. Numbers compare TreeDB against ClickHouse 26.11 on the same bare-metal Ryzen 7 9700X (ratio = ClickHouse ÷ TreeDB), alongside official EC2 <code>c6a.4xlarge</code> timings.</p>
       <BenchmarkTable mode="clickbench" />
-      <p>High-cardinality groupings Q18 (0.817 s EC2 hot) and Q32 (0.703 s EC2 hot) account for {groupedPct} ({grouped.toFixed(2)} s) of the {best.sum.toFixed(2)} s EC2 hot total; on same-host Ryzen 7 9700X, TreeDB beats both ClickHouse and Rayforce across Q04, Q18, Q23, Q28 and Q32.</p>
+      <p>Two high-cardinality groupings — Q18 (0.817 s EC2 hot) and Q32 (0.703 s EC2 hot) — account for {groupedPct} ({grouped.toFixed(2)} s) of the entire {best.sum.toFixed(2)} s EC2 hot total. On same-host Ryzen 7 9700X, TreeDB beats both ClickHouse and Rayforce across Q04, Q18, Q23, Q28, and Q32. <strong>Honest trade-off:</strong> durable bulk load (489.8 s) plus global sort-merged compaction (741.4 s) takes longer upfront than memory-heavy C++ loaders, trading ingest time for compact 8.42 GiB storage and sub-second cold/hot queries.</p>
       <Disclosure id="clickbench-all-43" title="All 43 ClickBench queries · EC2 c6a.4xlarge timings, SQL and plans (Q00–Q42)">
         <p>Open any row for its SQL link, execution plan and row-store baselines. Each query ran three times back to back on EC2 c6a.4xlarge after dropping the Linux page cache (cold sum {first.sum.toFixed(2)} s, hot sum {best.sum.toFixed(2)} s, median sum {median.sum.toFixed(2)} s).</p>
         <Group layout="row">
