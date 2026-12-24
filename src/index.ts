@@ -28,7 +28,7 @@ const AGENT_ROUTES = new Map([
 ]);
 const DATABASE_PREVIEWS = new Set([
   "/og-analytics.png", "/og-benchmarks.png", "/og-browser.png", "/og-btree.png", "/og-clickbench.png",
-  "/og-cluster.png", "/og-docs.png", "/og-engine.png", "/og-examples.png", "/og-palette.png", "/og-verification.png",
+  "/og-distributed.png", "/og-docs.png", "/og-engine.png", "/og-examples.png", "/og-palette.png", "/og-verification.png",
 ]);
 const AGENT_ASSETS = new Set([
   "/fonts/SourceSansPro-Bold.otf", "/fonts/SourceSansPro-It.otf", "/fonts/SourceSansPro-Regular.otf",
@@ -71,7 +71,7 @@ const DATABASE_PAGES = {
   "/use-cases": "/use-cases.md",
   "/engine": "/engine.md",
   "/object-storage": "/object-storage.md",
-  "/cluster": "/cluster.md",
+  "/distributed": "/distributed.md",
   "/analytics": "/analytics.md",
   "/benchmarks": "/benchmarks.md",
   "/clickbench": "/clickbench.md",
@@ -483,6 +483,12 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const path = normalizeRoute(url.pathname);
   if (path === "/install") {
     return redirectPermanent(`${AGENT_ORIGIN}/install.sh${url.search}`);
+  }
+  if (path === "/cluster" || path === "/cluster/index.html") {
+    return redirectPermanent(`${CANONICAL_ORIGIN}/distributed${url.search}`);
+  }
+  if (path === "/cluster.md") {
+    return redirectPermanent(`${CANONICAL_ORIGIN}/distributed.md${url.search}`);
   }
 
   if (agentSite) {

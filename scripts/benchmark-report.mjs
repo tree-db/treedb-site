@@ -319,7 +319,7 @@ ${sections.join("\n\n")}
       "TreeDB database benchmarks",
       "treedb.dev",
       [...database, clickbench],
-      [["Raft consensus and clustering", "/cluster#benchmarks"]],
+      [["Distributed TreeDB and Raft consensus", "/distributed#benchmarks"]],
     ),
     agentBenchmarksMd: report("TreeDB for Agents benchmarks", "treedb.ai", agents),
   };
