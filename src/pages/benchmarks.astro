@@ -4,12 +4,13 @@ import { database, engineOperations, clickbench, findings } from "../data/worklo
 import { jsonSources, jsonStudy } from "../data/jsonbench.mjs";
 import AdoptionPath from "../components/AdoptionPath.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
+import Card from "../components/Card.astro";
 import Disclosure from "../components/Disclosure.astro";
+import Group from "../components/Group.astro";
 import OperationsComparison from "../components/OperationsComparison.astro";
 import RateComparison from "../components/RateComparison.astro";
 import { adoptionPath, collectionComparison, engineBuild, engineHighlights, engineSource, insertExample, insertSetup, insertTimings, mongoInsertTiered, operationExample, operationMatrix, operationSetup, operationTiming, policies, rawEngineComparison, rawSetup, repeatSource, repeatSummary, reportDate, reportZip, runConditions } from "../data/engine.mjs";
 import DataTable from "../components/DataTable.astro";
-import Grid from "../components/Grid.astro";
 import Hero from "../patterns/Hero.astro";
 import Kicker from "../components/Kicker.astro";
 import Metrics from "../components/Metrics.astro";
@@ -46,10 +47,46 @@ const metadata = {
       ["all", "All results", database.map(item => item.href.slice(1)).join(" ")],
     ]} />
     <Section id="benchmark-index" suite="overview" variant="compact">
-      <Grid columns="two">
-        <ResultList title="Database workloads" items={[...database, clickbench]} />
-        <ResultList title="Inside the engine" items={engineOperations} />
-      </Grid>
+      <p>Every benchmark below runs TreeDB head-to-head against a specialized database on the same hardware, with reproducible harnesses and honest trade-offs. Pick the workload closest to what you are building, or use the tabs above to jump straight into the numbers.</p>
+      <Group layout="stack">
+        <Card>
+          <Kicker>Documents, Embedded Storage &amp; Vectors · 1M Docs</Kicker>
+          <h3>Replace MongoDB or SQLite without rewriting your stack</h3>
+          <p>Point existing MongoDB drivers at TreeDB’s drop-in adapter with zero code changes, or graduate hot paths to the native Go client. With two durable indexes, TreeDB ingests <strong>{engineHighlights.tree} docs/s</strong> via the Mongo adapter and <strong>{engineHighlights.nativeBson2} docs/s</strong> natively (vs. MongoDB’s {engineHighlights.mongo} docs/s) — alongside embedded SQLite comparisons, raw key-value throughput, 4-bit quantized vector search, and a real-world Go app migration.</p>
+          <p><a href="#core-engine">Explore document, SQLite &amp; vector benchmarks →</a></p>
+        </Card>
+        <Card>
+          <Kicker>JSON Analytics vs. ClickHouse 26.12 · 1 Billion Bluesky Events</Kicker>
+          <h3>Ingest and query a billion JSON events in half the disk</h3>
+          <p>Semi-structured event streams usually force a painful ETL pipeline before analytics are fast. On the same AWS EC2 instance, TreeDB loaded 1 billion raw Bluesky JSON records <strong>7.03× faster</strong> than ClickHouse in <strong>1.90× less disk space</strong>, answering collection and hourly rollups in milliseconds with zero schema preprocessing.</p>
+          <p><a href="#json-analytics">Explore the 1B JSONBench comparison →</a></p>
+        </Card>
+        <Card>
+          <Kicker>PostgreSQL 17 &amp; Embedded SQL · 500k Rows &amp; Hybrid Vector</Kicker>
+          <h3>Accelerate PostgreSQL or run SQL directly in Go</h3>
+          <p>Whether you attach TreeDB behind PostgreSQL via its experimental Foreign Data Wrapper, connect over standard <code>pgwire</code>, or embed it via Go’s <code>database/sql</code>, you get synced bulk loads (500,000 4 KiB rows in <strong>17.1 s</strong> vs. PostgreSQL’s 26.6 s), hybrid analytical rollups, and SQL cosine vector search up to <strong>6.5× faster</strong> than <code>pgvector</code>.</p>
+          <p><a href="#postgres-fdw">Explore PostgreSQL &amp; SQL benchmarks →</a></p>
+        </Card>
+        <Card>
+          <Kicker>Cold Log Search on S3 · 1 Billion OpenTelemetry Logs</Kicker>
+          <h3>Search a billion cold logs straight from object storage</h3>
+          <p>Skip paying for an always-on search cluster just to query historical logs. TreeDB reads compressed index blocks directly from S3 over HTTP range requests — winning <strong>50 of 57 cold queries</strong> (<strong>109.1 ms</strong> geometric mean vs. Datadog BYOC’s 208.1 ms) while downloading <strong>2.09× less data</strong> from S3.</p>
+          <p><a href="#searchbench-1b-s3">Explore the 1B S3 SearchBench results →</a></p>
+        </Card>
+        <Card>
+          <Kicker>Multi-Tenant SaaS &amp; AI Analytics · 60 Concurrent Tenants</Kicker>
+          <h3>Enforce row-level security without slow row scans</h3>
+          <p>Keep every customer isolated inside the database engine — for both embedded dashboards and AI assistants — without sacrificing analytical speed. TreeDB pushes single-tenant, multi-org, and declarative access policies straight into compressed columns and part metadata, sustaining <strong>47,696 QPS</strong> across 60 concurrent tenants while reading zero primary documents.</p>
+          <p><a href="#rls-analytics">Explore multi-tenant RLS analytics →</a></p>
+        </Card>
+        <Card>
+          <Kicker>Analytical SQL · 100 Million Web Events (ClickBench)</Kicker>
+          <h3>Run all 43 ClickBench SQL queries in 5.64 s in pure Go</h3>
+          <p>On official AWS EC2 <code>c6a.4xlarge</code> hardware with zero CGO, TreeDB completes all 43 ClickBench queries over 100 million 105-column web events in <strong>5.64 s hot</strong> and <strong>10.49 s cold</strong> inside <strong>8.42 GiB</strong> on disk — and sweeps ClickHouse 26.11 43/43 on same-host bare metal.</p>
+          <p><a href={clickbench.href}>Inspect all 43 ClickBench queries &amp; SQL plans →</a></p>
+        </Card>
+        <ResultList title="Inside the core engine" items={engineOperations} />
+      </Group>
     </Section>
     <Section id="core-engine" suite="engine">
       <Kicker>1 million documents · MongoDB 9.0.8 · Adapter and Native</Kicker>
@@ -165,9 +202,9 @@ const metadata = {
     <Section id="json-analytics" suite="clickhouse">
       <Section id="json-analytics-1000m">
         <Kicker>1 billion Bluesky events · AWS EC2</Kicker>
-        <h2 id="clickhouse">TreeDB vs. ClickHouse 26.12</h2>
+        <h2 id="clickhouse">Querying a billion JSON events vs. ClickHouse 26.12</h2>
         <p>{findings.clickhouse}</p>
-        <p>{jsonStudy.counts}</p>
+        <p>Semi-structured event streams normally force you to flatten schemas ahead of time or pay for twice the storage. TreeDB stores lossless JSON alongside compressed typed columns, loading all 1 billion Bluesky events <strong>7.03× faster</strong> than ClickHouse in <strong>1.90× less disk space</strong>. {jsonStudy.counts}</p>
         <DataTable table={tables[6]} />
         <Disclosure id="json-test-conditions" title="Test setup and source data">
           <p><a href={jsonSources.results}>December 10 results</a> · <a href={jsonSources.treedb}>TreeDB harness</a> · <a href={jsonSources.clickhouse}>ClickHouse scripts</a></p>
@@ -199,9 +236,9 @@ const metadata = {
     </Section>
     <Section id="postgres-fdw" suite="postgres">
       <Kicker>PostgreSQL 17.5 · 4 KiB per row</Kicker>
-      <h2>Loading rows through PostgreSQL</h2>
+      <h2>Running SQL through PostgreSQL or embedded Go</h2>
       <p>{findings.postgres}</p>
-      <p>The foreign data wrapper (FDW) sends rows from PostgreSQL to TreeDB. This prototype supports the test schema of two integers and a binary payload.</p>
+      <p>If your team already speaks SQL, you do not have to abandon PostgreSQL tooling to test TreeDB. The experimental foreign data wrapper (FDW) routes rows from PostgreSQL to TreeDB over a local Unix socket, while the embedded Go and standalone <code>pgwire</code> benchmarks below show what happens when you remove the Postgres process altogether.</p>
       <DataTable table={tables[7]} />
       <Disclosure id="postgres-fdw-method" title="Query plans, setup and limits of the experimental adapter">
         <p>Each row held a 4 KiB incompressible payload. The test used 50 buckets with 10,000 rows each and a shared Go process over a Unix socket.</p>
