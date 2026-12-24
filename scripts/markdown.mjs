@@ -32,6 +32,11 @@ import { measureHarmony, patterns } from "../public/palette.js";
 import { jsonStudy } from "../src/data/jsonbench.mjs";
 import { searchBenchEvidence, searchBenchMarkdown } from "../src/data/searchbench.mjs";
 import { bugsCaught, leanModules, reproduceCommands, trustBoundary, verificationLinks, verificationMeta } from "../src/data/verification.mjs";
+import {
+  codeReviewHeadlineMetrics, codeReviewLinks, codeReviewWalkthrough,
+  costForensicsTable, githubAppReviewConfig, multipassStagesTable,
+  pregatherTable, reviewSignalsTable, scopeBoundaryTable,
+} from "../src/data/code-review.mjs";
 
 // The first option in each group is the preview default.
 const lighterFirst = ([original, lighter, ...rest]) => [lighter, original, ...rest];
@@ -813,7 +818,7 @@ ${tab.code}
 
 ## Automated PR code review
 
-Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` to \`repos.toml\` and starting the daemon with HTTP enabled (\`--http 127.0.0.1:7337\` is required for \`StartAutoReview\`). Supported harnesses: \`agy\`, \`claude\`, \`codex\`, \`codex-alpha\`, \`gemini\`, \`opencode\`, and \`command\`. Start in \`shadow\` mode (which suppresses GitHub publication while still running the configured harness), inspect full JSON findings via \`GET /api/auto-reviews\` and run status on \`/dashboard/operations\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported; operators using \`runner = "command"\` must enforce their own read-only sandbox.
+Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` (and optional \`[github_auth]\` GitHub App + HMAC webhooks) to \`repos.toml\` and starting the daemon with HTTP enabled (\`--http 127.0.0.1:7337\` is required for \`StartAutoReview\`). Supported harnesses (8): \`pi\`, \`codex-alpha\`, \`codex\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`, and \`command\`. Opt into \`pipeline_mode = "multipass"\` for Pass 1 Decompose, Pass 2 Conceptual Test Audit, and Pass 3 Adversarial Static Defender (zero test execution). Start in \`shadow\` mode, inspect full JSON findings via \`GET /api/auto-reviews\` and run status on \`/dashboard/operations\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported; operators using \`runner = "command"\` must enforce their own read-only sandbox. See [Code review architecture and forensics](https://treedb.ai/code-review.md).
 
 \`\`\`toml
 ${codeReviewConfig}
@@ -824,6 +829,85 @@ ${codeReviewConfig}
 > ${codeReviewPrompt.split("\n").join("\n> ")}
 
 ${serverGuide}
+`;
+
+  const plainCell = cell => {
+    if (typeof cell === "string") return cell;
+    if (Array.isArray(cell)) {
+      if (cell[0] === "strong") return `**${plainCell(cell[1])}**`;
+      if (cell[0] === "code") return `\`${plainCell(cell[1])}\``;
+      return cell.map(plainCell).join("");
+    }
+    return String(cell ?? "");
+  };
+  const renderTableMd = table => {
+    const headers = table.columns.map(c => typeof c === "string" ? c : c.content);
+    const sep = table.columns.map(c => (typeof c === "object" && c.align === "numeric") ? "---:" : "---");
+    const rows = table.rows.map(r => (Array.isArray(r) ? r : r.cells).map(plainCell));
+    return [
+      `| ${headers.join(" | ")} |`,
+      `| ${sep.join(" | ")} |`,
+      ...rows.map(r => `| ${r.join(" | ")} |`),
+    ].join("\n");
+  };
+
+  const agentCodeReviewMd = `# Automated PR code review — TreeDB for Agents
+
+Self-hosted, model-agnostic PR code review engine combining a \`52–253 ms\` p50 commit-exact \`review_context\` + batched caller-fetch workflow, a CI-complementary Gen-2 3-pass pipeline with an Adversarial Static Defender, billed-USD prefix-cache engineering, and 8-harness org \`[auto_review]\`.
+
+${codeReviewHeadlineMetrics.map(([value, label]) => `- **${value}:** ${label}`).join("\n")}
+
+## Four stages from diff to grounded review
+
+${codeReviewWalkthrough.map((step, i) => `${i + 1}. **${step.label}** (\`${step.code}\`): ${step.detail}`).join("\n")}
+
+## Deterministic structural context before the first model turn
+
+${renderTableMd(reviewSignalsTable)}
+
+## Three-pass reasoning with an Adversarial Static Defender
+
+TreeDB code review **never executes tests** and **never blocks on CI**. It runs fast, read-only, and simultaneously with CI—auditing cross-file invariants and PR claims, predicting \`MISSING_TEST_PREDICTED_FAIL\`, and running a Pass 3 Adversarial Defender to disprove false positives at \`head_sha\`.
+
+${renderTableMd(multipassStagesTable)}
+
+${agentExample}
+
+${codeTrial}
+
+## Prefix-cache forensics, failed gates, and Turn-0 pre-gather
+
+${renderTableMd(costForensicsTable)}
+
+### Turn-0 Pre-Gather vs. 3-Shard Parallel
+
+${renderTableMd(pregatherTable)}
+
+## IDE and GitHub org setup
+
+### Interactive IDE prompt (\`--profile=review\`, 10 single-repo / 11 multi-repo read-only tools)
+
+> ${codeReviewPrompt.split("\n").join("\n> ")}
+
+### Recommended org daemon config (GitHub App + webhooks + \`pi\`)
+
+Extends an existing \`repos.toml\` that already has at least one registered \`[[repos]]\` entry. HMAC webhooks trigger reviews immediately without waiting for the next poll while configured discovery polling continues under the quota governor.
+
+\`\`\`toml
+${githubAppReviewConfig}
+\`\`\`
+
+### Zero-network local PR review demo
+
+\`\`\`sh
+./examples/pr-review-demo/run_pr_review_demo.sh
+\`\`\`
+
+## Honest scope and trust boundaries
+
+${renderTableMd(scopeBoundaryTable)}
+
+[Architecture doc](${codeReviewLinks.architectureDoc}) · [RESULTS.md](${codeReviewLinks.resultsDoc}) · [Benchmark suite](${codeReviewLinks.benchSuite}) · [GitHub App guide](${codeReviewLinks.githubAppDoc}) · [Code review benchmarks](https://treedb.ai/benchmarks#code-review-bench) · [Daemon setup](https://treedb.ai/docs#code-review-setup) · [Agent workflows](https://treedb.ai/use-cases#code-review)
 `;
 
   const verificationMd = `# Formal verification and crash durability — TreeDB
@@ -912,7 +996,7 @@ ${reproduceCommands.powerLoss}
     ...(embeddedGuideMd ? [embeddedGuideMd] : []),
   ]);
   const agentLlmsFull = fullGuide("TreeDB for Agents", [
-    agentsMd, readFileSync(new URL("../src/content/agent-tools.md", import.meta.url), "utf8"),
+    agentsMd, agentCodeReviewMd, readFileSync(new URL("../src/content/agent-tools.md", import.meta.url), "utf8"),
     agentCasesMd, agentBenchmarksMd, agentDocsMd,
   ]);
 
@@ -1041,6 +1125,7 @@ ${harmonyLine("Dark", 3)}
   return [
     ["index.md", indexMd],
     ["agents.md", agentsMd],
+    ["agent-code-review.md", agentCodeReviewMd],
     ["agent-docs.md", agentDocsMd],
     ["agent-benchmarks.md", agentBenchmarksMd],
     ["agent-use-cases.md", agentCasesMd],

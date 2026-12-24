@@ -125,12 +125,14 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
   const required = [
     "index.html",
     "agent-home/index.html",
+    "agent-code-review/index.html",
     "agent-docs/index.html",
     "agent-use-cases/index.html",
     "agent-benchmarks/index.html",
     "agent-404/index.html",
     "agent-home/site.css",
     "agent-home/reference.css",
+    "agent-code-review.md",
     "agent-docs.md",
     "agent-use-cases.md",
     "agent-benchmarks.md",
@@ -2025,7 +2027,8 @@ test("each host owns its pages, discovery and full reference", async () => {
     const agent = host === "treedb.ai";
     const read = (route, method = "GET", accept = "text/html") => handleRequest(
       new Request("https://" + host + route, { method, headers: { accept } }), env);
-    for (const route of ["/docs", "/benchmarks", "/use-cases", "/"]) {
+    const routes = agent ? ["/code-review", "/docs", "/benchmarks", "/use-cases", "/"] : ["/docs", "/benchmarks", "/use-cases", "/"];
+    for (const route of routes) {
       const html = await read(route);
       assert.equal(html.status, 200, host + route);
       const body = await html.text();
@@ -2046,6 +2049,7 @@ test("each host owns its pages, discovery and full reference", async () => {
       }
       if (agent) {
         assert.match(body, /MCP/);
+        assert.doesNotMatch(body, /<t[hd][^>]*>\s*strong[A-Z]/, `malformed TablePart ["strong", ...] rendered literally on ${host}${route}`);
         assert.doesNotMatch(text, /treedb\.dev\/(?:docs|benchmarks|use-cases)|treedb-key\.zip/);
         if (route !== "/") assert.equal(await (await read(route + "/")).text(), body);
       } else {
@@ -2061,10 +2065,10 @@ test("each host owns its pages, discovery and full reference", async () => {
     assert.match(guide, agent ? /review_context/ : /treedb-key\.zip/);
     assert.doesNotMatch(guide, agent ? /treedb-key\.zip|Pylint/ : /treedb-repo-mcp (?:setup|sync|repo add|memory-serve)|MCP tool reference|Pylint/);
     const sitemap = await (await read("/sitemap.xml")).text();
-    for (const route of ["/", "/docs", "/use-cases", "/benchmarks"]) {
+    for (const route of (agent ? ["/", "/code-review", "/docs", "/use-cases", "/benchmarks"] : ["/", "/docs", "/use-cases", "/benchmarks"])) {
       assert.ok(sitemap.includes("<loc>https://" + host + route + "</loc>"));
     }
-    for (const route of ["/agent-docs", "/agent-benchmarks/index.html", "/agent-use-cases.md", "/agent-llms-full.txt", "/%61gent-docs", "//agent-docs", "/%2Fagent-home", "/agent%2Dbenchmarks.md"]) {
+    for (const route of ["/agent-code-review", "/agent-code-review.md", "/agent-docs", "/agent-benchmarks/index.html", "/agent-use-cases.md", "/agent-llms-full.txt", "/%61gent-docs", "//agent-docs", "/%2Fagent-home", "/agent%2Dbenchmarks.md"]) {
       assert.equal((await read(route)).status, 404, host + route);
     }
   }

@@ -8,6 +8,7 @@ const AGENT_ORIGIN = "https://treedb.ai";
 // to the shared asset binding, including for negotiated Markdown requests.
 const AGENT_PAGES = new Map([
   ["/", "/agent-home"],
+  ["/code-review", "/agent-code-review"],
   ["/docs", "/agent-docs"],
   ["/benchmarks", "/agent-benchmarks"],
   ["/use-cases", "/agent-use-cases"],
@@ -16,6 +17,7 @@ const AGENT_ROUTES = new Map([
   ...AGENT_PAGES,
   ["/mcp", "/agent-home"],
   ["/index.md", "/agents.md"],
+  ["/code-review.md", "/agent-code-review.md"],
   ["/docs.md", "/agent-docs.md"],
   ["/benchmarks.md", "/agent-benchmarks.md"],
   ["/use-cases.md", "/agent-use-cases.md"],
@@ -81,6 +83,7 @@ const DATABASE_PAGES = {
 const MARKDOWN_ALTERNATES: Record<string, string> = {
   ...DATABASE_PAGES,
   "/agent-home": "/agents.md",
+  "/agent-code-review": "/agent-code-review.md",
   "/agent-docs": "/agent-docs.md",
   "/agent-benchmarks": "/agent-benchmarks.md",
   "/agent-use-cases": "/agent-use-cases.md",

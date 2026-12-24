@@ -62,9 +62,9 @@ export const pillars = [
   {
     kicker: "03 · PR code review",
     title: "IDE & autonomous org PR review",
-    detail: "One review_context call (279×–6,988× smaller payload, 52–253 ms p50) in your IDE (--profile=review) or automatically across your GitHub org ([auto_review]) via 7 CLI harnesses alongside Codex and CodeRabbit.",
-    href: "#trace-title",
-    linkLabel: "See live PR catch ↓",
+    detail: "Commit-exact review_context workflow (52–253 ms p50, 279×–6,988× smaller payload), Gen-2 3-pass pipeline with an Adversarial Static Defender, and 8-harness [auto_review] (including pi + GitHub App webhooks) alongside Codex and CodeRabbit.",
+    href: "/code-review",
+    linkLabel: "Explore PR code review →",
   },
   {
     kicker: "04 · Traces, docs & fleet",
@@ -126,7 +126,7 @@ export const highlights = [
 
 export const ablationSummary = {
   scope: "5 live tree-db/* PR commits (#256, #247, #480, #478, #152) on host185 with identical review_context + --profile=review.",
-  headline: "Stronger catches across model tiers—not just the newest model. Across 5 live PRs, TreeDB with older gpt-6.2-sol (medium) found 14 verified bugs with 0 false positives (100% precision), versus hosted Codex’s 4 exact-head findings (9 across pushes) and CodeRabbit’s 7 exact-head threads (32 across pushes; 78% Minor nits).",
-  pareto: "gpt-6.3-astra (medium) is the fast always-on default (10 verified bugs, 0 FP, 4 HIGH bugs, 78.7 s median, 442k input tok). gpt-6.2-sol (xhigh) is the deepest audit mode (19 verified bugs, 0 FP, 289.7 s median).",
-  caveat: "Sample size n=5 live org PRs. Counts reflect verified findings posted (precision, not a fixed ground-truth denominator). Hosted Codex and CodeRabbit report exact-head threads alongside all-push PR totals. gpt-6-luna (max) timed out at 600 s on #480; gpt-6-luna (high) emitted 1 out-of-diff FP on #480.",
+  headline: "Stronger catches across model tiers—not just the newest model. Across 5 live PRs, all 14 findings reported by TreeDB with older gpt-6.2-sol (medium) were verified (100% precision, 0 FP; recall not measured), versus hosted Codex’s 4 exact-head findings (9 across pushes) and CodeRabbit’s 7 exact-head threads (32 across pushes; 78% Minor nits).",
+  pareto: "gpt-6.3-astra (medium) is the fast always-on default (all 10 findings verified, 0 FP, 4 HIGH bugs, 78.7 s median, 442k input tok). gpt-6.2-sol (xhigh) is the deepest audit mode (all 19 findings verified, 0 FP, 289.7 s median).",
+  caveat: "Sample size n=5 live org PRs. Counts reflect verified findings posted (precision, not a fixed ground-truth recall denominator). Hosted Codex and CodeRabbit report exact-head threads alongside all-push PR totals. gpt-6-luna (max) timed out at 600 s on #480; gpt-6-luna (high) emitted 1 out-of-diff FP on #480.",
 };

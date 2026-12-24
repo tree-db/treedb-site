@@ -13,10 +13,11 @@ import Page from "../layouts/Page.astro";
 import Section from "../patterns/Section.astro";
 import AgentSite from "../agents/AgentSite.astro";
 import { codeReviewTables, tables } from "../content/benchmarks-tables";
+import { codeReviewLinks, costForensicsTable, pregatherTable } from "../data/code-review.mjs";
 ---
 <AgentSite path="/benchmarks" title="Agent search, memory, review & trace benchmarks — TreeDB for Agents" description="Measured benchmarks across TreeDB for Agents: PR code review context and 5-PR model ablation vs. Codex and CodeRabbit, SWE-bench & ORCA-Bench memory handoffs, 4 GiB Linux indexing survival, code search vs. XERJ, memory APIs and 0.58 ms OTLP traces.">
   <Page template="benchmarks">
-    <Hero slot="hero" kicker="TreeDB for Agents · MCP benchmarks · v0.20.0" title="Search, memory, review and trace benchmarks">
+    <Hero slot="hero" kicker="TreeDB for Agents · MCP benchmarks · v0.22.0" title="Search, memory, review and trace benchmarks">
       <p>4 GiB Linux indexing survival, SWE-bench &amp; ORCA-Bench memory handoffs, PR code review ablation vs. Codex and CodeRabbit, cold search vs. XERJ, and 0.58 ms OTLP trace lookup vs. ClickHouse.</p>
     </Hero>
     <Navigation slot="navigation" kind="suites" label="Benchmark workloads" links={[
@@ -31,18 +32,22 @@ import { codeReviewTables, tables } from "../content/benchmarks-tables";
       </Grid>
     </Section>
     <Section id="code-review-bench" suite="code-review">
-      <Kicker>Automated PR review · review_context &amp; --profile=review · v0.20.0</Kicker>
+      <Kicker>Automated PR review · review_context, Gen-2 &amp; prefix-cache forensics</Kicker>
       <h2>Assembling diff-aware PR context in one call</h2>
-      <p>{findings["code-review"]} One-time cold base sync is amortized across every subsequent push on the repository; the Wave 5 benchmark measures <code>review_context</code> plus batched caller excerpts via <code>get_file_context</code> when available.</p>
+      <p>{findings["code-review"]} One-time cold base sync is amortized across every subsequent push on the repository; the Wave 5 benchmark measures <code>review_context</code> plus batched caller excerpts via <code>get_file_context</code> when available. <a href="/code-review">See full code review architecture &amp; Gen-2 pipeline →</a></p>
       <DataTable table={codeReviewTables[0]} />
       <h3>Live 5-PR model &amp; reasoning-effort ablation vs. hosted Codex &amp; CodeRabbit</h3>
       <p>{ablationSummary.headline} {ablationSummary.pareto}</p>
       <DataTable table={codeReviewTables[1]} />
       <p><strong>Scope &amp; honest caveats:</strong> {ablationSummary.scope} {ablationSummary.caveat}</p>
+      <h3>Matched billed-USD &amp; prefix-cache forensics (#556 / #560)</h3>
+      <p>Paired runs on pinned <code>tree-db/treedb#490</code> plus clean control <code>#414</code> proved that turn count × growing append-only prefix cache drives real billed spend. Early payload-only reductions failed recall gates until Phase A Turn-1 parallel <code>outline+evidence</code> (<code>#588</code>) cut aggregate requests 33.3%, cached input 37.9%, and billed USD 39.7% at 100% verified calls and 0 spills; Phase B 3× cold repeats (<code>#590</code>/<code>#592</code>, <code>deepseek-v3.2</code>) averaged -27.8% pair / -34.2% <code>#490</code> requests and -40.1% pair / -43.0% <code>#490</code> cached input, while separate Turn-0 <code>&lt;treedb-review-dossier&gt;</code> pre-gather (<code>#634</code> / <code>#724</code>) lifted <code>mistral-5-nano (low)</code> recall on <code>#490</code> from 1/3 to 3/3 defects at $0.0382.</p>
+      <DataTable table={costForensicsTable} />
+      <DataTable table={pregatherTable} />
       <h3>Multi-harness LLM review baselines (Martian N=20 &amp; Fresh/Clean N=20)</h3>
       <p>Earlier paired evaluations span Martian N=20 and Fresh/Clean N=20 baselines (<code>claude</code> and <code>agy</code>) plus targeted Wave 5 verification on <code>codex-alpha</code> (<code>gpt-6.3-astra</code>, medium reasoning) with <code>--profile=review</code>.</p>
       <DataTable table={codeReviewTables[2]} />
-      <p><strong>Caveats:</strong> Cold base indexing takes 4.1 s on <code>treedb-repo-mcp</code> and 48.5 s on <code>sentry</code> once per repository. <a href={codeReviewTracker}>Wave 5 tracker ↗</a> · <a href="/use-cases#code-review">Configure automated PR reviews →</a></p>
+      <p><strong>Caveats:</strong> Cold base indexing takes 4.1 s on <code>treedb-repo-mcp</code> and 48.5 s on <code>sentry</code> once per repository. Gen-2 <code>qualify_n8.json</code> (<code>arm6</code>/<code>arm7</code>) and full Martian <code>N=50</code> sweeps are checked in and unit-tested (93 tests) but have not yet been published live. <a href="/code-review">Code review deep dive →</a> · <a href={codeReviewLinks.resultsDoc} target="_blank" rel="noopener">RESULTS.md ↗</a> · <a href={codeReviewTracker}>Wave 5 tracker ↗</a> · <a href="/use-cases#code-review">Configure automated PR reviews →</a></p>
     </Section>
     <Section id="agent-results" suite="token-diet">
       <Kicker>Coding agent localization &amp; diagnosis</Kicker>

@@ -208,7 +208,7 @@ export async function checkAgentHome(browser, url) {
     const menu = el("[data-nav-toggle]");
     await menu.press("Space");
     await page.keyboard.press("Tab");
-    await checkFocus(el('#site-nav a[href="#trace-title"]'));
+    await checkFocus(el('#site-nav a[href="/code-review"]'));
     await page.keyboard.press("Escape");
     assert.equal(await menu.getAttribute("aria-expanded"), "false");
     await checkFocus(menu);
