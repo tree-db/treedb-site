@@ -24,7 +24,9 @@ import {
   <strong>Protocol &amp; security unification (<code>tree-db/treedb@{evidence.wave2Sha}</code>):</strong>
   Measured on exclusive bare-metal <code>{evidence.host}</code> across <code>{evidence.scaleRows}</code>-row interleaved,
   clustered, and indexed hybrid datasets plus a <code>{evidence.scale1M}</code>-row clustered dataset
-  (<code>{evidence.burstConc}</code> concurrent tenants × 2 queries per burst, <code>0</code> errors, ground-truth parity validated on every query and burst tenant).
+  (<code>{evidence.burstConc}</code> concurrent tenants × 2 queries per burst). Separate untimed correctness passes
+  validated ground-truth parity across the query cases and each burst tenant, and all timed queries and bursts reported
+  <code>0</code> execution errors.
   Wave 2 unified JSON duplicate-key (last-key-wins) and strict <code>encoding/json</code> Unicode/UTF-8 parity across
   RLS, <code>RowFieldProjector</code>, flat &amp; nested secondary indexes, covering-index guards, and oracle-free retained-document fallback
   (<a href={source.wave2Tracker} target="_blank" rel="noopener"><code>tree-db/treedb#1236</code></a>).
