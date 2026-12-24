@@ -26,6 +26,9 @@ export const demos = [
 ];
 
 export const codeReviewConfig = [
+  "# Extends an existing repos.toml that already has >= 1 registered [[repos]] entry",
+  "allow_repo_admin = true # required for org_discovery auto-mount and POST /api/auto-reviews/run",
+  "",
   "[auto_review]",
   "enabled = true",
   'mode = "shadow" # switch to "comment" after verifying findings via GET /api/auto-reviews',
@@ -43,6 +46,7 @@ export const codeReviewConfig = [
 
 export const codeReviewPrompt = [
   'Call review_context(repo="<OWNER/REPO>", base_ref="<BASE_SHA>", ref="<HEAD_SHA>", view="outline") and review_context(..., view="evidence") in parallel first.',
-  "Inspect untouched callers, test-reachability gaps, and sibling-repo callers via batched get_file_context at head_sha.",
-  "Verify every stale_code_warning memory against head_sha before reporting.",
+  'Inspect changed hunks via review_context(..., view="hunks") and read relevant changed source, untouched callers, and test-reachability gaps via batched get_file_context at <HEAD_SHA> (use <BASE_SHA> for deletions or before-and-after checks).',
+  "For sibling-repo callers, resolve and pin a commit ref in the caller's own repository before calling get_file_context.",
+  "Verify every stale_code_warning memory against <HEAD_SHA> before reporting.",
 ].join("\n");
