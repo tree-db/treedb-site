@@ -61,9 +61,9 @@ const metadata = {
         <Card>
           <Group layout="row">
             <Kicker>Documents, Embedded Storage &amp; Vectors · 1M Docs</Kicker>
-            <Badge tone="green">Drop-in MongoDB &amp; SQLite</Badge>
+            <Badge tone="green">Drop-in MongoDB adapter</Badge>
           </Group>
-          <h3>Replace MongoDB or SQLite without rewriting your stack</h3>
+          <h3>Replace MongoDB without rewriting your app</h3>
           <p>Point existing MongoDB drivers at TreeDB’s drop-in adapter with zero code changes, or graduate hot paths to the native Go client. With two durable indexes, TreeDB ingests <strong>{engineHighlights.tree} docs/s</strong> via the Mongo adapter and <strong>{engineHighlights.nativeBson2} docs/s</strong> natively (vs. MongoDB’s {engineHighlights.mongo} docs/s) — alongside embedded SQLite comparisons, raw key-value throughput, 4-bit quantized vector search, and a real-world Go app migration.</p>
           <p><a href="#core-engine">Explore document, SQLite &amp; vector benchmarks →</a></p>
         </Card>
@@ -106,7 +106,7 @@ const metadata = {
         <Card>
           <Group layout="row">
             <Kicker>Analytical SQL · 100 Million Web Events (ClickBench)</Kicker>
-            <Badge tone="red">5.64 s hot · 43/43 vs. ClickHouse</Badge>
+            <Badge tone="red">3.79 s hot · 43/43 vs. ClickHouse on Ryzen</Badge>
           </Group>
           <h3>Run all 43 ClickBench SQL queries in 5.64 s in pure Go</h3>
           <p>On official AWS EC2 <code>c6a.4xlarge</code> hardware with zero CGO, TreeDB completes all 43 ClickBench queries over 100 million 105-column web events in <strong>5.64 s hot</strong> and <strong>10.49 s cold</strong> inside <strong>8.42 GiB</strong> on disk — and sweeps ClickHouse 26.11 43/43 on same-host bare metal.</p>

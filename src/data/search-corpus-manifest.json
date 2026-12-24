@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1930,
   "bytes": {
-    "documentsJsonl": 3905544,
+    "documentsJsonl": 3905532,
     "searchConfigJson": 8515
   },
   "sha256": {
-    "documentsJsonl": "608be260659e9e36949e7d0bd2308561d11766677395e3dcd12dab64182a7055",
+    "documentsJsonl": "8db58a3325757a6867e351a776c096ebc0943f9f2f3c97b41940161403efea06",
     "searchConfigJson": "7a22ebbe85d9de248a33d43cb6a2eb4655a8ffc46d5654f17014bfe06e8e9ddb"
   },
   "countsBySection": {
@@ -73,7 +73,7 @@
     },
     {
       "path": "src/pages/benchmarks.astro",
-      "sha256": "b8140ccaf5abf0617c59184df918ce62698dcbf578c4801a004be73c44b18156"
+      "sha256": "c98cdfc5fc297fa9734409cbaa283d4709f85f90efdbb08dc852922cacefbea0"
     },
     {
       "path": "src/pages/cluster.astro",
