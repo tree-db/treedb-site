@@ -20,7 +20,7 @@ import { examples as engineExamples, engineLinks } from "../src/content/engine-e
 import { eventsOutput, eventsSteps, eventsZip, indexOutput, indexSteps, indexZip } from "../src/data/collections.mjs";
 import { goApi, goPackage, goVersion } from "../src/data/go-package.ts";
 import { goAdd, goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, runKeyZip, scanProgram, scanOutput } from "../src/data/go.mjs";
-import { agentResults, evaluationSource, intro } from "../src/data/agents.mjs";
+import { agentResults, evaluationSource, intro, reviewSpecimen } from "../src/data/agents.mjs";
 import { databaseCases, agentCases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { eventFootprint, footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
 import { codeReviewConfig, codeReviewPrompt, demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
@@ -43,9 +43,10 @@ import {
   waveMatrixRows,
 } from "../src/data/distributed.mjs";
 import {
-  codeReviewHeadlineMetrics, codeReviewLinks, codeReviewWalkthrough,
-  costForensicsTable, githubAppReviewConfig, multipassStagesTable,
-  pregatherTable, reviewSignalsTable, scopeBoundaryTable,
+  codeReviewCostTable, codeReviewHeadlineMetrics, codeReviewLinks,
+  codeReviewModelsTable, codeReviewPregatherTable, codeReviewSystemsTable,
+  codeReviewWalkthrough, githubAppReviewConfig, multipassStagesTable,
+  reviewSignalsTable, scopeBoundaryTable,
 } from "../src/data/code-review.mjs";
 
 // The first option in each group is the preview default.
@@ -868,61 +869,90 @@ ${serverGuide}
 
   const agentCodeReviewMd = `# Automated PR code review — TreeDB for Agents
 
-Self-hosted, model-agnostic PR code review engine combining a \`52–253 ms\` p50 commit-exact \`review_context\` + batched caller-fetch workflow, a CI-complementary Gen-2 3-pass pipeline with an Adversarial Static Defender, billed-USD prefix-cache engineering, and 8-harness org \`[auto_review]\`.
+Diff-only review bots inspect edited lines in isolation, so they miss broken callers in untouched files and post speculative warnings on clean pull requests. TreeDB gives your reviewer changed functions, untouched callers across repositories, test coverage gaps, and code-linked architectural notes from a local index pinned to your exact base and head commits—either pre-gathered before turn 1 by the built-in \`pi\` CLI agent runner or fetched on turn 1 over MCP. Run single-pass reviews interactively in your editor (\`--profile=review\`) or continuously across your GitHub organization as a self-hosted GitHub App, and opt into a three-pass false-positive filter (\`pipeline_mode = "multipass"\`) whenever you want candidate findings challenged before posting.
 
 ${codeReviewHeadlineMetrics.map(([value, label]) => `- **${value}:** ${label}`).join("\n")}
 
-## Four stages from diff to grounded review
+## How a pull request moves from diff to verified comment
 
-${codeReviewWalkthrough.map((step, i) => `${i + 1}. **${step.label}** (\`${step.code}\`): ${step.detail}`).join("\n")}
+${codeReviewWalkthrough.map((step, i) => `${i + 1}. **${step.label.replace(/^\d+\s*·\s*/, "")}** (\`${step.code}\`): ${step.detail}`).join("\n")}
 
-## Deterministic structural context before the first model turn
+## Pull structural impact at the exact base and head commits
+
+Instead of re-indexing a repository on every push or flooding the prompt with raw grep output, \`review_context(repo, base_ref, ref)\` overlays \`git diff-tree\` and \`git cat-file\` blobs in memory against the indexed base commit. It attests \`snapshot.drift: false\` when the overlay verifies cleanly against Git, and fails closed with an error if the requested \`base_ref\` or \`ref\` cannot be verified. For clients with bounded inline tool-output windows (such as the \`pi\` runner's \`20 KiB\` cutoff), seven same-repo paged views capped at \`16 KiB\` (\`16,384\` UTF-8 bytes including JSON framing) prevent mid-line truncation; omitting \`view\` in multi-repo mode adds cross-repository \`fleet_impact\` callers across mounted sibling repos.
 
 ${renderTableMd(reviewSignalsTable)}
 
-## Three-pass reasoning with an Adversarial Static Defender
+## Challenge candidate findings before they reach GitHub
 
-TreeDB code review **never executes tests** and **never blocks on CI**. It runs fast, read-only, and simultaneously with CI—auditing cross-file invariants and PR claims, predicting \`MISSING_TEST_PREDICTED_FAIL\`, and running a Pass 3 Adversarial Defender to disprove false positives at \`head_sha\`.
+TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI, defaulting to a single-pass loop. Setting \`pipeline_mode = "multipass"\` splits the review into three stages (with optional per-pass runner and model overrides documented in the architecture guide): Pass 1 maps the change and checks the pull request's own claims, Pass 2 audits failure modes and flags untested behavior (\`MISSING_TEST_PREDICTED_FAIL\` and \`MISSING_BOUNDARY_TEST\`), and Pass 3 tries to disprove every candidate finding against \`head_sha\`—posting verified (\`UPHOLD_VERIFIED_STATIC\`) and supported (\`UPHOLD_INFERRED\`) findings while dropping \`DISPROVED\` ones.
 
 ${renderTableMd(multipassStagesTable)}
 
-${agentExample}
+## Catch bugs whose proof lives in a sibling repository
 
-${codeTrial}
+On pull request \`tree-db/treedb-site#152\`, a documentation snippet added \`--dangerously-bypass-approvals-and-sandbox\` to an example review configuration (\`${reviewSpecimen.file}\`). Both hosted GitHub Codex and CodeRabbit missed the risk because \`treedb-site\` contains no Go harness code. With both repositories mounted, TreeDB checked \`codexHarness.BuildCommand\` in \`tree-db/treedb-repo-mcp@88cb1c6\`, confirmed that the flag strips the default \`-s read-only\` sandbox while reviewing untrusted pull requests, and posted the live high-severity warning below in \`47.8 s\`; all five tested TreeDB model configurations independently caught the same cross-repo defect.
 
-## Prefix-cache forensics, failed gates, and Turn-0 pre-gather
+- **${reviewSpecimen.repo} · \`${reviewSpecimen.file}\` (${reviewSpecimen.severity}) — ${reviewSpecimen.title}:** ${reviewSpecimen.body} *Suggestion:* ${reviewSpecimen.suggestion} (${reviewSpecimen.telemetry}; [inspect live GitHub review](${reviewSpecimen.href})).
+- **Same context across model tiers:** Across five live pull request commits recorded across \`tree-db/*\` repositories (PR numbers \`#256\`, \`#247\`, \`#480\`, \`#478\`, and \`tree-db/treedb-site#152\`) evaluated in single-pass mode with identical \`review_context\` and \`--profile=review\` tools, every finding posted by TreeDB with \`gpt-6.3-astra\` (\`medium\`, \`10/10\` in \`78.7 s\` median) and older \`gpt-6.2-sol\` (\`medium\`, \`14/14\` in \`133.1 s\`; \`xhigh\`, \`19/19\` in \`289.7 s\`) verified cleanly against the commit (\`0\` false positives), compared with hosted GitHub Codex (\`4\` valid exact-head findings, \`9\` across all pushes, \`0\` high-severity) and hosted CodeRabbit (\`7\` exact-head threads, \`32\` across all pushes, \`78%\` minor style nits).
 
-${renderTableMd(costForensicsTable)}
+## Context size, lookup speed, and five-PR model results
 
-### Turn-0 Pre-Gather vs. 3-Shard Parallel
+We measured single-PR context assembly across five iterations on a dedicated Linux NVMe host, comparing \`git grep\` plus full file reads, earlier multi-call \`--profile=code\` TreeDB lookups (\`git diff\`, full symbol bodies, call-graph blast radius, memories, and batched file windows), and the single-workflow \`review_context\` plus batched \`get_file_context\` caller-source fetch (token counts estimated at 4 bytes/token). Across \`tree-db/treedb-repo-mcp\`, \`grafana/grafana#94942\`, and \`sentry/sentry-greptile#1\`, payload size shrank \`279.4×–6,987.7×\` (\`28.5–35.1 KB\`) in \`52.0–253.1 ms\` median with \`0\` drift errors, and held \`75.4 ms\` median on Grafana under a 4-PR concurrent stress test. On \`sentry/sentry-greptile#1\`, the single-workflow bundle took \`253.1 ms\` versus \`84.4 ms\` for earlier multi-call TreeDB while shrinking returned payload \`6.0×\` (\`31.1 KB\` vs. \`186.7 KB\`) and running \`88.3×\` faster than \`22.4 s\` \`git grep\`. One-time cold base indexing (\`4.1 s\` on \`treedb-repo-mcp\`, \`48.5 s\` on \`sentry\`) is amortized across subsequent pushes.
 
-${renderTableMd(pregatherTable)}
+${renderTableMd(codeReviewSystemsTable)}
 
-## IDE and GitHub org setup
+The second table compares five single-pass model and reasoning-effort settings using identical TreeDB \`--profile=review\` tools against hosted GitHub Codex and CodeRabbit on the five live \`tree-db/*\` pull request commits (\`#256\`, \`#247\`, \`#480\`, \`#478\`, and \`tree-db/treedb-site#152\`). Ratios measure verified findings out of findings posted (**precision on \`n=5\` live pull requests, not recall against a fixed ground-truth bug list**); hosted bots list exact-head findings alongside cumulative threads across earlier pushes.
 
-### Interactive IDE prompt (\`--profile=review\`, 10 single-repo / 11 multi-repo read-only tools)
+${renderTableMd(codeReviewModelsTable)}
 
-> ${codeReviewPrompt.split("\n").join("\n> ")}
+Separately, on a 20-PR offline benchmark containing \`10\` bug pull requests and \`10\` clean control pull requests run on Claude Code CLI, diff-only review posted false positives on \`50–70%\` of the \`10\` clean pull requests (\`5/10\` counting bug, security, concurrency, data, and API warnings; \`7/10\` when also counting performance and test-gap warnings). Vanilla local repo inspection dropped clean-PR false positives to \`20%\` (\`2/10\` under both category filters), and the TreeDB-configured setup reached \`10%\` (\`1/10\` under both category filters)—even though Claude Code CLI deferred MCP tools behind its internal tool-search lookup and made \`0\` direct MCP calls. On targeted clean control \`tree-db/treedb-repo-mcp#414\` with active \`review_context\` calls, false positives dropped to \`0%\` (\`0\` findings).
 
-### Recommended org daemon config (GitHub App + webhooks + \`pi\`)
+## Cutting exploration turns matters more than shrinking the first payload
 
-Extends an existing \`repos.toml\` that already has at least one registered \`[[repos]]\` entry. HMAC webhooks trigger reviews immediately without waiting for the next poll while configured discovery polling continues under the quota governor.
+Paired single-pass cost evaluations summing a 5-file online-vacuum pull request (\`tree-db/treedb#490\`, \`1,389\` added lines) and a clean control pull request (\`tree-db/treedb-repo-mcp#414\`), scored directly from provider billing totals, showed why shrinking the first tool response alone barely moves review spend. Because each agent turn appends to conversation history, the model re-reads a growing cached prefix on every request: the initial \`review_context\` payload accounted for only \`5.5%\` of cached input tokens, whereas the final eight turns accounted for \`33.1%\`.
+
+In the initial single-pair progression on \`deepseek-v4.1-flash\` (\`low\` reasoning effort, Rows 1–4), every candidate had to retain the two core bugs in \`vacuum_online.go\` on \`#490\` with \`0\` false positives on \`#414\`; Row 5 then checked 3-pair cold stability (\`6\` runs total) after switching to \`deepseek-v3.2\` (\`low\` reasoning effort). Alongside billed dollars, we tracked **verified MCP calls** (non-error \`isError=false\` tool calls whose response snapshot verified cleanly against the pinned commits with \`drift: false\`) and **output spills** (tool responses exceeding the client harness's \`20 KiB\` inline output cutoff, eliminated once \`<= 16 KiB\` paged views were used). Two cheaper candidates were held back for missing a bug before parallel turn-1 \`outline\` + \`evidence\` fetching passed.
+
+${renderTableMd(codeReviewCostTable)}
+
+### Pre-gathering a dossier before turn 1 vs. three-way file sharding
+
+In single-pass daemon runs (and via the \`@snissn/pi-treedb\` extension), the \`pi\` runner can assemble a deduplicated context dossier (\`<treedb-review-dossier>\`) before turn 1 to remove early discovery round-trips altogether. For this follow-up evaluation across base-commit-indexed clean control \`tree-db/treedb-repo-mcp#414\`, hard pull request \`tree-db/treedb#490\`, and unseen holdout \`tree-db/treedb-repo-mcp#416\` (\`2\` known bugs), the \`#490\` rubric expanded from the two core bugs above to also score a third online-vacuum convergence defect (\`3\` known bugs total), with \`0\` output spills across all runs. Pre-gathering lifted \`mistral-5-nano\` (\`low\`) on \`#490\` from \`1/3\` to \`3/3\` bugs at lower cost (\`$0.0382\` vs. \`$0.0447\` unprimed) and kept \`deepseek-v4.1-flash\` from hitting its \`300 s\` unprimed timeout. Splitting 4–7 file pull requests into three parallel file shards did the opposite: duplicating the cold prompt prefix three times and repeating cross-file caller lookups raised \`#490\` cost to \`$0.0653–$0.0783\` (\`2.6×–3.7×\` higher than \`$0.025–$0.038\` single-pass dossier runs), so sharding stays opt-in for very large pull requests.
+
+${renderTableMd(codeReviewPregatherTable)}
+
+## Run in your editor or across a GitHub organization
+
+### Interactive editor review (\`--profile=review\`, 10 single-repo / 11 multi-repo read-only tools)
+
+Connect any MCP client with \`--profile=review\` (\`<8.5 KB\` single-repo schema, \`10\` read-only tools; \`<9 KB\` / \`11\` tools multi-repo). Pin both \`base_ref\` and \`ref\` to full commit hashes and fetch \`outline\` and \`evidence\` in parallel on turn 1.
+
+\`\`\`text
+${codeReviewPrompt}
+\`\`\`
+
+### Self-hosted org daemon (GitHub App + webhooks + \`pi\`)
+
+Extend an existing \`repos.toml\` that already registers at least one \`[[repos]]\` entry, set top-level \`allow_repo_admin = true\`, and start the daemon with HTTP enabled (\`--http 127.0.0.1:7337\`). Configure \`[github_auth]\` for an isolated \`5,000+\` requests/hr GitHub App quota and pair signed HMAC webhooks with recurring \`poll_interval\` discovery. Start in \`mode = "shadow"\` and inspect findings on \`/dashboard/operations\` (\`GET /api/auto-reviews\`) before switching to \`mode = "comment"\`. Built-in runners (\`pi\`, \`codex\`, \`codex-alpha\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`) pass read-only flags where supported; if you use \`runner = "command"\`, enforce your own read-only sandbox.
 
 \`\`\`toml
 ${githubAppReviewConfig}
 \`\`\`
 
-### Zero-network local PR review demo
+### Local offline PR review demo
+
+Run a self-contained script that builds a temporary Git repository, edits a shared function without updating its callers, and surfaces both the untouched caller impact and a \`[STALE CODE]\` architectural note warning without API keys or GitHub access. [View examples/pr-review-demo on GitHub](${codeReviewLinks.demoKit}).
 
 \`\`\`sh
 ./examples/pr-review-demo/run_pr_review_demo.sh
 \`\`\`
 
-## Honest scope and trust boundaries
+## What TreeDB code review does and does not claim
 
 ${renderTableMd(scopeBoundaryTable)}
 
-[Architecture doc](${codeReviewLinks.architectureDoc}) · [RESULTS.md](${codeReviewLinks.resultsDoc}) · [Benchmark suite](${codeReviewLinks.benchSuite}) · [GitHub App guide](${codeReviewLinks.githubAppDoc}) · [Code review benchmarks](https://treedb.ai/benchmarks#code-review-bench) · [Daemon setup](https://treedb.ai/docs#code-review-setup) · [Agent workflows](https://treedb.ai/use-cases#code-review)
+[Paged review specification](${codeReviewLinks.reviewPagesDoc}) · [Architecture guide](${codeReviewLinks.architectureDoc}) · [Benchmark report (RESULTS.md)](${codeReviewLinks.resultsDoc}) · [Benchmark suite](${codeReviewLinks.benchSuite}) · [GitHub App guide](${codeReviewLinks.githubAppDoc}) · [Design tracker](${codeReviewLinks.trackerGen2}) · [Cost evaluation log](${codeReviewLinks.trackerCost}) · [Code review benchmarks](https://treedb.ai/benchmarks#code-review-bench) · [Daemon setup](https://treedb.ai/docs#code-review-setup) · [Agent workflows](https://treedb.ai/use-cases#code-review)
 `;
 
   const verificationMd = `# Formal verification and crash durability — TreeDB
