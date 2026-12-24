@@ -244,11 +244,21 @@ Across 5 live \`tree-db/*\` PR commits (\`#256\`, \`#247\`, \`#480\`, \`#478\`, 
 - **Hosted GitHub Codex (no TreeDB):** \`4\` exact-head findings (\`9\` across all pushes), \`100%\` precision, \`0\` HIGH.
 - **Hosted CodeRabbit (no TreeDB):** \`7\` exact-head findings (\`32\` across all pushes; \`7\` Major+, \`78%\` Minor nits).
 
+### Matched billed-USD & prefix-cache forensics (#556 / #560)
+
+Controlled paired DeepSeek V4.1 Flash (\`low\`) runs on pinned \`tree-db/treedb#490\` plus clean control \`#414\` (scored strictly against exact provider USD totals via \`review_cost.py\` / \`review_turns.py\`):
+
+- **Baseline (\`2720ec6\` + \`pi-treedb@0.3.1\`):** \`48\` model requests, \`4,018,048\` cached input tokens, \`$0.06443\` billed USD, \`64/64\` verified MCP calls, \`3\` Pi spills (last 8 requests on \`#490\` drove \`33.1%\` of cache reads; initial \`review_context\` was only \`5.5%\`).
+- **Failed early gates (held):** \`#561\` (\`08b858e5\`, outline + reuse) cut cached input \`-57.8%\` but missed \`mixed_encoding_downgrade\` with lines visible (\`0/3\` repeats; visibility is not recall). Phase 2 (\`1d4846a\`, added \`view="evidence"\`) cut spend \`-44.4%\` with \`0\` spills but missed \`recoverable_user_root_options\` because the model never called \`view="evidence"\` (existence is not activation).
+- **Phase A PASS (\`#588\` @ \`300a998\`, Turn-1 parallel \`outline+evidence\`):** \`32\` requests (\`-33.3%\`), \`2,495,232\` cached input (\`-37.9%\`; \`88%\` from fewer turns), \`$0.03885\` billed USD (\`-39.7%\`), \`70/70\` verified calls, \`0\` spills, \`2/2\` required defects on \`#490\` and \`0\` FP on \`#414\`.
+- **Phase B repeatability (\`#590\`/\`#592\` @ \`3b0053f\`, 3× cold):** \`#490\` averaged \`25.0\` requests (\`-34.2%\`), \`2,172,928\` cached input (\`-43.0%\`), \`104/104\` verified calls, \`0\` spills, \`0\` FP (\`#414\` \`3/3\` clean), and \`3/4\` consecutive full-pair recall incl. Phase A.
+- **Turn-0 Pre-Gather (\`PREGATHER=1\`, \`#634\`/\`#724\`) vs. 3-Shard Parallel:** \`mistral-5-nano (low)\` with \`PREGATHER=1\` caught \`3/3\` real defects on \`#490\` in \`225 s\` / \`$0.0382\` (vs. \`1/3\` at \`$0.0447\` under \`PREGATHER=0\`), \`2/2\` + flush bug on unseen \`#416\` (\`$0.0216\`), and \`0\` FP on \`#414\` (\`21 s\` / \`$0.0031\`). By contrast, 3-shard parallel (\`review_sharded.py\`) cost \`2.6x-3.7x\` more (\`$0.0653-$0.0783\`) on 4–7 file PRs due to cold-prefix duplication and remains opt-in for huge PRs.
+
 ### Multi-harness LLM evaluation & honest caveats
 
 - **Wave 2 Martian N=20 & Fresh/Clean N=20 (\`claude\` & \`agy gemini-4-carbon-low\`, dual-judge \`kappa=0.82-1.00\`):** On \`claude\`, clean-PR false-positive rate fell from \`50-70%\` (\`arm0\` diff-only) and \`20%\` (\`arm1\` vanilla) to \`10%\` (\`arm2\`/\`arm3\` TreeDB), with \`42.7k\` vs. \`57.8k\` tokens/PR on Martian N=20. On \`agy\`, \`arm2\` lifted recall \`+8.0 pts\` (\`0.587 -> 0.667\`, \`52.8\` local reads/PR) while \`arm3\` achieved \`F0.5 0.542\` and cut local file reads \`3.5x\` (\`55.0 -> 15.6/PR\` via \`31.4\` MCP calls/PR).
 - **Wave 5 \`codex-alpha\` (\`gpt-6.3-astra\`, \`medium\` reasoning) + \`arm4_treedb_review_v2\` verification (targeted 2-PR check):** Caught \`4/4\` 100%-grounded real bugs on \`grafana#79265\` in \`55.8 s\` using \`4\` MCP calls (\`review_context\` first) + \`3\` local calls, and reported \`0\` false positives on clean control PR \`treedb-repo-mcp#414\` in \`31.1 s\` using \`2\` MCP calls + \`1\` local call.
-- **Caveats:** One-time cold base sync takes \`4.1 s\` (\`treedb-repo-mcp\`) to \`48.5 s\` (\`sentry\`) and is amortized across every subsequent PR push. Live automated PR reviews support 7 harnesses (\`codex-alpha\`, \`codex\`, \`agy\`, \`claude\`, \`gemini\`, \`opencode\`, \`command\`) via \`[auto_review]\` in \`repos.toml\` and require \`--http\` on the daemon.`,
+- **Caveats:** One-time cold base sync takes \`4.1 s\` (\`treedb-repo-mcp\`) to \`48.5 s\` (\`sentry\`) and is amortized across every subsequent PR push. Live automated PR reviews support 8 harnesses (\`pi\`, \`codex-alpha\`, \`codex\`, \`agy\`, \`claude\`, \`gemini\`, \`opencode\`, \`command\`) via \`[auto_review]\` in \`repos.toml\` and require \`--http\` on the daemon. Gen-2 \`qualify_n8.json\` (\`arm6\`/\`arm7\`) and full Martian \`N=50\` sweeps are checked in and unit-tested (93 tests) but have not yet been published live. See [Code review architecture and forensics](https://treedb.ai/code-review.md).`,
 
     observability: `### ClickHouse 24.8 on 100,000 spans
 

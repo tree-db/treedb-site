@@ -32,15 +32,17 @@ export const codeReviewConfig = [
   'allowlist = ["github.com/<your-org>/*"]',
   'poll_interval = "60s"',
   "max_concurrency = 1",
-  'runner = "codex-alpha" # agy | claude | codex | codex-alpha | gemini | opencode | command',
-  'runner_model = "gpt-6.3-astra"',
-  'runner_args = ["-c", "model_reasoning_effort=\\"medium\\""]',
+  'runner = "pi" # pi | codex-alpha | codex | claude | gemini | opencode | agy | command',
+  'runner_provider = "openai-codex"',
+  'runner_model = "gpt-6.2-sol"',
+  'runner_effort = "medium"',
   'mcp_profile = "review"',
   "org_discovery = true",
+  '# pipeline_mode = "multipass" # optional Gen-2 3-pass + Adversarial Static Defender',
 ].join("\n");
 
 export const codeReviewPrompt = [
-  'Call review_context(repo="<OWNER/REPO>", base_ref="<BASE_SHA>", ref="<HEAD_SHA>", depth=2, include_tests=true, include_memory=true) first.',
-  "Inspect untouched callers and untouched test files via batched get_file_context for the same repo at head_sha.",
+  'Call review_context(repo="<OWNER/REPO>", base_ref="<BASE_SHA>", ref="<HEAD_SHA>", view="outline") and review_context(..., view="evidence") in parallel first.',
+  "Inspect untouched callers, test-reachability gaps, and sibling-repo callers via batched get_file_context at head_sha.",
   "Verify every stale_code_warning memory against head_sha before reporting.",
 ].join("\n");

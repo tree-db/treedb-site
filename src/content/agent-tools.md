@@ -11,7 +11,7 @@ For code tied to a commit, use a SHA or `HEAD` as `ref`. The server checks the i
 | `remove_repo` | Unmount a repository, optionally deleting its local index | `repo`, `delete_data` |
 | `register_turn` | Record an agent’s current task or outcome | `agent_id`, `status`, `lane`, `current_work`, `work_summary` |
 | `batch_query` | Execute multiple read-only MCP lookups in one round trip | `repo`, `queries` |
-| `review_context` | Assemble diff-aware PR symbols, untouched callers, tests and drift-checked memories | `repo`, `base_ref`, `ref`, `depth`, `include_tests`, `include_memory` |
+| `review_context` | Assemble diff-aware PR symbols, untouched callers, boundary/CI/test/co-change/clone signals, drift-checked memories and 7 `<= 16 KiB` paged views (`outline`, `evidence`, `hunks`, `symbols`, `callers`, `tests`, `memories`) | `repo`, `base_ref`, `ref`, `view`, `offset`, `page_token`, `depth`, `include_tests`, `include_memory` |
 | `search` | Search across sources | `query`, `repo`, `sources`, `ref`, `top_k` |
 | `search_code` | Find repository passages | `query`, `repo`, `ref`, `path_prefix`, `response_mode` |
 | `search_github` | Find issues, pull requests, comments and reviews | `query`, `repo`, `scope`, `exclude_bots`, `updated_before` |

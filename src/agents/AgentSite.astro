@@ -6,7 +6,7 @@ import Icon from "../studio/agents/Icon.astro";
 import { metadata } from "./metadata";
 
 interface Props {
-  path?: "/docs" | "/use-cases" | "/benchmarks" | "/404";
+  path?: "/code-review" | "/docs" | "/use-cases" | "/benchmarks" | "/404";
   title?: string;
   description?: string;
 }
@@ -30,7 +30,7 @@ const tree = readFileSync("public/treedb-logo-light.svg", "utf8")
   .replace("<svg ", '<svg id="studio-tree" ')
   .replaceAll("#2d9e2c", "var(--brand-green)").replaceAll("#1d6b1c", "var(--text)");
 const nav = [
-  [path ? "/#trace-title" : "#trace-title", "How it works"],
+  ["/code-review", "Code review"],
   ["/use-cases", "Use cases"], ["/benchmarks", "Benchmarks"], ["/docs", "Docs"],
   [path ? "/#setup" : "#setup", "Install"],
 ];
@@ -164,7 +164,7 @@ const styles = ":root[data-theme=dark]{color-scheme:dark;" + tokens(presets.cybe
     <nav aria-label="Footer">
       {nav.map(([href, label]) => <a href={href} aria-current={path === href ? "page" : undefined}>{label}</a>)}
       <a href="/use-cases#agent-memory">Memory</a>
-      <a href="/docs#code-review-setup">PR review</a>
+      <a href="/docs#code-review-setup">Daemon setup</a>
       <a href="/benchmarks#llm-observability">Traces</a>
       <a href={github}>GitHub ↗</a>
       <a href="https://treedb.dev/">TreeDB.dev database ↗</a>

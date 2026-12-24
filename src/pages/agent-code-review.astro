@@ -1,0 +1,167 @@
+---
+import Action from "../components/Action.astro";
+import Card from "../components/Card.astro";
+import CodeBlock from "../components/CodeBlock.astro";
+import DataTable from "../components/DataTable.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Grid from "../components/Grid.astro";
+import Group from "../components/Group.astro";
+import Kicker from "../components/Kicker.astro";
+import Metrics from "../components/Metrics.astro";
+import Walkthrough from "../components/Walkthrough.astro";
+import Page from "../layouts/Page.astro";
+import Hero from "../patterns/Hero.astro";
+import Navigation from "../patterns/Navigation.astro";
+import Section from "../patterns/Section.astro";
+import AgentSite from "../agents/AgentSite.astro";
+import { ablationSummary, example, reviewSpecimen } from "../data/agents.mjs";
+import { codeReviewPrompt } from "../content/use-cases-examples";
+import { codeReviewTables } from "../content/benchmarks-tables";
+import {
+  codeReviewHeadlineMetrics,
+  codeReviewLinks,
+  codeReviewWalkthrough,
+  costForensicsTable,
+  githubAppReviewConfig,
+  multipassStagesTable,
+  pregatherTable,
+  reviewSignalsTable,
+  scopeBoundaryTable,
+} from "../data/code-review.mjs";
+---
+<AgentSite
+  path="/code-review"
+  title="Automated PR code review — TreeDB for Agents"
+  description="Self-hosted, model-agnostic PR code review engine: commit-exact <100 ms review_context, Gen-2 3-pass pipeline with Adversarial Static Defender, billed-USD prefix-cache forensics, and 8-harness org auto-review."
+>
+  <Page template="product">
+    <Card slot="hero" variant="split">
+      <Hero
+        variant="headline"
+        kicker="Automated PR code review · Self-hosted & model-agnostic"
+        title="Commit-exact PR code review for any model or harness."
+      >
+        <p>TreeDB combines a <code>&lt;100 ms</code> commit-pinned structural context engine (<code>review_context</code>), a CI-complementary 3-pass pipeline with an Adversarial Static Defender, and <code>[STALE CODE]</code>-checked invariant memory—running locally in your IDE or autonomously across your GitHub org.</p>
+        <Group layout="row">
+          <Action href="#setup" tone="primary">Set up IDE or org daemon</Action>
+          <a href="#forensics">Billed-USD forensics ↓</a>
+          <a href={codeReviewLinks.architectureDoc} target="_blank" rel="noopener">Architecture doc ↗</a>
+        </Group>
+      </Hero>
+      <Walkthrough title="Four stages from diff to grounded review" steps={codeReviewWalkthrough} />
+    </Card>
+    <Navigation
+      kind="links"
+      label="Code review sections"
+      links={[
+        ["#signals", "Context signals"],
+        ["#multipass", "3-pass & Defender"],
+        ["#live-catch", "Cross-repo catch"],
+        ["#benchmarks", "Systems & ablation"],
+        ["#forensics", "Prefix-cache forensics"],
+        ["#setup", "IDE & org setup"],
+        ["#boundaries", "Scope & caveats"],
+      ]}
+    />
+    <Section variant="compact">
+      <Metrics label="TreeDB automated PR code review highlights" items={codeReviewHeadlineMetrics} />
+    </Section>
+    <Section id="signals">
+      <Kicker>Zero-reindex overlays · &lt;100 ms p50 · 7 paged views</Kicker>
+      <h2>Deterministic structural context before the first model turn</h2>
+      <p>Instead of re-indexing a repository per push or dumping raw grep output into the prompt, <code>review_context(repo, base_ref, ref)</code> overlays <code>git diff-tree</code> and <code>git cat-file</code> blobs in memory with fail-closed <code>drift: false</code> checks. For bounded tool windows, seven strict <code>&lt;= 16 KiB</code> views (<code>outline</code>, <code>evidence</code>, <code>hunks</code>, <code>symbols</code>, <code>callers</code>, <code>tests</code>, <code>memories</code>) keep context exact without truncation.</p>
+      <DataTable table={reviewSignalsTable} mobileHeadings />
+      <Group layout="row">
+        <a href={codeReviewLinks.reviewPagesDoc} target="_blank" rel="noopener">Paged review contract ↗</a>
+        <a href={codeReviewLinks.architectureDoc} target="_blank" rel="noopener">Full architecture guide ↗</a>
+      </Group>
+    </Section>
+    <Section id="multipass">
+      <Kicker>Gen-2 CI-complementary pipeline · Zero test execution</Kicker>
+      <h2>Three-pass reasoning with an Adversarial Static Defender</h2>
+      <p>TreeDB code review <strong>never executes tests</strong> and <strong>never blocks on CI</strong>. It runs fast, read-only, and simultaneously with CI—auditing cross-file invariants, PR claims, and error paths, predicting missing tests (<code>MISSING_TEST_PREDICTED_FAIL</code>), and then running a Pass 3 Adversarial Defender that attempts to disprove every candidate finding at <code>head_sha</code> before anything posts to GitHub.</p>
+      <DataTable table={multipassStagesTable} mobileHeadings />
+      <Group layout="row">
+        <a href={codeReviewLinks.trackerGen2} target="_blank" rel="noopener">Gen-2 tracker (#536) ↗</a>
+        <a href={codeReviewLinks.resultsDoc} target="_blank" rel="noopener">Consolidated RESULTS.md ↗</a>
+      </Group>
+    </Section>
+    <Section id="live-catch">
+      <Kicker>Worked example · Cross-repo verification</Kicker>
+      <h2>{example.title}</h2>
+      <p>{example.answer}</p>
+      <Grid columns="two">
+        <Card>
+          <Kicker>{reviewSpecimen.repo} · {reviewSpecimen.file}</Kicker>
+          <h3>{reviewSpecimen.title}</h3>
+          <p><strong>{reviewSpecimen.severity}:</strong> {reviewSpecimen.body}</p>
+          <p><strong>Suggestion:</strong> {reviewSpecimen.suggestion}</p>
+          <p>{reviewSpecimen.telemetry}</p>
+          <a href={reviewSpecimen.href} target="_blank" rel="noopener">Inspect live GitHub review ↗</a>
+        </Card>
+        <Card>
+          <Kicker>Tooling vs. model tier · 5 live PRs</Kicker>
+          <h3>Stronger context lifts older and cheaper models</h3>
+          <p>{ablationSummary.headline}</p>
+          <p>{ablationSummary.pareto}</p>
+          <a href="/benchmarks#code-review-bench">Full Codex &amp; CodeRabbit tables →</a>
+        </Card>
+      </Grid>
+    </Section>
+    <Section id="benchmarks">
+      <Kicker>Measured benchmarks · Systems &amp; model ablation</Kicker>
+      <h2>Payload diet, latency, and live 5-PR comparison</h2>
+      <p>Track 3 measures zero-variance <code>review_context</code> latency and byte reduction on <code>treedb-repo-mcp</code>, <code>grafana/grafana#94942</code>, and <code>sentry/sentry-greptile#1</code> (0 drift failures). The live 5-PR ablation compares identical TreeDB context across model tiers against hosted GitHub Codex and CodeRabbit.</p>
+      <DataTable table={codeReviewTables[0]} />
+      <DataTable table={codeReviewTables[1]} />
+      <p><strong>Scope &amp; caveats:</strong> {ablationSummary.scope} {ablationSummary.caveat}</p>
+    </Section>
+    <Section id="forensics">
+      <Kicker>Empirical iteration log · #556 &amp; #560</Kicker>
+      <h2>Prefix-cache forensics, failed gates, and Turn-0 pre-gather</h2>
+      <p>Controlled paired evaluations on pinned <code>tree-db/treedb#490</code> and clean control <code>#414</code>—scored strictly against billed provider USD totals (<code>review_cost.py</code> / <code>review_turns.py</code>)—showed that <strong>turn count × growing append-only prefix cache</strong> drives real review spend. Shrinking initial tool output alone had only 5.5% cache-read leverage, while the last 8 turns drove 33.1%. Two early optimizations were held back after failing strict recall gates before Turn-1 parallel <code>outline+evidence</code> and Turn-0 <code>&lt;treedb-review-dossier&gt;</code> pre-gather passed.</p>
+      <DataTable table={costForensicsTable} />
+      <h3>Turn-0 Pre-Gather vs. 3-Shard Parallel (honest negative result)</h3>
+      <p>Injecting a deduplicated Turn-0 dossier (<code>PREGATHER=1</code>) lifted low-effort recall and eliminated timeouts across <code>mistral-5-nano</code>, <code>deepseek-v4.1-flash-1214</code>, and <code>gpt-6.3-astra</code>. By contrast, splitting 4–7 file PRs into 3 parallel shards (<code>review_sharded.py</code>) cost <strong>2.6×–3.7× more</strong> due to cold-prefix duplication and repeated cross-file lookups, so sharding remains strictly opt-in for very large PRs.</p>
+      <DataTable table={pregatherTable} />
+      <Group layout="row">
+        <a href={codeReviewLinks.resultsDoc} target="_blank" rel="noopener">Full RESULTS.md ↗</a>
+        <a href={codeReviewLinks.benchSuite} target="_blank" rel="noopener">Reproducible benchmark suite ↗</a>
+        <a href={codeReviewLinks.trackerCost} target="_blank" rel="noopener">Forensics tracker (#556) ↗</a>
+      </Group>
+    </Section>
+    <Section id="setup">
+      <Kicker>IDE &amp; autonomous GitHub org · 8 CLI harnesses</Kicker>
+      <h2>Run in your IDE or across your GitHub organization</h2>
+      <Grid columns="two">
+        <Card>
+          <h3>Interactive IDE review (<code>--profile=review</code>)</h3>
+          <p>Connect any MCP client with <code>--profile=review</code> (<code>&lt;8.5 KB</code> single-repo schema, 6 read-only tools) and start with parallel <code>outline</code> and <code>evidence</code> views pinned to full commit hashes.</p>
+          <CodeBlock title="Commit-exact IDE review prompt" code={codeReviewPrompt} copy />
+          <a href="/docs#code-review-setup">Full IDE &amp; Pi adapter setup →</a>
+        </Card>
+        <Card>
+          <h3>Autonomous org daemon (GitHub App + webhooks)</h3>
+          <p>Enable <code>[auto_review]</code> with a dedicated GitHub App (<code>5,000+</code> req/hr isolated quota), HMAC-verified webhooks, ETag caching, and adaptive quota throttling. Start in <code>mode = "shadow"</code>, inspect on <code>/dashboard</code>, then enable <code>mode = "comment"</code>.</p>
+          <CodeBlock title="Recommended repos.toml (GitHub App + pi)" code={githubAppReviewConfig} copy />
+          <a href={codeReviewLinks.githubAppDoc} target="_blank" rel="noopener">GitHub App &amp; webhook guide ↗</a>
+        </Card>
+      </Grid>
+      <Disclosure id="demo-kit" title="Try the zero-network local PR review demo">
+        <p>Generate a temporary Git repository with untouched callers and a <code>[STALE CODE]</code> invariant memory warning without any API keys or GitHub access.</p>
+        <CodeBlock title="Run the local PR review demo" code="./examples/pr-review-demo/run_pr_review_demo.sh" copy />
+        <a href={codeReviewLinks.demoKit} target="_blank" rel="noopener">Inspect examples/pr-review-demo ↗</a>
+      </Disclosure>
+    </Section>
+    <Section id="boundaries">
+      <Kicker>Honest scope &amp; trust boundaries</Kicker>
+      <h2>What TreeDB code review does and does not claim</h2>
+      <DataTable table={scopeBoundaryTable} mobileHeadings />
+      <Group layout="row">
+        <a href="/benchmarks#code-review-bench">All code review benchmarks →</a>
+        <a href="/docs#code-review-setup">Daemon &amp; MCP setup →</a>
+        <a href="/use-cases#code-review">All agent workflows →</a>
+      </Group>
+    </Section>
+  </Page>
+</AgentSite>

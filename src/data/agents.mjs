@@ -62,9 +62,9 @@ export const pillars = [
   {
     kicker: "03 · PR code review",
     title: "IDE & autonomous org PR review",
-    detail: "One review_context call (279×–6,988× smaller payload, 52–253 ms p50) in your IDE (--profile=review) or automatically across your GitHub org ([auto_review]) via 7 CLI harnesses alongside Codex and CodeRabbit.",
-    href: "#trace-title",
-    linkLabel: "See live PR catch ↓",
+    detail: "Commit-exact review_context (<100 ms, 279×–6,988× smaller payload), Gen-2 3-pass pipeline with an Adversarial Static Defender, and 8-harness [auto_review] (including pi + GitHub App webhooks) alongside Codex and CodeRabbit.",
+    href: "/code-review",
+    linkLabel: "Explore PR code review →",
   },
   {
     kicker: "04 · Traces, docs & fleet",

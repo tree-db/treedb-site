@@ -22,8 +22,9 @@ const quickstart = [
           <Kicker>One local engine · five workflows</Kicker>
           <h2>Search, remember, review and trace from any client</h2>
           <p><strong>In your IDE:</strong> commit-exact search, self-healing memory handoffs, PR review (<code>--profile=review</code>) and OTLP trace queries over local MCP.</p>
-          <p><strong>Across your org:</strong> run <code>treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337</code> for 7-harness <code>[auto_review]</code> and <code>/dashboard/operations</code>.</p>
+          <p><strong>Across your org:</strong> run <code>treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --http 127.0.0.1:7337</code> for 8-harness <code>[auto_review]</code> (with optional Gen-2 multi-pass + Adversarial Defender) and <code>/dashboard/operations</code>.</p>
           <Group layout="row">
+            <a href="/code-review">Code review architecture →</a>
             <a href="/docs#code-review-setup">Daemon &amp; setup guide →</a>
             <a href="/use-cases">All agent workflows →</a>
           </Group>
@@ -66,7 +67,7 @@ const quickstart = [
           <Fragment slot="qs-mem0"><p>{servers.mem0.detail}</p></Fragment>
           <Fragment slot="qs-es"><p>{servers.es.detail}</p></Fragment>
         </Workbench>
-        <p>See <a href="/use-cases#enterprise-rag-pr-bot">runnable RAG and PR review demos</a> or <a href={codeReviewRelease}>v0.20.0 release notes ↗</a>.</p>
+        <p>See <a href="/code-review">automated PR code review</a>, <a href="/use-cases#enterprise-rag-pr-bot">runnable RAG and PR review demos</a> or <a href={codeReviewRelease}>v0.20.0 release notes ↗</a>.</p>
       </Disclosure>
       <Disclosure id="okf-knowledge-bundles" title="PDFs, Office documents, OKF v0.3 packs and remote-range search">
         <p>Point <code>treedb-repo-mcp sync --dir</code> at local PDFs, Office docs or Markdown, or search published packs without cloning via <code>--remote-range</code>. Filter OKF v0.3 bundles with <code>okf:type=</code> and trace lineage with <code>doc_graph(mode="okf")</code> (0.9524 Recall@1, 0.9762 MRR@10, 4,500 B schema).</p>

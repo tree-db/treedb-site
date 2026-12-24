@@ -435,7 +435,7 @@ test("the code review workflows stay in sync across HTML, Markdown and LLM guide
     assert.ok(text.includes(ablationSummary.headline), file + " lost the 5-PR ablation headline");
     for (const step of example.steps) assert.ok(text.includes(step.href), file + " missing " + step.href);
   }
-  for (const file of ["agent-docs.md", "agents-llms.txt", "agent-benchmarks.md", "agents.md", "agent-llms-full.txt", "agent-home/index.html", "agent-docs/index.html", "agent-use-cases/index.html", "agent-benchmarks/index.html"]) {
+  for (const file of ["agent-code-review.md", "agent-docs.md", "agents-llms.txt", "agent-benchmarks.md", "agents.md", "agent-llms-full.txt", "agent-code-review/index.html", "agent-home/index.html", "agent-docs/index.html", "agent-use-cases/index.html", "agent-benchmarks/index.html"]) {
     const text = readFileSync("dist/" + file, "utf8");
     assert.doesNotMatch(text, /Pylint|pylint-4603|#try-pylint/);
   }
