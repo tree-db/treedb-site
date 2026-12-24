@@ -1,7 +1,7 @@
 ---
 import ResultList from "../components/ResultList.astro";
 import { database, engineOperations, clickbench, findings } from "../data/workloads.mjs";
-import { clusterMeta } from "../data/cluster.mjs";
+import { distributedMeta } from "../data/distributed.mjs";
 import { jsonSources, jsonStudy } from "../data/jsonbench.mjs";
 import AdoptionPath from "../components/AdoptionPath.astro";
 import Badge from "../components/Badge.astro";
@@ -114,12 +114,12 @@ const metadata = {
         </Card>
         <Card>
           <Group layout="row">
-            <Kicker>Raft Consensus &amp; Clustering · Bare-Metal NVMe (Wave 3)</Kicker>
-            <Badge tone="green">{clusterMeta.oneNodeSyncC64} · {clusterMeta.oneNodeSpeedupVsWave0} vs. Wave 0</Badge>
+            <Kicker>Distributed TreeDB &amp; Raft Consensus · Bare-Metal NVMe (Wave 3)</Kicker>
+            <Badge tone="green">{distributedMeta.oneNodeSyncC64} · {distributedMeta.oneNodeSpeedupVsWave0} vs. Wave 0</Badge>
           </Group>
-          <h3>Reach {clusterMeta.oneNodeSyncC64} durable synced writes with pure-Go Raft</h3>
-          <p>Across {clusterMeta.totalRuns} bare-metal matrix and control runs (0 errors), <code>treedb-cluster</code> achieves <strong>{clusterMeta.oneNodeSyncC64}</strong> on 1-node durable Raft (<code>p50 {clusterMeta.oneNodeSyncC64P50}</code>, <strong>{clusterMeta.oneNodeSpeedupVsWave0}</strong> vs. Wave 0 and <strong>{clusterMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync) with full bare non-Raft, no-op Raft, and raw TCP control decomposition.</p>
-          <p><a href="/cluster#benchmarks">Inspect Raft cluster benchmarks &amp; controls →</a></p>
+          <h3>Reach {distributedMeta.oneNodeSyncC64} durable synced writes with pure-Go Raft</h3>
+          <p>Across {distributedMeta.totalRuns} bare-metal matrix and control runs (0 errors), <code>treedb-distributed</code> achieves <strong>{distributedMeta.oneNodeSyncC64}</strong> on 1-node durable Raft (<code>p50 {distributedMeta.oneNodeSyncC64P50}</code>, <strong>{distributedMeta.oneNodeSpeedupVsWave0}</strong> vs. Wave 0 and <strong>{distributedMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync) with full bare non-Raft, no-op Raft, and raw TCP control decomposition.</p>
+          <p><a href="/distributed#benchmarks">Inspect Distributed TreeDB benchmarks &amp; controls →</a></p>
         </Card>
         <ResultList title="Inside the core engine" items={engineOperations} />
       </Group>

@@ -140,7 +140,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "use-cases/index.html",
     "engine/index.html",
     "object-storage/index.html",
-    "cluster/index.html",
+    "distributed/index.html",
     "analytics/index.html",
     "benchmarks/index.html",
     "clickbench/index.html",
@@ -154,7 +154,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "use-cases.md",
     "engine.md",
     "object-storage.md",
-    "cluster.md",
+    "distributed.md",
     "analytics.md",
     "benchmarks.md",
     "clickbench.md",
@@ -175,7 +175,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "treedb-logo-dark.svg",
     "install.sh",
     "og-engine.png",
-    "og-cluster.png",
+    "og-distributed.png",
     "og-verification.png",
     "og-agents.png",
     "fonts/SourceSansPro-Regular.otf",
@@ -219,7 +219,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "use-cases/index.html",
     "engine/index.html",
     "object-storage/index.html",
-    "cluster/index.html",
+    "distributed/index.html",
     "analytics/index.html",
     "benchmarks/index.html",
     "clickbench/index.html",
@@ -582,7 +582,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "use-cases/index.html",
     "engine/index.html",
     "object-storage/index.html",
-    "cluster/index.html",
+    "distributed/index.html",
     "analytics/index.html",
     "clickbench/index.html",
     "verification/index.html",
@@ -591,7 +591,7 @@ test("static build outputs, color tokens, zero-motion rules, and content guardra
     "use-cases.md",
     "engine.md",
     "object-storage.md",
-    "cluster.md",
+    "distributed.md",
     "benchmarks.md",
     "clickbench.md",
     "verification.md",
@@ -1334,9 +1334,17 @@ test("domain aliases preserve links across the two sites", async () => {
     ["treedb.ai/verification", "treedb.dev/verification"],
     ["treedb.ai/verification.md", "treedb.dev/verification.md"],
     ["treedb.ai/og-verification.png", "treedb.dev/og-verification.png"],
-    ["treedb.ai/cluster", "treedb.dev/cluster"],
-    ["treedb.ai/cluster.md", "treedb.dev/cluster.md"],
-    ["treedb.ai/og-cluster.png", "treedb.dev/og-cluster.png"],
+    ["treedb.ai/distributed", "treedb.dev/distributed"],
+    ["treedb.ai/distributed.md", "treedb.dev/distributed.md"],
+    ["treedb.ai/og-distributed.png", "treedb.dev/og-distributed.png"],
+    ["treedb.ai/cluster", "treedb.dev/distributed"],
+    ["treedb.ai/cluster/?q=1", "treedb.dev/distributed?q=1"],
+    ["treedb.ai/cluster.md", "treedb.dev/distributed.md"],
+    ["treedb.dev/cluster", "treedb.dev/distributed"],
+    ["treedb.dev/cluster/?q=1", "treedb.dev/distributed?q=1"],
+    ["treedb.dev/cluster/index.html?q=1", "treedb.dev/distributed?q=1"],
+    ["treedb.dev/cluster.md", "treedb.dev/distributed.md"],
+    ["treedb.dev/cluster.md?q=1", "treedb.dev/distributed.md?q=1"],
     ["treedb.ai/object-storage.md", "treedb.dev/object-storage.md"],
     ["treedb.ai/examples/file.zip?a=1", "treedb.dev/examples/file.zip?a=1"],
     ["treedb.dev/agents/index.html?old=1", "treedb.ai/mcp?old=1"],
@@ -1524,36 +1532,43 @@ test("static pages, /install alias, /install.sh, and /llms.txt serve with securi
     assert.equal(await verHeadRes.text(), "");
   }
 
-  const clusterRes = await worker.handleRequest(new Request("https://treedb.dev/cluster"), env);
-  assert.equal(clusterRes.status, 200);
-  assert.equal(clusterRes.headers.get("X-Frame-Options"), "DENY");
-  assert.equal(clusterRes.headers.get("Vary"), "Accept");
-  assert.match(await clusterRes.text(), /Replicate TreeDB with Raft and tiered durability\./);
+  const distributedRes = await worker.handleRequest(new Request("https://treedb.dev/distributed"), env);
+  assert.equal(distributedRes.status, 200);
+  assert.equal(distributedRes.headers.get("X-Frame-Options"), "DENY");
+  assert.equal(distributedRes.headers.get("Vary"), "Accept");
+  assert.match(await distributedRes.text(), /Replicate TreeDB with Raft and tiered durability\./);
 
-  const clusterMdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/cluster.md"), env);
-  assert.equal(clusterMdDirectRes.status, 200);
-  assert.equal(clusterMdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
-  assert.match(await clusterMdDirectRes.text(), /^# Raft consensus and clustering — TreeDB/);
+  const distributedMdDirectRes = await worker.handleRequest(new Request("https://treedb.dev/distributed.md"), env);
+  assert.equal(distributedMdDirectRes.status, 200);
+  assert.equal(distributedMdDirectRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.match(await distributedMdDirectRes.text(), /^# Distributed TreeDB — Raft consensus and tiered durability/);
 
-  const clusterMdNegRes = await worker.handleRequest(
+  const distributedMdNegRes = await worker.handleRequest(
+    new Request("https://treedb.dev/distributed", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
+    env,
+  );
+  assert.equal(distributedMdNegRes.status, 200);
+  assert.equal(distributedMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
+  assert.equal(distributedMdNegRes.headers.get("Vary"), "Accept");
+  assert.match(await distributedMdNegRes.text(), /^# Distributed TreeDB — Raft consensus and tiered durability/);
+
+  for (const accept of ["text/html", "text/markdown"]) {
+    const distributedHeadRes = await worker.handleRequest(
+      new Request("https://treedb.dev/distributed", { method: "HEAD", headers: { Accept: accept } }),
+      env,
+    );
+    assert.equal(distributedHeadRes.status, 200);
+    assert.equal(distributedHeadRes.headers.get("Vary"), "Accept");
+    assert.ok(distributedHeadRes.headers.get("Content-Type").startsWith(accept));
+    assert.equal(await distributedHeadRes.text(), "");
+  }
+
+  const clusterMdNegRedirect = await worker.handleRequest(
     new Request("https://treedb.dev/cluster", { headers: { Accept: "text/markdown, text/plain;q=0.9" } }),
     env,
   );
-  assert.equal(clusterMdNegRes.status, 200);
-  assert.equal(clusterMdNegRes.headers.get("Content-Type"), "text/markdown; charset=utf-8");
-  assert.equal(clusterMdNegRes.headers.get("Vary"), "Accept");
-  assert.match(await clusterMdNegRes.text(), /^# Raft consensus and clustering — TreeDB/);
-
-  for (const accept of ["text/html", "text/markdown"]) {
-    const clusterHeadRes = await worker.handleRequest(
-      new Request("https://treedb.dev/cluster", { method: "HEAD", headers: { Accept: accept } }),
-      env,
-    );
-    assert.equal(clusterHeadRes.status, 200);
-    assert.equal(clusterHeadRes.headers.get("Vary"), "Accept");
-    assert.ok(clusterHeadRes.headers.get("Content-Type").startsWith(accept));
-    assert.equal(await clusterHeadRes.text(), "");
-  }
+  assert.equal(clusterMdNegRedirect.status, 301);
+  assert.equal(clusterMdNegRedirect.headers.get("Location"), "https://treedb.dev/distributed");
 
   const ucRes = await worker.handleRequest(new Request("https://treedb.dev/use-cases"), env);
   assert.equal(ucRes.status, 200);

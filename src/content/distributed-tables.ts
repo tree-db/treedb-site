@@ -2,13 +2,14 @@ import type { TableData } from "../data/table";
 import {
   controlDecompositionRows,
   deploymentModes,
+  distributedMeta,
   optimizationWaves,
   raftFeatures,
   waveMatrixRows,
-} from "../data/cluster.mjs";
+} from "../data/distributed.mjs";
 
 export const deploymentModesTable: TableData = {
-  caption: "Three treedb-cluster deployment modes and durability tiers",
+  caption: "Three treedb-distributed deployment modes and durability tiers",
   stickyFirst: false,
   variant: "standard",
   columns: [
@@ -28,7 +29,7 @@ export const deploymentModesTable: TableData = {
 };
 
 export const raftFeaturesTable: TableData = {
-  caption: "Supported Raft consensus, storage, and cluster operations in treedb-cluster",
+  caption: "Supported Raft consensus, storage, and cluster operations in treedb-distributed",
   stickyFirst: false,
   variant: "standard",
   columns: [
@@ -49,9 +50,9 @@ export const waveMatrixTable: TableData = {
   variant: "standard",
   columns: [
     "Topology and workload",
-    { content: "Wave 0 (f3bb8720)", align: "numeric" },
-    { content: "Wave 2 (e3f468d8)", align: "numeric" },
-    { content: "Wave 3 (e72d1579)", align: "numeric" },
+    { content: `Wave 0 (${distributedMeta.baselineRevision})`, align: "numeric" },
+    { content: `Wave 2 (${distributedMeta.wave2Revision})`, align: "numeric" },
+    { content: `Wave 3 (${distributedMeta.revision})`, align: "numeric" },
     { content: "W3 / W2", align: "numeric" },
     { content: "W3 / W0", align: "numeric" },
   ],
@@ -88,7 +89,7 @@ export const controlDecompositionTable: TableData = {
 };
 
 export const optimizationWavesTable: TableData = {
-  caption: "Three Raft performance engineering waves in treedb-cluster",
+  caption: "Three Raft performance engineering waves in treedb-distributed",
   stickyFirst: false,
   variant: "standard",
   columns: [

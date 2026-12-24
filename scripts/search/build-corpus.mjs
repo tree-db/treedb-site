@@ -6,13 +6,13 @@ import { parseFrontmatter } from "../blog/build-index.mjs";
 import { searchExample } from "../../src/data/product.mjs";
 import { databaseCases } from "../../src/data/use-cases.mjs";
 import {
-  clusterMeta,
   controlDecompositionRows,
   deploymentModes,
+  distributedMeta,
   optimizationWaves,
   raftFeatures,
   waveMatrixRows,
-} from "../../src/data/cluster.mjs";
+} from "../../src/data/distributed.mjs";
 
 export const DEFAULT_SITE_URL = "https://treedb.dev";
 export const DEFAULT_CORPUS_ID = "treedb-dev";
@@ -33,10 +33,10 @@ export const CORE_PRODUCT_PAGES = [
     tags: ["object-storage", "s3", "r2", "wasm", "snapshots"],
   },
   {
-    slug: "cluster",
-    route: "/cluster",
-    markdownPath: "/cluster.md",
-    tags: ["cluster", "raft", "consensus", "safekeeper", "virtuallog", "s3cas"],
+    slug: "distributed",
+    route: "/distributed",
+    markdownPath: "/distributed.md",
+    tags: ["distributed", "cluster", "raft", "consensus", "safekeeper", "virtuallog", "s3cas"],
   },
   {
     slug: "analytics",
@@ -224,9 +224,9 @@ function resolveHeadingExpression(raw, pageSlug, searchExampleTitle = searchExam
   if (pageSlug === "engine" && trimmed === "{searchExample.title}") {
     return searchExampleTitle;
   }
-  if (trimmed.includes("{clusterMeta.")) {
-    trimmed = trimmed.replace(/\{clusterMeta\.([A-Za-z0-9_]+)\}/g, (_, key) =>
-      Object.prototype.hasOwnProperty.call(clusterMeta, key) ? String(clusterMeta[key]) : "",
+  if (trimmed.includes("{distributedMeta.")) {
+    trimmed = trimmed.replace(/\{distributedMeta\.([A-Za-z0-9_]+)\}/g, (_, key) =>
+      Object.prototype.hasOwnProperty.call(distributedMeta, key) ? String(distributedMeta[key]) : "",
     );
   }
   return stripTagsAndExpressions(trimmed);
@@ -292,7 +292,10 @@ function extractProductPage(pageDef, pagesDir, productData) {
     }
   }
 
-  if (pageDef.slug === "cluster") {
+  if (pageDef.slug === "distributed") {
+    bodyChunks.push(
+      `Bare-metal qualification (main@${distributedMeta.revision}; Wave 0 ${distributedMeta.baselineRevision}, Wave 2 ${distributedMeta.wave2Revision}, Wave 3 ${distributedMeta.revision}): ${distributedMeta.totalRuns} runs (${distributedMeta.matrixRuns} full-matrix + ${distributedMeta.controlRuns} control runs), 0 errors.`,
+    );
     for (const row of deploymentModes) {
       bodyChunks.push(`${row.mode} (${row.binary}): ${row.logTier}. ${row.objectStore}. ${row.bestFor}`);
     }

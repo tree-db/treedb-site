@@ -16,7 +16,7 @@ import Site from "../layouts/Site.astro";
 import BrowserExample from "../components/BrowserExample.astro";
 import GoFirstRun from "../content/GoFirstRun.astro";
 import { jsonStudy } from "../data/jsonbench.mjs";
-import { compactClusterMetrics, clusterMeta } from "../data/cluster.mjs";
+import { compactDistributedMetrics, distributedMeta } from "../data/distributed.mjs";
 import { compactMetrics } from "../data/verification.mjs";
 
 const { description } = engineIntro;
@@ -112,15 +112,15 @@ const metadata = {
         <a href="/object-storage#wasm-build">How Go becomes WebAssembly →</a>
       </Group>
     </Section>
-    <Section id="cluster" variant="compact">
-      <Kicker>Raft consensus · treedb-cluster</Kicker>
+    <Section id="distributed" variant="compact">
+      <Kicker>Distributed TreeDB · treedb-distributed</Kicker>
       <h2>Replicate across nodes with pure-Go Raft</h2>
-      <p>Pair Apache-2.0 <code>{clusterMeta.raftLibrary}</code> Safekeeper quorums with serverless S3 CAS logs under one monotonic <code>VirtualLog</code>. Written-extent zero-fill and fused Linux <code>pwritev2(RWF_DSYNC)</code> reach <strong>{clusterMeta.oneNodeSyncC64}</strong> durable synced writes on 1-node NVMe (<strong>{clusterMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync and <strong>{clusterMeta.oneNodeControlEfficiencyVsNoop}</strong> of the synced no-op Raft control).</p>
-      <Metrics label="TreeDB Raft cluster summary" items={compactClusterMetrics} />
+      <p>Pair Apache-2.0 <code>{distributedMeta.raftLibrary}</code> Safekeeper quorums with serverless S3 CAS logs under one monotonic <code>VirtualLog</code>. Written-extent zero-fill and fused Linux <code>pwritev2(RWF_DSYNC)</code> reach <strong>{distributedMeta.oneNodeSyncC64}</strong> durable synced writes on 1-node NVMe (<strong>{distributedMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync and <strong>{distributedMeta.oneNodeControlEfficiencyVsNoop}</strong> of the synced no-op Raft control).</p>
+      <Metrics label="Distributed TreeDB Raft summary" items={compactDistributedMetrics} />
       <Group layout="row">
-        <a href="/cluster#features">Raft features and deployment modes →</a>
-        <a href="/cluster#benchmarks">Wave 3 benchmarks and controls →</a>
-        <a href="/cluster#quickstart">Run a local 3-node cluster →</a>
+        <a href="/distributed#features">Raft features and deployment modes →</a>
+        <a href="/distributed#benchmarks">Wave 3 benchmarks and controls →</a>
+        <a href="/distributed#quickstart">Run a local 3-node cluster →</a>
       </Group>
     </Section>
     <Section id="verification" variant="compact">

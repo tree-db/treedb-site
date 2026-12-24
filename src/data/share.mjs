@@ -5,7 +5,7 @@ import { headline } from "./product.mjs";
 export const previews = [
   { route: "/", image: "og-engine.png", lines: headline },
   { route: "/object-storage", image: "og-browser.png", lines: ["Search object", "storage with", "WebAssembly."] },
-  { route: "/cluster", image: "og-cluster.png", lines: ["Replicate TreeDB", "with Raft and", "tiered logs."] },
+  { route: "/distributed", image: "og-distributed.png", lines: ["Replicate TreeDB", "with Raft and", "tiered logs."] },
   { route: "/engine", image: "og-btree.png", lines: ["Inside TreeDB’s", "B+Tree."] },
   { route: "/analytics", image: "og-analytics.png", lines: ["Read one event", "or count millions."] },
   { route: "/benchmarks", image: "og-benchmarks.png", lines: ["Compare results", "by workload."] },

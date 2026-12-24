@@ -1,29 +1,29 @@
-// Single source of truth for TreeDB Raft consensus, clustering architecture,
+// Single source of truth for Distributed TreeDB Raft consensus architecture,
 // and Wave 0-3 bare-metal benchmark + control-layer measurements.
-// Shared by src/pages/cluster.astro, src/content/cluster-tables.ts,
+// Shared by src/pages/distributed.astro, src/content/distributed-tables.ts,
 // src/pages/index.astro, scripts/markdown.mjs, scripts/reader-guides.mjs,
-// and test/cluster.test.mjs.
+// and test/distributed.test.mjs.
 
-export const clusterLinks = {
-  repo: "https://github.com/tree-db/treedb-cluster",
-  readme: "https://github.com/tree-db/treedb-cluster/blob/main/README.md",
-  safekeeper: "https://github.com/tree-db/treedb-cluster/tree/main/loglet/safekeeper",
-  s3cas: "https://github.com/tree-db/treedb-cluster/tree/main/loglet/s3cas",
-  virtuallog: "https://github.com/tree-db/treedb-cluster/tree/main/virtuallog",
-  controlplane: "https://github.com/tree-db/treedb-cluster/tree/main/controlplane",
-  sim: "https://github.com/tree-db/treedb-cluster/tree/main/sim",
-  firewall: "https://github.com/tree-db/treedb-cluster/blob/main/internal/repoguards/firewall_test.go",
-  wave1: "https://github.com/tree-db/treedb-cluster/issues/77",
-  wave2: "https://github.com/tree-db/treedb-cluster/issues/86",
-  wave3: "https://github.com/tree-db/treedb-cluster/issues/91",
-  pr94: "https://github.com/tree-db/treedb-cluster/pull/94",
-  pr95: "https://github.com/tree-db/treedb-cluster/pull/95",
+export const distributedLinks = {
+  repo: "https://github.com/tree-db/treedb-distributed",
+  readme: "https://github.com/tree-db/treedb-distributed/blob/main/README.md",
+  safekeeper: "https://github.com/tree-db/treedb-distributed/tree/main/loglet/safekeeper",
+  s3cas: "https://github.com/tree-db/treedb-distributed/tree/main/loglet/s3cas",
+  virtuallog: "https://github.com/tree-db/treedb-distributed/tree/main/virtuallog",
+  controlplane: "https://github.com/tree-db/treedb-distributed/tree/main/controlplane",
+  sim: "https://github.com/tree-db/treedb-distributed/tree/main/sim",
+  firewall: "https://github.com/tree-db/treedb-distributed/blob/main/internal/repoguards/firewall_test.go",
+  wave1: "https://github.com/tree-db/treedb-distributed/issues/77",
+  wave2: "https://github.com/tree-db/treedb-distributed/issues/86",
+  wave3: "https://github.com/tree-db/treedb-distributed/issues/91",
+  pr94: "https://github.com/tree-db/treedb-distributed/pull/94",
+  pr95: "https://github.com/tree-db/treedb-distributed/pull/95",
 };
 
-export const clusterMeta = {
-  revision: "e72d1579",
-  baselineRevision: "f3bb8720",
-  wave2Revision: "e3f468d8",
+export const distributedMeta = {
+  revision: "3d8e8c20",
+  baselineRevision: "88b4e50a",
+  wave2Revision: "e3c2df8e",
   goVersion: "Go 1.26+",
   raftLibrary: "go.etcd.io/raft/v3",
   totalRuns: 107,
@@ -51,7 +51,7 @@ export const clusterMeta = {
 };
 
 /** @type {readonly (readonly [string, string, string])[]} */
-export const clusterHeadlineMetrics = [
+export const distributedHeadlineMetrics = [
   ["38,780 ops/s", "1-node durable Raft (c=64) · 40.8× vs. Wave 0", "#benchmarks"],
   ["+25.9%", "Faster than bare non-Raft sync (30,800 ops/s)", "#controls"],
   ["0.75 ms", "1-node synced write p50 (p95 0.81 ms)", "#benchmarks"],
@@ -60,14 +60,14 @@ export const clusterHeadlineMetrics = [
 ];
 
 /** @type {readonly (readonly [string, string, string])[]} */
-export const compactClusterMetrics = [
-  ["38,780 ops/s", "1-node durable Raft (c=64)", "/cluster#benchmarks"],
-  ["+25.9%", "vs. bare non-Raft sync", "/cluster#controls"],
-  ["0.75 ms", "1-node synced write p50", "/cluster#benchmarks"],
-  ["3 modes", "Self-hosted, Cloud-Hot, Cold CAS", "/cluster#modes"],
+export const compactDistributedMetrics = [
+  ["38,780 ops/s", "1-node durable Raft (c=64)", "/distributed#benchmarks"],
+  ["+25.9%", "vs. bare non-Raft sync", "/distributed#controls"],
+  ["0.75 ms", "1-node synced write p50", "/distributed#benchmarks"],
+  ["3 modes", "Self-hosted, Cloud-Hot, Cold CAS", "/distributed#modes"],
 ];
 
-export const clusterWalkthrough = [
+export const distributedWalkthrough = [
   {
     label: "1. VirtualLog",
     code: "EpochCoordinator · Promote / Demote",
@@ -137,7 +137,7 @@ export const raftFeatures = [
   },
   {
     area: "Control plane & cluster APIs",
-    components: "treedb-controlplane, cluster/node",
+    components: "treedb-controlplane, node",
     details: "Node registration and heartbeats, dynamic partition mounting, online ConfChangeV2 Safekeeper add/remove (--join, /v1/safekeeper/members), /v1/admin/* lifecycle endpoints, and Jepsen-compatible /v1/kv/{write,read,cas,delete} and /v1/txn/append handlers.",
   },
   {
@@ -372,25 +372,25 @@ export const controlDecompositionRows = [
 export const optimizationWaves = [
   {
     wave: "Wave 1 (#77)",
-    href: "https://github.com/tree-db/treedb-cluster/issues/77",
+    href: "https://github.com/tree-db/treedb-distributed/issues/77",
     changes: "TCP framing coalescing, DiskWALStore preallocation and fdatasync, ReadIndex fast-path batching, and pipelined Raft replication.",
   },
   {
     wave: "Wave 2 (#86)",
-    href: "https://github.com/tree-db/treedb-cluster/issues/86",
+    href: "https://github.com/tree-db/treedb-distributed/issues/86",
     changes: "Default ProfileCommandWALRelaxed for local TreeDB under Raft (eliminating redundant double-fsync), PartitionHost applyMu/opMu decoupling, baton handoff, and cached appliedWM.",
   },
   {
     wave: "Wave 3 (#91)",
-    href: "https://github.com/tree-db/treedb-cluster/issues/91",
+    href: "https://github.com/tree-db/treedb-distributed/issues/91",
     changes: "RP-7 (#94): geometric chunked zero-fill written extents + fused Linux pwritev2(RWF_DSYNC) + single-buffer WAL framing. RP-8 (#95): fire-and-forget Append enqueueContext, wake coalescing, lazy pooled retryTimer, and sorted-slice MemoryWALStore.",
   },
 ];
 
-export const clusterCommands = {
+export const distributedCommands = {
   buildAndVerify: [
-    "git clone https://github.com/tree-db/treedb-cluster.git",
-    "cd treedb-cluster",
+    "git clone https://github.com/tree-db/treedb-distributed.git",
+    "cd treedb-distributed",
     "go vet -trimpath ./...",
     "go test -trimpath -race -count=1 ./...",
     "CGO_ENABLED=0 go build -trimpath -o ./bin/treedb-node ./cmd/treedb-node",

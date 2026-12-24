@@ -24,7 +24,7 @@ import { checkBrowserRuntime } from "./check-browser-runtime.mjs";
 import { checkAgentPalette } from "./check-agent-palette.mjs";
 
 const pages = [
-  "/", "/use-cases/", "/engine/", "/object-storage/", "/cluster/", "/analytics/",
+  "/", "/use-cases/", "/engine/", "/object-storage/", "/distributed/", "/analytics/",
   "/benchmarks/", "/clickbench/", "/verification/", "/docs/", "/palette/", "/pallette/", "/404.html",
 ];
 const origin = "https://treedb.dev";
@@ -702,7 +702,7 @@ async function checkClickBench(page, theme) {
 }
 
 async function checkCopies(page) {
-  for (const path of ["/docs/", "/object-storage/", "/cluster/", "/verification/", agent + "/docs/", agent + "/use-cases/"]) {
+  for (const path of ["/docs/", "/object-storage/", "/distributed/", "/verification/", agent + "/docs/", agent + "/use-cases/"]) {
     await open(page, path);
     await page.evaluate(() => {
       document.querySelectorAll("details").forEach(panel => panel.open = true);
