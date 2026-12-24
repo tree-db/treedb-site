@@ -3,6 +3,7 @@ import CodeBlock from "../components/CodeBlock.astro";
 import DataTable from "../components/DataTable.astro";
 import Disclosure from "../components/Disclosure.astro";
 import Metrics from "../components/Metrics.astro";
+import Navigation from "../patterns/Navigation.astro";
 import {
   indexedSearchTable,
   noIndexSearchTable,
@@ -16,68 +17,73 @@ import {
 const [count, groupBy, recent] = searchBenchCategories;
 const { indexed, opensearch, datadog, clickhouse, noIndex, duckdb, comparison } = evidence;
 ---
+<p>
+  Searching a billion cold logs in S3 usually forces a choice between paying for an always-on search cluster or waiting
+  seconds per query while downloading gigabytes of data. TreeDB reads compressed index blocks directly from object storage
+  over HTTP range requests, winning <strong>{indexed.coldWins} cold queries</strong> at <strong>{indexed.cold}</strong>
+  while downloading <strong>{comparison.transferRatio}× less data</strong> than Datadog BYOC.
+</p>
+
 <Metrics items={searchBenchMetrics} label="1B S3 cold search headline metrics" />
 
 <h3>{indexedSearchTable.caption}</h3>
 <DataTable table={indexedSearchTable} />
-<p>
-  <strong>Category sweep (cold / hot):</strong>
-  <code>{count.name}</code> ({count.count}q) <strong>{count.latency}</strong>
-  (<code>{count.coldRatio}×</code> cold / <code>{count.hotRatio}×</code> hot vs. BYOC <code>{count.baseline}</code>),
-  <code>{groupBy.name}</code> ({groupBy.count}q) <strong>{groupBy.latency}</strong>
-  (<strong>{groupBy.wins} #1</strong>, <code>{groupBy.coldRatio}×</code> cold &amp; <code>{groupBy.hotRatio}×</code> hot vs. BYOC <code>{groupBy.baseline}</code>),
-  and <code>{recent.name}</code> ({recent.count}q) <strong>{recent.latency}</strong>
-  (<strong>{recent.wins} #1</strong>, <code>{recent.coldRatio}×</code> cold &amp; <code>{recent.hotRatio}×</code> hot vs. BYOC <code>{recent.baseline}</code>).
-  Hot S3 <code>#1</code> wins: <strong>{comparison.hotWins}</strong> (<code>{comparison.hotHeadToHeadWins}</code> H2H vs. BYOC).
-  Break-even vs. DuckDB at <strong>{comparison.duckdbBreakEven}</strong> searches/mo (vs. BYOC <code>{comparison.datadogBreakEven}</code>).
-</p>
-<p>
-  *OpenSearch hot geomean (<code>{opensearch.hot}</code>) reads local NVMe file cache (<code>0</code> S3 GETs);
-  TreeDB Perf8's S3 hot geomean (<code>{indexed.hot}</code>) still beats it by <code>{comparison.openSearchHotRatio}×</code>.
-  DuckDB is omitted from Indexed because its <code>fts</code> extension requires a local <code>.duckdb</code> table
-  (rejects S3/Parquet views) and lacks positions/phrases/regex.
-</p>
 
 <h3>{noIndexSearchTable.caption}</h3>
 <DataTable table={noIndexSearchTable} />
+
 <p>
-  <strong>Protocol &amp; cost model (<code>SearchBench</code> / <code>hippo-20261105</code>):</strong>
-  Live AWS EC2 <code>{evidence.host}</code> (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, <code>{evidence.region}</code>),
-  S3 Standard, <code>{evidence.corpus}</code> (1,000,000,000 OTel logs, <code>{evidence.raw}</code> raw Parquet /
-  <code>{evidence.uncompressed}</code> uncompressed, 100% of all 16 OTel columns), 64 immutable splits, 3 full cold/hot rounds of
-  all 57 shared queries (1×57q for ClickHouse No-Index), server stop + OS <code>drop_caches</code> + server restart before every query,
-  <code>{evidence.cache}</code>, exact Datadog Hippodrome AWS cost model
-  (<code>{evidence.hourlyCost}</code> <code>{evidence.host}</code>, decimal-GB <code>{evidence.storageCost}</code>, <code>{evidence.getCost}</code>).
-  Datadog BYOC (Tantivy) and OpenSearch (Lucene) are omitted from No-Index because neither supports unindexed full-scan text search.
+  <strong>Honest trade-offs:</strong> Datadog BYOC still wins <code>{datadog.coldWins}</code> individual cold queries
+  (four-token phrase variants, within <code>1.11×–1.21×</code>). ClickHouse uses less CPU during initial indexed ingest
+  (<code>{clickhouse.load}</code> vs. <code>{indexed.load}</code> core-hr), and DuckDB uses slightly less CPU for
+  no-index ingest (<code>{duckdb.load}</code> vs. <code>{noIndex.load}</code> core-hr).
 </p>
-<p>
-  <strong>Native engine path (<code>snissn/gomap#7052</code>, <code>#7053</code>, <code>#7066</code> + <code>#7230</code> deep optimization wave <code>cdebb31af967</code>):</strong>
-  <code>snissn/searchbench</code> (<code>feat/treedb-adapter</code>) runs directly on TreeDB's native <code>ColumnSplit</code>
-  (<code>T3CS</code>) + unified <code>AutoCodec</code> + O(R) streaming <code>objstore.BuildSplitSetFromParquet</code> path —
-  retiring <strong>{evidence.removed}</strong> of custom columnar/codec/prefetch/Parquet-loader code
-  (<code>cols.go</code> &amp; <code>extra.go</code> <code>-1,482 LOC</code>; zero direct <code>klauspost/compress</code> or
-  <code>minio/minlz</code> deps) with <strong>{evidence.parity} exact parity</strong> on real 1M OTel Parquet across both
-  Indexed (<strong>{evidence.indexedBuild}</strong> build = <strong>{evidence.buildGain}× faster</strong>, bit-identical
-  <code>{evidence.indexedSize}</code>, <code>cols.tcs</code> <code>{evidence.colsReduction}</code> smaller, origin bytes
-  <code>{evidence.originReduction}</code> lower) and <code>--no-index</code> (<code>{evidence.noIndexSize}</code>,
-  <code>{evidence.parquetRatio}×</code> smaller than Parquet) modes. On embedded local DBs, first-class parallel Parquet
-  ingest (<code>Collection.IngestFiles</code> / SQL <code>COPY FROM '*.parquet'</code>) sustains
-  <strong>{evidence.medianIngest}</strong> median (<strong>{evidence.peakIngest}</strong> peak,
-  <code>{evidence.allocations}</code> allocs, <code>{evidence.rowDisk}</code> vs. <code>{evidence.rowParquet}</code> Parquet)
-  on durable <code>ENGINE = row</code> and <strong>{evidence.mixedIngest}</strong> on mixed 11-col OTel at
-  <strong>{evidence.mixedDisk}</strong> WAL-excluded vs. <strong>{evidence.mixedParquet}</strong> Parquet
-  (<strong>{evidence.mixedReduction} smaller than Parquet</strong>, <code>host111</code>).
-</p>
-<p>
-  <strong>Honest caveats &amp; provenance:</strong>
-  Datadog BYOC still wins <code>{datadog.coldWins}</code> individual cold queries
-  (<code>Q11</code>/<code>Q14</code>/<code>Q15</code> 4-token phrase variants, within <code>1.11×–1.21×</code>);
-  ClickHouse leads raw ingest CPU (<code>{clickhouse.load}</code> vs. <code>{indexed.load}</code> core-hr);
-  DuckDB has slightly lower no-index load CPU (<code>{duckdb.load}</code> vs. <code>{noIndex.load}</code> core-hr).
-  Harness &amp; results: <a href={source.harness} target="_blank" rel="noopener"><code>snissn/searchbench</code> (<code>feat/treedb-adapter</code>)</a> ·
-  Trackers: <a href={source.tracker} target="_blank" rel="noopener"><code>snissn/gomap#6718</code></a> &amp;
-  <a href={source.followup} target="_blank" rel="noopener"><code>#7035</code></a>.
-</p>
-<Disclosure id="s3-reproduce" title={`How to reproduce on AWS ${evidence.host} (S3 Standard)`}>
+
+<Navigation kind="links" label="Try object storage search" links={[
+  ["/object-storage#browser-demo", "Search a live library in your browser"],
+  ["/object-storage#range-example", "See how HTTP range reads work"],
+]} />
+
+<Disclosure id="s3-reproduce" title={`How to reproduce on AWS ${evidence.host} (methodology, engine details & commands)`}>
+  <p>
+    <strong>Category breakdown (cold / hot):</strong>
+    <code>{count.name}</code> ({count.count}q) <strong>{count.latency}</strong>
+    (<code>{count.coldRatio}×</code> cold / <code>{count.hotRatio}×</code> hot vs. BYOC <code>{count.baseline}</code>),
+    <code>{groupBy.name}</code> ({groupBy.count}q) <strong>{groupBy.latency}</strong>
+    (<strong>{groupBy.wins} #1</strong>, <code>{groupBy.coldRatio}×</code> cold &amp; <code>{groupBy.hotRatio}×</code> hot vs. BYOC <code>{groupBy.baseline}</code>),
+    and <code>{recent.name}</code> ({recent.count}q) <strong>{recent.latency}</strong>
+    (<strong>{recent.wins} #1</strong>, <code>{recent.coldRatio}×</code> cold &amp; <code>{recent.hotRatio}×</code> hot vs. BYOC <code>{recent.baseline}</code>).
+    Hot S3 <code>#1</code> wins: <strong>{comparison.hotWins}</strong> (<code>{comparison.hotHeadToHeadWins}</code> H2H vs. BYOC).
+    Break-even vs. DuckDB at <strong>{comparison.duckdbBreakEven}</strong> searches/mo (vs. BYOC <code>{comparison.datadogBreakEven}</code>).
+  </p>
+  <p>
+    *OpenSearch hot geomean (<code>{opensearch.hot}</code>) reads local NVMe file cache (<code>0</code> S3 GETs);
+    TreeDB Perf8’s S3 hot geomean (<code>{indexed.hot}</code>) still beats it by <code>{comparison.openSearchHotRatio}×</code>.
+    DuckDB is omitted from Indexed because its <code>fts</code> extension requires a local <code>.duckdb</code> table
+    and lacks positions, phrases, and regex. Datadog BYOC and OpenSearch are omitted from No-Index because neither supports
+    unindexed full-scan text search.
+  </p>
+  <p>
+    <strong>Protocol &amp; cost model (<code>SearchBench</code> / <code>hippo-20261105</code>):</strong>
+    Live AWS EC2 <code>{evidence.host}</code> (16 Graviton4 ARM64 vCPUs, 64 GiB RAM, <code>{evidence.region}</code>),
+    S3 Standard, <code>{evidence.corpus}</code> (1,000,000,000 OTel logs, <code>{evidence.raw}</code> raw Parquet /
+    <code>{evidence.uncompressed}</code> uncompressed, all 16 OTel columns), 64 immutable splits, 3 full cold/hot rounds of
+    all 57 shared queries (1×57q for ClickHouse No-Index), server stop + OS <code>drop_caches</code> + server restart before every query,
+    <code>{evidence.cache}</code>, exact Datadog Hippodrome AWS cost model
+    (<code>{evidence.hourlyCost}</code> <code>{evidence.host}</code>, decimal-GB <code>{evidence.storageCost}</code>, <code>{evidence.getCost}</code>).
+  </p>
+  <p>
+    <strong>Native engine path:</strong> Runs directly on TreeDB’s native <code>ColumnSplit</code> (<code>T3CS</code>) +
+    unified <code>AutoCodec</code> + streaming <code>objstore.BuildSplitSetFromParquet</code> (retiring <strong>{evidence.removed}</strong>
+    of adapter code with <strong>{evidence.parity} exact parity</strong>). On embedded local DBs, parallel Parquet ingest
+    sustains <strong>{evidence.medianIngest}</strong> median (<strong>{evidence.peakIngest}</strong> peak) on durable
+    <code>ENGINE = row</code> and <strong>{evidence.mixedIngest}</strong> on mixed 11-col OTel at <strong>{evidence.mixedDisk}</strong>
+    WAL-excluded vs. <strong>{evidence.mixedParquet}</strong> raw Parquet (<strong>{evidence.mixedReduction} smaller</strong>).
+  </p>
+  <p>
+    Harness &amp; results: <a href={source.harness} target="_blank" rel="noopener"><code>snissn/searchbench</code> (<code>feat/treedb-adapter</code>)</a> ·
+    Trackers: <a href={source.tracker} target="_blank" rel="noopener"><code>snissn/gomap#6718</code></a> &amp;
+    <a href={source.followup} target="_blank" rel="noopener"><code>#7035</code></a>.
+  </p>
   <CodeBlock code={searchBenchReproduction} />
 </Disclosure>

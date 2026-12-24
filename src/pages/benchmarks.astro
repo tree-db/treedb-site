@@ -37,7 +37,9 @@ const metadata = {
 ---
 <Site {...metadata}>
   <Page template="benchmarks">
-    <Hero slot="hero" title="Database benchmarks" />
+    <Hero slot="hero" title="Database benchmarks">
+      <p>One engine across documents, vector search, SQL analytics, S3 logs, and multi-tenant dashboards — with full methodology and honest trade-offs for every workload.</p>
+    </Hero>
     <Navigation slot="navigation" kind="suites" label="Benchmark workloads" links={[
       ["overview", "Overview", "benchmark-index"],
       ...database.map(({ key, tab, href }) => [key, tab, href.slice(1)] as const),
@@ -123,29 +125,38 @@ const metadata = {
         controlLabels={["Checkpointing", "Dataset"]}
         series={rawEngineComparison}
       />
-      <h3 id="vector-quantized-codecs">Vector search · throughput, memory and recall</h3>
-      <p>On 500,000 Cohere Wikipedia 768D vectors on bare-metal <code>host111</code> (Ryzen 7 9700X Zen 5, AVX-512 VNNI, cosine, <code>topK=10</code>, <code>ef=128</code>, <code>rerank=40</code>), the 4-bit FWHT score plane shrinks memory 7.68× (<code>191 MiB</code> vs. <code>1.43 GiB</code>) while reaching <strong>28,033 QPS</strong> and <strong>0.9700 Recall@10</strong> reranked.</p>
+      <h3 id="vector-quantized-codecs">Vector search · speed, memory and recall</h3>
+      <p>High-dimensional vector indexes usually eat gigabytes of RAM. TreeDB’s 4-bit quantized index shrinks 500,000 768-dimension Cohere Wikipedia vectors from <code>1.43 GiB</code> down to <strong><code>191 MiB</code> (7.68× smaller)</strong> while serving <strong>28,033 QPS</strong> and <strong>0.9700 Recall@10</strong> when reranked.</p>
       <Metrics label="Quantized vector codec highlights" items={[
-        ["28,033 QPS", "8T Cohere 500k×768D (FWHT sq4; 27,033 QPS @ 0.9700 reranked, 4.08× vs. fp32)"],
-        ["44,502 QPS", "8T 1% ordinal-filtered 500k×768D (scalar_u8_alpha, 79 µs p50; 38,198 QPS @ 1.0000 reranked)"],
-        ["6.67–18.9s", "500k×768D binary bulk ingest (#6890, CommandWAL durable, 18×–50× vs. 5m36s JSON)"],
-        ["7.68×", "Smaller score plane (FWHT sq4: 191 MiB vs. 1.43 GiB @ 500k; 0.9700 Recall@10 reranked)"],
+        ["28,033 QPS", "500k × 768D Cohere vectors (4-bit quantized; 27,033 QPS @ 0.9700 recall reranked)"],
+        ["44,502 QPS", "1% filtered 500k × 768D search (79 µs median; 1.0000 recall reranked)"],
+        ["6.67–18.9 s", "Durable binary bulk load of 500k × 768D vectors (18×–50× faster than JSON)"],
+        ["7.68× smaller", "4-bit score plane (191 MiB vs. 1.43 GiB fp32 at 500k vectors)"],
       ]} />
       <DataTable table={tables[18]} mobileHeadings />
-      <h4>Loopback HTTP Head-to-Head · TreeDB vs. Qdrant 1.20.3 (Cohere 500k×768D)</h4>
+      <h4>Head-to-head over loopback HTTP · TreeDB vs. Qdrant 1.20.3 (500k × 768D)</h4>
       <DataTable table={tables[19]} mobileHeadings />
-      <h3 id="treedb-inside-gortex">Gortex · embedded Go application vs. SQLite</h3>
-      <p>Drop-in pure-Go <code>store.Store</code> backend (<a href="https://github.com/snissn/gortex/tree/203233beb" target="_blank" rel="noopener"><code>snissn/gortex@203233beb</code></a> + <code>snissn/gomap@2ac34f512</code>) passing <strong>100% of <code>storetest.RunConformance</code></strong>, delivering <strong>2–11.5× core-store speedups</strong> with zero <code>SQLITE_BUSY</code> stalls, and compacting to a <strong>3.46×–5.30× smaller DB</strong> than post-<code>VACUUM</code> SQLite on bare-metal Linux NVMe.</p>
+      <Navigation kind="links" label="Try vector search" links={[
+        ["/engine#search", "Combine full-text and vector search"],
+      ]} />
+      <Disclosure id="vector-method" title="Hardware, index parameters & quantization caveats">
+        <p>Measured on bare-metal Linux NVMe (Ryzen 7 9700X Zen 5 with AVX-512 VNNI, 8 threads, cosine similarity, <code>topK=10</code>, <code>ef=128</code>, <code>rerank=40</code>). Unreranked 4-bit search trades recall for density; pair 4-bit quantization with reranking (<code>0.9700</code> recall) or use the default 8-bit <code>scalar_u8_alpha</code> codec for exact parity with <code>fp32</code>.</p>
+      </Disclosure>
+      <h3 id="treedb-inside-gortex">Replacing SQLite in a real Go app (Gortex)</h3>
+      <p>What happens when you swap SQLite out of a real Go codebase for embedded TreeDB? In <a href="https://github.com/snissn/gortex/tree/203233beb" target="_blank" rel="noopener">Gortex</a>, a drop-in pure-Go backend passed <strong>100% of the storage conformance suite</strong>, eliminated <code>SQLITE_BUSY</code> write stalls, sped up core operations <strong>2–11.5×</strong>, and shrunk compacted databases <strong>3.46×–5.30×</strong> smaller than post-<code>VACUUM</code> SQLite.</p>
       <Metrics label="Gortex store_treedb highlights" items={[
-        ["3.46×–5.30×", "Smaller post-compacted DB (gin & nestjs)"],
-        ["11.5×", "Point GetNode"],
-        ["7.79×", "Unresolved edge scan"],
-        ["3.21×", "8R+1W concurrent writes"],
+        ["3.46×–5.30×", "Smaller compacted database on disk (gin & nestjs)"],
+        ["11.5× faster", "Single-node lookup (GetNode)"],
+        ["7.79× faster", "Unresolved edge scan"],
+        ["3.21× faster", "Concurrent 8-reader + 1-writer load (zero SQLITE_BUSY)"],
       ]} />
       <DataTable table={tables[20]} mobileHeadings />
-      <h4>End-to-End <code>bench/perf</code> Pre- vs. Post-Compacted Storage</h4>
+      <h4>Disk size before and after compaction</h4>
       <DataTable table={tables[21]} mobileHeadings />
-      <p><strong>Honest caveats:</strong> <code>CompactStorage</code> is <code>8.3×–15.7×</code> faster than our prior run, but still slower than SQLite <code>VACUUM</code> (<code>462.8 ms</code> vs. <code>41.8 ms</code> on <code>di/nestjs</code>, <code>1.65 s</code> vs. <code>394.8 ms</code> on <code>gin</code>, and <code>3.55 s</code> vs. <code>1.86 s</code> on <code>nestjs</code>). Tiny DBs like <code>di/nestjs</code> (<code>&lt;0.7 MB</code> live) keep <code>index.db</code> at <code>1.00 MB</code> plus one <code>~3.4 MB</code> CommandWAL segment.</p>
+      <p><strong>Honest trade-offs:</strong> TreeDB compaction still takes longer than SQLite <code>VACUUM</code> (<code>1.65 s</code> vs. <code>395 ms</code> on <code>gin</code>; <code>3.55 s</code> vs. <code>1.86 s</code> on <code>nestjs</code>), and very small databases under <code>1 MB</code> keep a <code>1 MB</code> index floor plus a <code>~3.4 MB</code> recovery log segment.</p>
+      <Disclosure id="gortex-method" title="Source commits & compaction timings">
+        <p>Measured on bare-metal Linux NVMe with <code>snissn/gortex@203233beb</code> and <code>snissn/gomap@2ac34f512</code>. <code>CompactStorage</code> is <code>8.3×–15.7×</code> faster than earlier runs (<code>462.8 ms</code> vs. <code>41.8 ms</code> SQLite <code>VACUUM</code> on <code>di/nestjs</code>).</p>
+      </Disclosure>
       <Disclosure id="engine-archive" title="Earlier runs · reads, updates, concurrency and vector search">
         <p>These separate tests use different data, builds and client counts. See the <a href="https://github.com/snissn/gomap/blob/e61f4be01d72d1faeb855f0ebab8602bc2c8a314/docs/benchmarks/s35_deep_bench_refresh_2026-12-09.md">December 9 report</a>, the <a href="https://github.com/snissn/gomap/blob/7ff64ec04d88b8b98fff139831c12a6267900801/docs/benchmarks/s36_deep_bench_refresh_2026-12-11.md">December 11 report</a>, the <a href="https://github.com/snissn/gomap/blob/68740a55e23aa4aefeb43dd8929219908af6ff2f/docs/benchmarks/deep_bench_refresh_2026-12-12.md">December 12 report</a>, the <a href="https://github.com/tree-db/treedb-bench/blob/f778158afcb9c61b1876d2fab2d9e7e435a2941a/docs/benchmarks/deep_bench_refresh_2026-12-14.md">December 14 report</a> and the <a href="https://github.com/tree-db/treedb-bench/blob/0a7cbfa03a331b7ad09094ff31cde695729c22e3/docs/benchmarks/deep_bench_refresh_2026-12-15.md">December 15 report</a> for earlier insert sweeps.</p>
         <DataTable table={tables[17]} mobileHeadings />
@@ -221,10 +232,13 @@ const metadata = {
         <DataTable table={tables[15]} />
       </Disclosure>
       <Disclosure id="four-way-sql" title="The same query through four SQL interfaces">
-        <p>Bare-Metal Linux NVMe (<code>host185</code>, i5-11400F, <code>GOMAXPROCS=4</code>, PostgreSQL 17.12 + <code>pgvector 0.8.2</code>, Go 1.26.3, <code>snissn/gomap#6813</code> / PRs #6814 &amp; #6817 @ <code>eba396b63</code>) · 64,000 × 128 B rows, median of 3 reps, TCP loopback (arms 1–3) · 100% fsync-per-commit parity (<code>ProfileCommandWALDurable</code>)</p>
+        <p>64,000 rows of 128 bytes on bare-metal Linux NVMe (PostgreSQL 17.12 + <code>pgvector 0.8.2</code>, 4 cores, durable fsync on every commit).</p>
         <h4>64,000 rows of 128 bytes with a sync on every commit</h4>
         <DataTable table={tables[16]} />
-        <p><strong>Wave 5 Native SQL Engine &amp; <code>pgwire</code> (<a href="https://github.com/snissn/gomap/issues/6813" target="_blank" rel="noopener">snissn/gomap#6813</a> / PRs #6814 &amp; #6817 @ <code>eba396b63</code>):</strong> Caching state-validated collection handles on <code>Connector</code> (Wave 5A) eliminated per-query <code>hnsw_search_pack_v1</code> reloads, cutting 50k × 128d SQL cosine ANN latency <strong>79×</strong> (<code>15.8 ms</code> → <strong><code>0.2 ms</code> p50 / <code>0.2 ms</code> p95</strong> — <strong>6.50× faster p50 / 9.00× faster p95 than PostgreSQL 17.12 + <code>pgvector 0.8.2</code></strong>, with <strong>1.15× faster HNSW build</strong>). Sharing cached <code>pkSelectFastShape</code> + <code>RowSchemaFastProjection</code> + <code>rowTemplateCache</code> + 24 KiB batched <code>pgwire</code> DataRow framing (Wave 5B) lifted Native Go <code>database/sql</code> to <strong>14/15 timed wins over PostgreSQL 17.12 Heap</strong> — including <strong>283k / 344k QPS</strong> <code>1c point/hot</code> (<strong>10.4× / 11.2× PG</strong>), <strong>548k / 719k QPS</strong> <code>4c point/hot</code> (<strong>6.2× / 8.1× PG</strong>), <strong>299k QPS</strong> <code>4c range8</code> (<strong>4.67× PG</strong>), and <strong>52.4k QPS</strong> <code>4c range128</code> (<strong>1.63× PG</strong>, +196% vs. Wave 4). Standalone pure-Go <code>cmd/treedb-pgwire</code> over TCP now <strong>beats PostgreSQL 17.12 Heap</strong> on <code>1c point</code> (<strong>29.6k vs. 27.3k QPS</strong>, <code>26.0 µs</code> p50) and <code>1c/4c durable update</code>, reaches <strong>92% of PG Heap</strong> on <code>4c point/hot</code> (<strong>81.6k QPS</strong>), and beats PG + FDW across every primary-key workload (<code>1.22×–1.63×</code>). Honest caveats: PG 17.12 Heap still leads <code>1c range128</code> (<code>11.3k</code> vs. <code>8.0k</code> Native Go / <code>8.1k</code> <code>pgwire</code>) and TCP <code>pgwire</code> secondary-index lookups; synthetic uniform 128d unit vectors yield <code>0.36</code> recall@10 at default <code>M=16, ef_search=64</code> (clustered 128d vectors hit <code>1.000</code> recall@10, and <code>SET hnsw.ef_search = N</code> is supported from SQL). Raw JSONL &amp; reproduction: <a href="https://github.com/snissn/gomap/blob/main/examples/postgres_fdw/REPORT.md" target="_blank" rel="noopener">examples/postgres_fdw/REPORT.md</a>.</p>
+        <p><strong>Embedded Go (<code>database/sql</code>):</strong> Beats PostgreSQL 17.12 on <strong>14 of 15 timed workloads</strong> — reaching <strong>283k–719k QPS</strong> on point lookups (<code>6.2×–11.2×</code> PG), <strong>299k QPS</strong> on 8-row ranges (<code>4.67×</code> PG), and <strong>52.4k QPS</strong> on 128-row ranges (<code>1.63×</code> PG).</p>
+        <p><strong>Standalone PostgreSQL wire server (<code>pgwire</code>):</strong> Speaks standard PostgreSQL protocol over TCP with zero Postgres process, beating PostgreSQL 17.12 on single-client point reads (<strong>29.6k vs. 27.3k QPS</strong>, <code>26 µs</code> p50) and durable updates, and hitting <strong>92% of Postgres throughput</strong> on 4-client point reads (<code>81.6k QPS</code>).</p>
+        <p><strong>Hybrid &amp; Vector SQL:</strong> Analytical <code>GROUP BY</code> on hybrid tables runs in <strong>0.7 ms p50</strong> vs. Postgres <code>8.1 ms</code> (<code>11.6×</code> faster), and 50k × 128D SQL cosine vector search runs in <strong>0.2 ms p50</strong> vs. <code>pgvector</code> <code>1.3 ms</code> (<strong>6.5× faster p50 / 9.0× p95</strong>, with <code>1.15×</code> faster HNSW build).</p>
+        <p><strong>Honest trade-offs:</strong> PostgreSQL 17.12 still leads single-client 128-row ranges (<code>11.3k</code> vs. <code>8.0k–8.1k QPS</code>) and TCP <code>pgwire</code> secondary-index lookups. Raw data &amp; commits (<code>snissn/gomap#6813</code> @ <code>eba396b63</code>): <a href="https://github.com/snissn/gomap/blob/main/examples/postgres_fdw/REPORT.md" target="_blank" rel="noopener">examples/postgres_fdw/REPORT.md</a>.</p>
       </Disclosure>
     </Section>
     <Section id="searchbench-1b-s3" suite="searchbench">
@@ -234,8 +248,8 @@ const metadata = {
       <SearchBench />
     </Section>
     <Section id="rls-analytics" suite="rls-analytics">
-      <Kicker>Multi-Tenant Row-Level Security · 300k–1M rows · 60-tenant bursts</Kicker>
-      <h2>Isolated multi-tenant columnar analytics</h2>
+      <Kicker>Multi-Tenant SaaS &amp; AI Analytics · Row-Level Security</Kicker>
+      <h2>Keep every customer isolated without sacrificing speed</h2>
       <p>{findings["rls-analytics"]}</p>
       <RLSBench />
     </Section>
