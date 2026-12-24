@@ -1,6 +1,7 @@
 ---
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
+import { BRAND_SVG_ID, renderBrandHtml } from "../../packages/ui/brand.mjs";
 import { lightPresets, presets, variables } from "../../public/agent-palette/theme.js";
 import Icon from "../studio/agents/Icon.astro";
 import { metadata } from "./metadata";
@@ -26,9 +27,8 @@ const preview = "agent-home/share.png";
 // Allow a local build to bootstrap the first PNG from the homepage.
 const image = existsSync("public/" + preview) ? home + preview + "?v=" + version(preview) : undefined;
 const alt = metadata.title + ". Four green and blue disks form the TreeDB tree.";
-const tree = readFileSync("public/treedb-logo-light.svg", "utf8")
-  .replace("<svg ", '<svg id="studio-tree" ')
-  .replaceAll("#2d9e2c", "var(--brand-green)").replaceAll("#1d6b1c", "var(--text)");
+const headerBrand = renderBrandHtml(home, { size: 35, svgId: BRAND_SVG_ID });
+const footerBrand = renderBrandHtml(home, { size: 28, useHref: `#${BRAND_SVG_ID}` });
 const nav = [
   ["/code-review", "Code review"],
   ["/use-cases", "Use cases"], ["/benchmarks", "Benchmarks"], ["/docs", "Docs"],
@@ -136,10 +136,7 @@ const styles = ":root[data-theme=dark]{color-scheme:dark;" + tokens(presets.cybe
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header>
     <div class="rail topbar">
-      <a class="brand" href={home} aria-label="TreeDB.ai home">
-        <svg width="35" height="35" aria-hidden="true" set:html={tree} />
-        <span>TreeDB<span>.ai</span></span>
-      </a>
+      <Fragment set:html={headerBrand} />
       <button type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">Menu <Icon name="down" size={16} /></button>
       <nav id="site-nav" aria-label="Primary">
         {nav.map(([href, label]) => <a href={href} aria-current={path === href ? "page" : undefined}>{label}</a>)}
@@ -155,10 +152,7 @@ const styles = ":root[data-theme=dark]{color-scheme:dark;" + tokens(presets.cybe
   </main>
   <footer class="rail">
     <div>
-      <a class="brand" href={home} aria-label="TreeDB.ai home">
-        <svg width="28" height="28" aria-hidden="true"><use href="#studio-tree" /></svg>
-        <span>TreeDB<span>.ai</span></span>
-      </a>
+      <Fragment set:html={footerBrand} />
       <p>Pre-alpha developer preview · MIT licensed<br />APIs and on-disk formats may change.</p>
     </div>
     <nav aria-label="Footer">
