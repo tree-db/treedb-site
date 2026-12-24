@@ -36,6 +36,7 @@ async function checkComposition(source, file) {
   }
   allowed.set("GoSetup", file === "GoQuickstart.astro" ? "./GoSetup.astro" : `${prefix}content/GoSetup.astro`);
   allowed.set("SearchBench", `${prefix}content/SearchBench.astro`);
+  allowed.set("RLSBench", `${prefix}content/RLSBench.astro`);
   if (file === "palette.astro") allowed.set("PaletteEditor", "../studio/PaletteEditor.astro");
   if (file === "agent-palette.astro") allowed.set("AgentPalette", "../studio/agents/AgentPalette.astro");
   if (file === "agent-home.astro") allowed.set("AgentHome", "../agents/AgentHome.astro");

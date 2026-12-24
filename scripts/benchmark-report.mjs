@@ -6,6 +6,7 @@ import { evaluationSource } from "../src/data/agents.mjs";
 import { engineMarkdown } from "../src/data/engine.mjs";
 import { jsonLoad, jsonSources, jsonStudy } from "../src/data/jsonbench.mjs";
 import { cacheModes, clickhouseQueries } from "../src/data/queries.mjs";
+import { rlsBenchMarkdown } from "../src/data/rlsbench.mjs";
 import { searchBenchMarkdown } from "../src/data/searchbench.mjs";
 import { agents, clickbench, database } from "../src/data/workloads.mjs";
 
@@ -120,6 +121,8 @@ The [second study](https://github.com/snissn/gomap/issues/6813) used 64,000 rows
   - PostgreSQL 17.12 Heap leads \`1c range128\` (\`11,328\` vs. \`8,030\` Native Go / \`8,149 QPS\` \`pgwire\`) and TCP \`pgwire\` secondary-index lookups; synthetic uniform 128d unit vectors yield \`0.36\` recall@10 at default \`M=16, ef_search=64\` (clustered 128d vectors hit \`1.000\` recall@10, and \`SET hnsw.ef_search = N\` is supported from SQL).`,
 
     searchbench: searchBenchMarkdown("benchmarks"),
+
+    "rls-analytics": rlsBenchMarkdown(),
 
     clickbench: clickbenchSummary,
 

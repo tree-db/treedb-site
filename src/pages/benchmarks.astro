@@ -15,6 +15,7 @@ import Kicker from "../components/Kicker.astro";
 import Metrics from "../components/Metrics.astro";
 import Navigation from "../patterns/Navigation.astro";
 import Page from "../layouts/Page.astro";
+import RLSBench from "../content/RLSBench.astro";
 import SearchBench from "../content/SearchBench.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
@@ -231,6 +232,12 @@ const metadata = {
       <h2>Searching cold data on S3</h2>
       <p>{findings.searchbench} Each cold query started after a server restart and cache reset.</p>
       <SearchBench />
+    </Section>
+    <Section id="rls-analytics" suite="rls-analytics">
+      <Kicker>Multi-Tenant Row-Level Security · 300k–1M rows · 60-tenant bursts</Kicker>
+      <h2>Isolated multi-tenant columnar analytics</h2>
+      <p>{findings["rls-analytics"]}</p>
+      <RLSBench />
     </Section>
   </Page>
 </Site>
