@@ -163,11 +163,11 @@ export const rlsQueryTable = {
 
 /** @satisfies {TableData} */
 export const rlsBurstTable = {
-  caption: "B. Monday-Morning Concurrent Bursts (60 Concurrent Tenants × 2 Queries = 120 Queries · 0 Primary Docs · host171)",
+  caption: "B. Monday-Morning Concurrent Bursts (60 Concurrent Tenants × 2 Queries = 120 Queries · Wave 2: 0 Primary Docs · host171)",
   stickyFirst: true,
   columns: [
     "Dataset · Burst Mode",
-    "Route",
+    "Wave 2 Route",
     ...["Wave 1 QPS (p50)", "Wave 2 QPS", "Wave 2 p50 / p95", "Delta"].map(numeric),
   ],
   rows: [
@@ -230,7 +230,7 @@ export const rlsBurstTable = {
       cells: [
         [["strong", "mt_interleaved_idx"], " (300k) · ", ["code", "RLS_DefaultEq_CountSum"]],
         [["code", "columnar_scan"]],
-        "1,098 QPS (36.85 ms)",
+        "1,098 QPS (36.85 ms · indexed_row_scan · 120k docs)",
         strong("1,430 QPS"),
         "20.11 / 62.66 ms",
         strong("+30%"),
@@ -268,7 +268,7 @@ Measured on exclusive bare-metal \`${rlsBenchEvidence.host}\` via [\`tree-db/tre
   - \`mt_clustered\` (300k): \`RLS_Sidecar_GroupCount\` **\`47,696 QPS\`** (\`p50=0.37 ms\`), \`RLS_CountOnly_QueryExecute\` **\`42,982 QPS\`** (\`p50=0.53 ms\`), \`RLS_DefaultEq_CountSum\` **\`13,405 QPS\`** (\`+22%\` vs. Wave 1 \`10,976 QPS\`, \`p50=2.85 ms\`).
   - \`mt_1m_clustered\` (1M rows): \`RLS_CountOnly_QueryExecute\` **\`15,601 QPS\`** (\`p50=1.01 ms\`), \`RLS_Sidecar_GroupCount\` **\`15,000 QPS\`** (\`p50=1.50 ms\`), \`RLS_DefaultEq_CountSum\` **\`4,401 QPS\`** (\`+11%\` vs. Wave 1 \`3,964 QPS\`, \`p50=11.18 ms\`).
   - \`mt_interleaved\` (300k): \`RLS_DefaultEq_CountSum\` **\`1,403 QPS\`** (\`+18%\` vs. Wave 1 \`1,193 QPS\`, \`p50=13.26 ms\`).
-  - \`mt_interleaved_idx\` (300k, indexed): \`RLS_DefaultEq_CountSum\` **\`1,430 QPS\`** (\`+30%\` vs. Wave 1 \`1,098 QPS\`, \`p50=20.11 ms\`).
+  - \`mt_interleaved_idx\` (300k, indexed): \`RLS_DefaultEq_CountSum\` **\`1,430 QPS\`** (\`columnar_scan\`, \`0\` docs; \`+30%\` vs. Wave 1 \`1,098 QPS\` on \`indexed_row_scan\` reading \`120,000\` docs, \`p50=20.11 ms\`).
 - **Security parity (\`#1248\`):** unified JSON duplicate-key (last-key-wins) and strict \`encoding/json\` Unicode/UTF-8 parity across RLS, \`RowFieldProjector\`, flat & nested secondary indexes, covering guards, hybrid Template-V1 ingest, and oracle-free retained-document fallback.
 - **Honest caveats:** arbitrary Go \`ReadPredicate\` closures (\`RLS_CustomABAC_Closure\`) cannot push down into columnar parts and evaluate fail-closed row-by-row (\`${rlsBenchEvidence.abac300kMs}\` at 300k, \`${rlsBenchEvidence.abac1mMs}\` at 1M) — express ABAC rules via declarative \`RLSPolicy.ReadFilter\` (\`${rlsBenchEvidence.declarativeRangeMs}\`, \`0\` docs) for columnar pushdown; bound RLS integer \`AVG\` declines metadata-direct to keep exact float64 rounding parity across pure vs. mixed/indexed layouts.`;
 }
