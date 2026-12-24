@@ -1293,3 +1293,71 @@ details[data-ui] > summary { cursor: pointer; font-weight: 700; }
   text-transform: uppercase;
   color: var(--text-muted);
 }
+
+/* Colorful, theme-harmonized accents for /benchmarks (light & dark safe). */
+[data-ui="Page.benchmarks"] .intro {
+  position: relative;
+  padding-bottom: 1.5rem;
+}
+[data-ui="Page.benchmarks"] .intro::after {
+  content: "";
+  display: block;
+  height: 4px;
+  margin-top: 1.35rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-secondary) 50%, var(--accent-red) 100%);
+}
+[data-ui="Page.benchmarks"] .metric-strip {
+  overflow: hidden;
+}
+[data-ui="Page.benchmarks"] .metric-strip > div {
+  border-top: 4px solid var(--accent);
+  background: color-mix(in srgb, var(--accent-tint) 36%, var(--surface));
+}
+[data-ui="Page.benchmarks"] .metric-strip > div dd {
+  color: var(--accent-text);
+}
+[data-ui="Page.benchmarks"] .metric-strip > div:nth-child(3n + 2) {
+  border-top-color: var(--accent-secondary);
+  background: color-mix(in srgb, var(--accent-secondary-tint) 36%, var(--surface));
+}
+[data-ui="Page.benchmarks"] .metric-strip > div:nth-child(3n + 2) dd {
+  color: var(--accent-secondary-text);
+}
+[data-ui="Page.benchmarks"] .metric-strip > div:nth-child(3n + 3) {
+  border-top-color: var(--accent-red);
+  background: color-mix(in srgb, var(--accent-red-tint) 34%, var(--surface));
+}
+[data-ui="Page.benchmarks"] .metric-strip > div:nth-child(3n + 3) dd {
+  color: color-mix(in srgb, var(--accent-red) 78%, var(--text));
+}
+[data-ui="Page.benchmarks"] #benchmark-index [data-ui="Card.plain"] {
+  border-inline-start: 6px solid var(--accent);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--accent-tint) 42%, var(--surface)) 0%, var(--surface) 58%);
+}
+[data-ui="Page.benchmarks"] #benchmark-index [data-ui="Card.plain"]:nth-of-type(3n + 2) {
+  border-inline-start-color: var(--accent-secondary);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--accent-secondary-tint) 42%, var(--surface)) 0%, var(--surface) 58%);
+}
+[data-ui="Page.benchmarks"] #benchmark-index [data-ui="Card.plain"]:nth-of-type(3n + 2) .eyebrow {
+  color: var(--accent-secondary-text);
+}
+[data-ui="Page.benchmarks"] #benchmark-index [data-ui="Card.plain"]:nth-of-type(3n + 3) {
+  border-inline-start-color: var(--accent-red);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--accent-red-tint) 38%, var(--surface)) 0%, var(--surface) 58%);
+}
+[data-ui="Page.benchmarks"] #benchmark-index [data-ui="Card.plain"]:nth-of-type(3n + 3) .eyebrow {
+  color: color-mix(in srgb, var(--accent-red) 78%, var(--text));
+}
+[data-ui="Page.benchmarks"] #benchmark-index .result-list > h2 {
+  background: color-mix(in srgb, var(--accent-secondary-tint) 55%, var(--bg-secondary));
+  border-top: 3px solid var(--accent-secondary);
+  color: var(--text);
+}
+[data-ui="Page.benchmarks"] .chapter[data-suite="clickhouse"] > .chapter > .eyebrow,
+[data-ui="Page.benchmarks"] .chapter[data-suite="rls-analytics"] > .eyebrow {
+  color: var(--accent-secondary-text);
+}
+[data-ui="Page.benchmarks"] .chapter[data-suite="postgres"] > .eyebrow {
+  color: color-mix(in srgb, var(--accent-red) 78%, var(--text));
+}
