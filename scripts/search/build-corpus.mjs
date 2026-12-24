@@ -5,6 +5,14 @@ import { pathToFileURL } from "node:url";
 import { parseFrontmatter } from "../blog/build-index.mjs";
 import { searchExample } from "../../src/data/product.mjs";
 import { databaseCases } from "../../src/data/use-cases.mjs";
+import {
+  clusterMeta,
+  controlDecompositionRows,
+  deploymentModes,
+  optimizationWaves,
+  raftFeatures,
+  waveMatrixRows,
+} from "../../src/data/cluster.mjs";
 
 export const DEFAULT_SITE_URL = "https://treedb.dev";
 export const DEFAULT_CORPUS_ID = "treedb-dev";
@@ -23,6 +31,12 @@ export const CORE_PRODUCT_PAGES = [
     route: "/object-storage",
     markdownPath: "/object-storage.md",
     tags: ["object-storage", "s3", "r2", "wasm", "snapshots"],
+  },
+  {
+    slug: "cluster",
+    route: "/cluster",
+    markdownPath: "/cluster.md",
+    tags: ["cluster", "raft", "consensus", "safekeeper", "virtuallog", "s3cas"],
   },
   {
     slug: "analytics",
@@ -206,9 +220,14 @@ function loadRootProductData(resolvedRoot) {
 }
 
 function resolveHeadingExpression(raw, pageSlug, searchExampleTitle = searchExample.title) {
-  const trimmed = String(raw ?? "").trim();
+  let trimmed = String(raw ?? "").trim();
   if (pageSlug === "engine" && trimmed === "{searchExample.title}") {
     return searchExampleTitle;
+  }
+  if (trimmed.includes("{clusterMeta.")) {
+    trimmed = trimmed.replace(/\{clusterMeta\.([A-Za-z0-9_]+)\}/g, (_, key) =>
+      Object.prototype.hasOwnProperty.call(clusterMeta, key) ? String(clusterMeta[key]) : "",
+    );
   }
   return stripTagsAndExpressions(trimmed);
 }
@@ -239,7 +258,7 @@ function extractProductPage(pageDef, pagesDir, productData) {
   const heroMatch = template.match(/<Hero\b[^>]*title="([^"]+)"[^>]*>([\s\S]*?)<\/Hero>/);
   if (heroMatch) {
     bodyChunks.push(heroMatch[1].trim());
-    const heroText = stripTagsAndExpressions(heroMatch[2]);
+    const heroText = resolveHeadingExpression(heroMatch[2], pageDef.slug, productData?.searchExampleTitle ?? searchExample.title);
     if (heroText) bodyChunks.push(heroText);
   }
 
@@ -270,6 +289,24 @@ function extractProductPage(pageDef, pagesDir, productData) {
         headings.push({ depth: 3, text: item.title, id: item.id });
       }
       bodyChunks.push(`${item.title}: ${item.summary ?? item.description ?? ""}`.trim());
+    }
+  }
+
+  if (pageDef.slug === "cluster") {
+    for (const row of deploymentModes) {
+      bodyChunks.push(`${row.mode} (${row.binary}): ${row.logTier}. ${row.objectStore}. ${row.bestFor}`);
+    }
+    for (const row of raftFeatures) {
+      bodyChunks.push(`${row.area} (${row.components}): ${row.details}`);
+    }
+    for (const row of waveMatrixRows) {
+      bodyChunks.push(`${row.workload}: Wave 0 ${row.w0}, Wave 2 ${row.w2}, Wave 3 ${row.w3} (${row.w3w2} vs Wave 2, ${row.w3w0} vs Wave 0).`);
+    }
+    for (const wave of optimizationWaves) {
+      bodyChunks.push(`${wave.wave}: ${wave.changes}`);
+    }
+    for (const row of controlDecompositionRows) {
+      bodyChunks.push(`${row.layer}: c=1 ${row.c1}, c=16 ${row.c16}, c=64 ${row.c64}, linearizable c=16 ${row.lin16}. ${row.takeaway}`);
     }
   }
 

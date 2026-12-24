@@ -1,6 +1,7 @@
 ---
 import ResultList from "../components/ResultList.astro";
 import { database, engineOperations, clickbench, findings } from "../data/workloads.mjs";
+import { clusterMeta } from "../data/cluster.mjs";
 import { jsonSources, jsonStudy } from "../data/jsonbench.mjs";
 import AdoptionPath from "../components/AdoptionPath.astro";
 import BenchmarkTable from "../components/BenchmarkTable.astro";
@@ -84,6 +85,12 @@ const metadata = {
           <h3>Run all 43 ClickBench SQL queries in 5.64 s in pure Go</h3>
           <p>On official AWS EC2 <code>c6a.4xlarge</code> hardware with zero CGO, TreeDB completes all 43 ClickBench queries over 100 million 105-column web events in <strong>5.64 s hot</strong> and <strong>10.49 s cold</strong> inside <strong>8.42 GiB</strong> on disk — and sweeps ClickHouse 26.11 43/43 on same-host bare metal.</p>
           <p><a href={clickbench.href}>Inspect all 43 ClickBench queries &amp; SQL plans →</a></p>
+        </Card>
+        <Card>
+          <Kicker>Raft Consensus &amp; Clustering · Bare-Metal NVMe (Wave 3)</Kicker>
+          <h3>Reach {clusterMeta.oneNodeSyncC64} durable synced writes with pure-Go Raft</h3>
+          <p>Across {clusterMeta.totalRuns} bare-metal matrix and control runs (0 errors), <code>treedb-cluster</code> achieves <strong>{clusterMeta.oneNodeSyncC64}</strong> on 1-node durable Raft (<code>p50 {clusterMeta.oneNodeSyncC64P50}</code>, <strong>{clusterMeta.oneNodeSpeedupVsWave0}</strong> vs. Wave 0 and <strong>{clusterMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync) with full bare non-Raft, no-op Raft, and raw TCP control decomposition.</p>
+          <p><a href="/cluster#benchmarks">Inspect Raft cluster benchmarks &amp; controls →</a></p>
         </Card>
         <ResultList title="Inside the core engine" items={engineOperations} />
       </Group>

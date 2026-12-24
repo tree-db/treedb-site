@@ -110,6 +110,7 @@ ${sourceGuide} ${sourceRequirements}
 - [Range scans, unique indexes, search and recovery](https://treedb.dev/engine.md)
 - [Examples by workload](https://treedb.dev/use-cases.md)
 - [Browser storage, WebAssembly and public indexes](https://treedb.dev/object-storage.md)
+- [Raft consensus, two-tier VirtualLog clustering and Wave 3 bare-metal benchmarks](https://treedb.dev/cluster.md) — 38,780 ops/s 1-node durable Raft (+25.9% faster than bare non-Raft sync), self-hosted / cloud-hot / cloud-cold modes, and control-layer decomposition
 - [Estimate S3 requests and downloads for repository search](https://treedb.dev/object-storage#landscape)
 - [Read and count JSON events in Go](https://treedb.dev/analytics.md) and compare row, column and hybrid layouts
 - [Workload comparisons and test conditions](https://treedb.dev/benchmarks.md)

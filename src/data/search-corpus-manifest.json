@@ -3,21 +3,21 @@
   "corpus": "treedb-dev",
   "siteUrl": "https://treedb.dev",
   "corpusPrefix": "treedb-dev",
-  "documentCount": 1929,
+  "documentCount": 1930,
   "bytes": {
-    "documentsJsonl": 3890857,
-    "searchConfigJson": 8080
+    "documentsJsonl": 3905563,
+    "searchConfigJson": 8515
   },
   "sha256": {
-    "documentsJsonl": "8f3727ea0b64fb5a415350ac654fce69e808480bedccf66fc3e236d48fc0e256",
-    "searchConfigJson": "3125b127c95b0634d275bdd736209a5e97b34a56c23c97a82cb46141885fe8ba"
+    "documentsJsonl": "8fef7deef3dde6356f650191ce07d52b4592dca59b445bce5d827c1f37a2fb4e",
+    "searchConfigJson": "7a22ebbe85d9de248a33d43cb6a2eb4655a8ffc46d5654f17014bfe06e8e9ddb"
   },
   "countsBySection": {
     "api": 1905,
     "blog": 3,
     "docs": 1,
     "guides": 14,
-    "product": 6
+    "product": 7
   },
   "countsByKind": {
     "api-func": 328,
@@ -26,7 +26,7 @@
     "blog-post": 3,
     "docs-index": 1,
     "guide": 14,
-    "product-page": 6
+    "product-page": 7
   },
   "coverage": {
     "docsRoutesTotal": 36,
@@ -36,7 +36,7 @@
     "apiTypes": 1556,
     "guides": 14,
     "blogPosts": 3,
-    "productPages": 6
+    "productPages": 7
   },
   "sourceFiles": [
     {
@@ -73,7 +73,11 @@
     },
     {
       "path": "src/pages/benchmarks.astro",
-      "sha256": "64d48334e81b740c02574a86b6d6bae925f17341bca7e54adec692e3cef83464"
+      "sha256": "9986c8ae517d9eaac6761851029dd18c61cbc1e179d2762b0a4411ae4a7bffda"
+    },
+    {
+      "path": "src/pages/cluster.astro",
+      "sha256": "9615fa804fe039f2614276a6a8ba4d2aa9b2607aeb665af75adf165d9896cf8b"
     },
     {
       "path": "src/pages/engine.astro",
