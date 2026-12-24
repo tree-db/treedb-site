@@ -25,7 +25,7 @@ export const database = [
   },
   {
     href: "#rls-analytics", title: "Multi-tenant RLS analytics", tab: "Multi-tenant RLS", key: "rls-analytics",
-    summary: `With engine-level RLS enforced, clustered 300k-row group rollups reach ${rls.clusteredSidecarMs} (${rls.clusteredSidecarQps} across 60 concurrent tenants), pure-part metadata queries hit ${rls.pureMetaMs}, and indexed GROUP BY runs up to ${rls.indexedMaxGain} faster.`,
+    summary: `With engine-level RLS enforced, clustered 300k-row group rollups reach ${rls.clusteredSidecarMs} (${rls.clusteredSidecarQps} across 60 concurrent tenants), pure-part metadata hits ${rls.pureMetaMs}, and indexed multi-org GROUP BY runs ${rls.indexedRlsMaxGain} faster (${rls.indexedMaxGain} non-RLS).`,
   },
 ];
 export const clickbench = {
