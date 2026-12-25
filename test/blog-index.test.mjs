@@ -66,10 +66,11 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   assert.equal(diskPublic, JSON.stringify(searchIndex, null, 2) + "\n");
 
   assert.equal(siteIndex.version, 1);
-  assert.equal(siteIndex.posts.length, 6);
+  assert.equal(siteIndex.posts.length, 7);
   assert.deepEqual(
     siteIndex.posts.map(p => p.slug),
     [
+      "multi-region-active-active-wal-witnesses-and-r2-dr",
       "one-rtt-distributed-transactions-and-s3-branching",
       "zero-copy-btree-range-splits-and-r2-seeding",
       "sub-millisecond-follower-reads-pure-go-raft",
@@ -77,6 +78,25 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
       "crash-safe-snapshot-publishing-and-gc",
       "zero-server-atlases-on-r2-and-wasm",
     ],
+  );
+
+  const multiRegionPost = siteIndex.posts.find(
+    p => p.slug === "multi-region-active-active-wal-witnesses-and-r2-dr",
+  );
+  assert.ok(multiRegionPost, "expected multi-region-active-active-wal-witnesses-and-r2-dr post");
+  assert.equal(multiRegionPost.author, "TreeDB Engineering");
+  assert.deepEqual(multiRegionPost.tags, ["distributed", "multi-region", "replication", "reliability"]);
+  assert.ok(
+    multiRegionPost.linksTo.includes("sub-millisecond-follower-reads-pure-go-raft"),
+    "expected internal link to sub-millisecond-follower-reads-pure-go-raft",
+  );
+  assert.ok(
+    multiRegionPost.linksTo.includes("zero-copy-btree-range-splits-and-r2-seeding"),
+    "expected internal link to zero-copy-btree-range-splits-and-r2-seeding",
+  );
+  assert.ok(
+    multiRegionPost.linksTo.includes("one-rtt-distributed-transactions-and-s3-branching"),
+    "expected internal link to one-rtt-distributed-transactions-and-s3-branching",
   );
 
   const txnsPost = siteIndex.posts.find(
@@ -129,10 +149,15 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
     assert.ok(post.headings.length >= 2, post.slug);
   }
 
+  assert.deepEqual(siteIndex.backlinks["one-rtt-distributed-transactions-and-s3-branching"], [
+    "multi-region-active-active-wal-witnesses-and-r2-dr",
+  ]);
   assert.deepEqual(siteIndex.backlinks["zero-copy-btree-range-splits-and-r2-seeding"], [
+    "multi-region-active-active-wal-witnesses-and-r2-dr",
     "one-rtt-distributed-transactions-and-s3-branching",
   ]);
   assert.deepEqual(siteIndex.backlinks["sub-millisecond-follower-reads-pure-go-raft"], [
+    "multi-region-active-active-wal-witnesses-and-r2-dr",
     "one-rtt-distributed-transactions-and-s3-branching",
     "zero-copy-btree-range-splits-and-r2-seeding",
   ]);

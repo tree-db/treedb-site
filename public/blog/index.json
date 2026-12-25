@@ -2,6 +2,67 @@
   "version": 1,
   "posts": [
     {
+      "title": "Multi-region active-active without the 3× compute tax: geo-pinned ranges, WAL-only witnesses, WAN muxing, and R2 DR",
+      "slug": "multi-region-active-active-wal-witnesses-and-r2-dr",
+      "url": "/blog/multi-region-active-active-wal-witnesses-and-r2-dr",
+      "date": "2026-12-25T18:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How TreeDB combines geo-pinned ranges (4.65 ms p50 writes), Raft learners (0.008–0.039 ms p99 reads), WAL-only witnesses (89.0% less disk, 0 TreeDB dirs), WAN muxing, and 3.080 s S3/R2 DR cutover. Measured over an emulated WAN (80/150/170 ms RTT) and local S3 simulator.",
+      "excerpt": "Running a strongly consistent database across North America, Europe, and Asia usually forces engineers to pick which operational tax they are willing to pay. Putting Raft voters across three oceans pushes every write…",
+      "tags": [
+        "distributed",
+        "multi-region",
+        "replication",
+        "reliability"
+      ],
+      "canonical": "https://treedb.dev/blog/multi-region-active-active-wal-witnesses-and-r2-dr",
+      "wordCount": 2368,
+      "readingTimeMinutes": 11,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Geo-pinned active-active writes in all three regions under 5 ms",
+          "id": "geo-pinned-active-active-writes-in-all-three-regions-under-5-ms"
+        },
+        {
+          "depth": 2,
+          "text": "Global tables with sub-millisecond local reads everywhere",
+          "id": "global-tables-with-sub-millisecond-local-reads-everywhere"
+        },
+        {
+          "depth": 2,
+          "text": "Surviving a full-region outage with a zero-TreeDB WAL-only witness",
+          "id": "surviving-a-full-region-outage-with-a-zero-treedb-wal-only-witness"
+        },
+        {
+          "depth": 2,
+          "text": "Dual-lane WAN priority stream muxing under a 256 MiB snapshot flood",
+          "id": "dual-lane-wan-priority-stream-muxing-under-a-256-mib-snapshot-flood"
+        },
+        {
+          "depth": 2,
+          "text": "Surviving total quorum loss with S3/R2 disaster recovery under 10 seconds",
+          "id": "surviving-total-quorum-loss-with-s3r2-disaster-recovery-under-10-seconds"
+        },
+        {
+          "depth": 2,
+          "text": "Current limits and next optimizations",
+          "id": "current-limits-and-next-optimizations"
+        },
+        {
+          "depth": 2,
+          "text": "Related notes",
+          "id": "related-notes"
+        }
+      ],
+      "linksTo": [
+        "one-rtt-distributed-transactions-and-s3-branching",
+        "sub-millisecond-follower-reads-pure-go-raft",
+        "zero-copy-btree-range-splits-and-r2-seeding"
+      ],
+      "backlinks": []
+    },
+    {
       "title": "One-RTT distributed transactions and zero-copy S3/R2 branching",
       "slug": "one-rtt-distributed-transactions-and-s3-branching",
       "url": "/blog/one-rtt-distributed-transactions-and-s3-branching",
@@ -59,7 +120,9 @@
         "sub-millisecond-follower-reads-pure-go-raft",
         "zero-copy-btree-range-splits-and-r2-seeding"
       ],
-      "backlinks": []
+      "backlinks": [
+        "multi-region-active-active-wal-witnesses-and-r2-dr"
+      ]
     },
     {
       "title": "Zero-copy B+Tree range splits and off-leader rebalancing with Cloudflare R2 and S3",
@@ -115,6 +178,7 @@
         "sub-millisecond-follower-reads-pure-go-raft"
       ],
       "backlinks": [
+        "multi-region-active-active-wal-witnesses-and-r2-dr",
         "one-rtt-distributed-transactions-and-s3-branching"
       ]
     },
@@ -176,6 +240,7 @@
         "crash-safe-snapshot-publishing-and-gc"
       ],
       "backlinks": [
+        "multi-region-active-active-wal-witnesses-and-r2-dr",
         "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding"
       ]
@@ -322,8 +387,9 @@
     },
     {
       "tag": "distributed",
-      "count": 3,
+      "count": 4,
       "slugs": [
+        "multi-region-active-active-wal-witnesses-and-r2-dr",
         "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding",
         "sub-millisecond-follower-reads-pure-go-raft"
@@ -341,6 +407,13 @@
       "count": 1,
       "slugs": [
         "zero-server-atlases-on-r2-and-wasm"
+      ]
+    },
+    {
+      "tag": "multi-region",
+      "count": 1,
+      "slugs": [
+        "multi-region-active-active-wal-witnesses-and-r2-dr"
       ]
     },
     {
@@ -365,6 +438,20 @@
       "count": 1,
       "slugs": [
         "sub-millisecond-follower-reads-pure-go-raft"
+      ]
+    },
+    {
+      "tag": "reliability",
+      "count": 1,
+      "slugs": [
+        "multi-region-active-active-wal-witnesses-and-r2-dr"
+      ]
+    },
+    {
+      "tag": "replication",
+      "count": 1,
+      "slugs": [
+        "multi-region-active-active-wal-witnesses-and-r2-dr"
       ]
     },
     {
@@ -432,15 +519,20 @@
       "zero-copy-btree-range-splits-and-r2-seeding",
       "zero-server-atlases-on-r2-and-wasm"
     ],
-    "one-rtt-distributed-transactions-and-s3-branching": [],
+    "multi-region-active-active-wal-witnesses-and-r2-dr": [],
+    "one-rtt-distributed-transactions-and-s3-branching": [
+      "multi-region-active-active-wal-witnesses-and-r2-dr"
+    ],
     "static-seo-blog-and-search-index": [
       "zero-server-atlases-on-r2-and-wasm"
     ],
     "sub-millisecond-follower-reads-pure-go-raft": [
+      "multi-region-active-active-wal-witnesses-and-r2-dr",
       "one-rtt-distributed-transactions-and-s3-branching",
       "zero-copy-btree-range-splits-and-r2-seeding"
     ],
     "zero-copy-btree-range-splits-and-r2-seeding": [
+      "multi-region-active-active-wal-witnesses-and-r2-dr",
       "one-rtt-distributed-transactions-and-s3-branching"
     ],
     "zero-server-atlases-on-r2-and-wasm": [
