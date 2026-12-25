@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1931,
   "bytes": {
-    "documentsJsonl": 3925237,
+    "documentsJsonl": 3925454,
     "searchConfigJson": 8591
   },
   "sha256": {
-    "documentsJsonl": "a4e1a7a8b21b187ce09636da92e28a941218eb08c1c4f7372a88e35c34a3b132",
+    "documentsJsonl": "03f270a284954547b547c3200ee5f637fd19d000376b6b811d2d41df357ecbc4",
     "searchConfigJson": "b72338b61f5904e738bd1d3c5e3a7c73903ca15326547db097f7655f27c4575e"
   },
   "countsBySection": {
@@ -49,7 +49,7 @@
     },
     {
       "path": "src/blog/posts/sub-millisecond-follower-reads-pure-go-raft.md",
-      "sha256": "c3d957da7a89db2c1560f5afa326ae9f18677da31e9366703a73f75e2718809a"
+      "sha256": "e9ca2065af90cb3d0e5b607e112560f3cd32ee371c1f62cf3b89e69fa1d3c482"
     },
     {
       "path": "src/blog/posts/zero-server-atlases-on-r2-and-wasm.md",
@@ -57,7 +57,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "5594c4163adb0a76f9e21df22696b865dcd7dd702916bbbb15cc335ec9ea88b9"
+      "sha256": "c1b428cc02e7108b67b248344ec8f70ee370c591ec13fecbfbd69dab8d619c9c"
     },
     {
       "path": "src/data/docs-routes.json",
