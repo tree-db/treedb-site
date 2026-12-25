@@ -33,6 +33,7 @@ import { jsonStudy } from "../src/data/jsonbench.mjs";
 import { searchBenchEvidence, searchBenchMarkdown } from "../src/data/searchbench.mjs";
 import { bugsCaught, leanModules, reproduceCommands, trustBoundary, verificationLinks, verificationMeta } from "../src/data/verification.mjs";
 import {
+  asyncCrdtRows,
   balancerResultsRows,
   coldMountRows,
   controlCompactRows,
@@ -41,10 +42,14 @@ import {
   distributedCommands,
   distributedLinks,
   distributedMeta,
+  distributedScorecards,
+  distributedTxnRows,
   distributedWalkthrough,
   haOperationsRows,
   multiProtocolRows,
+  multiRegionRows,
   nvmeReclamationRows,
+  pitrQueryOnlyRows,
   raftFeatures,
   scopeBoundaryRows,
   shardingMetricsRows,
@@ -143,9 +148,9 @@ ${jsonStudy.summary} ${jsonStudy.counts} ${jsonStudy.hashes}
 - [Import Parquet logs](https://treedb.dev/docs#parquet-ingest) with SQL or a Go collection
 - [Share a read-only database](https://treedb.dev/object-storage#go-snapshot) over HTTP and check the local cache
 
-## Distributed TreeDB and Raft consensus
+## Distributed TreeDB — Raft, 1-RTT ACID, multi-region, and S3/R2
 
-\`treedb-distributed\` replicates and shards TreeDB in pure Go (\`CGO_ENABLED=0\`, automated dependency denylist and import-boundary guard) over a single \`${distributedMeta.raftLibrary}\` WAL quorum, serving HTTP KV, \`nativewire\`, \`pgwire\`, and \`mongo_gateway\` with TLS 1.3 mTLS, \`SafeTime\` follower reads (\`${distributedMeta.safeTimeReadOps}\`, \`${distributedMeta.safeTimeReadP99}\` p99), \`O(1)\` range splits on \`SharedDB\` (\`2,000\` ranges in \`${distributedMeta.dense2kIncRss}\` incremental RSS), two-speed auto-balancing, and optional S3 or Cloudflare R2 cold tiering (\`${distributedMeta.reclaim4gPct}\` NVMe reclaimed). Written-extent chunked zero-fill and fused Linux \`pwritev2(RWF_DSYNC)\` reach **${distributedMeta.oneNodeSyncC64}** durable synced writes on 1-node NVMe (${distributedMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync ${distributedMeta.bareNonRaftSyncC64} and ${distributedMeta.oneNodeControlEfficiencyVsNoop} of the synced no-op Raft control ${distributedMeta.noopRaftDiskSyncC64}). [Capabilities and deployment modes](https://treedb.dev/distributed#features) · [Bare-metal benchmarks and controls](https://treedb.dev/distributed#benchmarks) · [Run a local 3-node cluster](https://treedb.dev/distributed#quickstart).
+\`treedb-distributed\` replicates, shards, and spans regions in pure Go (\`CGO_ENABLED=0\`, automated dependency denylist and import-boundary guard) over one \`${distributedMeta.raftLibrary}\` WAL quorum, serving HTTP KV, \`nativewire\`, \`pgwire\`, and \`mongo_gateway\` with TLS 1.3 mTLS, \`SafeTime\` follower reads (\`${distributedMeta.safeTimeReadOps}\`, \`${distributedMeta.safeTimeReadP99}\` p99), \`O(1)\` range splits on \`SharedDB\` (\`2,000\` ranges in \`${distributedMeta.dense2kIncRss}\` incremental RSS), two-speed auto-balancing, optional S3/R2 cold tiering (\`${distributedMeta.reclaim4gPct}\` NVMe reclaimed), 1-RTT distributed ACID (\`${distributedMeta.parallelCommitP50}\` p50 3-shard Parallel Commit = \`${distributedMeta.parallelCommitRatio}\` 1-shard at \`40 ms\` RTT, \`fsync=true\`), zero-copy \`4.00 GiB\` clones in \`${distributedMeta.zeroCopyClone4g}\` (local S3-compatible simulator \`S3Sim\`), \`REGIONAL BY ROW\` local writes in \`${distributedMeta.regionalWriteP50}\` p50 across 3 emulated regions with \`0.008–0.039 ms\` \`GLOBAL\` reads, \`2+2+1\` WAL-only witnesses, \`${distributedMeta.drCutoverRto}\` S3/R2 DR cutover, and opt-in async active-active CRDTs. Written-extent \`pwritev2(RWF_DSYNC)\` reaches **${distributedMeta.oneNodeSyncC64}** durable synced writes on 1-node NVMe (${distributedMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync ${distributedMeta.bareNonRaftSyncC64} and ${distributedMeta.oneNodeControlEfficiencyVsNoop} of the synced no-op Raft control ${distributedMeta.noopRaftDiskSyncC64}). [Distributed capabilities and modes](https://treedb.dev/distributed#features) · [Scorecards and bare-metal benchmarks](https://treedb.dev/distributed#benchmarks) · [Run a local 3-node cluster](https://treedb.dev/distributed#quickstart).
 
 ## Formal verification and crash durability
 
@@ -156,7 +161,7 @@ TreeDB proves ${verificationMeta.exportedTheorems} protocol theorems in pure Lea
 - [Use cases](https://treedb.dev/use-cases.md) with example workloads and commands
 - [Storage engine](https://treedb.dev/engine.md) with a Go range scan and durability settings
 - [Object storage](https://treedb.dev/object-storage.md) with remote reads in a browser and Go
-- [Distributed TreeDB](https://treedb.dev/distributed.md) with multi-protocol Raft HA, SafeTime follower reads, O(1) SharedDB range sharding, two-speed auto-balancing, and optional S3 or R2 cold tiering
+- [Distributed TreeDB](https://treedb.dev/distributed.md) with multi-protocol Raft HA, SafeTime follower reads, O(1) SharedDB range sharding, 1-RTT distributed ACID, S3/R2 branching and cold tiering, multi-region witnesses and DR, and opt-in async active-active CRDTs
 - [JSON analytics](https://treedb.dev/analytics.md) comparing reads and disk use on ten million events
 - [Benchmarks](https://treedb.dev/benchmarks.md) with measurements, sources and test conditions
 - [ClickBench](https://treedb.dev/clickbench.md) with SQL and timings for all 43 queries
@@ -614,7 +619,21 @@ ${layoutMarkdown(loadColumns, loadRows)}
 [TreeDB run and result checks](${matrixSource}) · [Original layout and ClickHouse tables](${comparisonSource}) · [Separate billion-event run](https://treedb.dev/benchmarks#json-analytics-1000m)
 `;
 
-  const { benchmarksMd, agentBenchmarksMd } = benchmarkReports(pilot);
+  const { benchmarksMd: baseBenchmarksMd, agentBenchmarksMd } = benchmarkReports(pilot);
+  const distributedBenchSummaryMd = `### Distributed OLTP, Multi-Region WAN, and Raft summary
+
+Audited on bare-metal Linux NVMe (\`AMD Ryzen 7 9700X\`, \`8 cores / 16 threads\`, \`29 GiB\` RAM, \`Samsung SSD 990 EVO 2 TB\` NVMe, plus 3-node LAN NVMe; \`go1.26.0\`, \`CGO_ENABLED=0\`):
+
+- **Single-node & 3-node Raft HA (\`fsync=true\`):** \`${distributedMeta.oneNodeSyncC64}\` 1-node durable Raft (\`c=64\`, \`${distributedMeta.oneNodeAdvantageOverNonRaft}\` vs. bare non-Raft sync \`${distributedMeta.bareNonRaftSyncC64}\`, \`${distributedMeta.oneNodeControlEfficiencyVsNoop}\` of synced no-op Raft control); \`${distributedMeta.safeTimeReadOps}\` 3-node \`SafeTime\` follower reads (\`${distributedMeta.safeTimeReadP99}\` p99, \`0\` leader \`ReadIndex\` RPCs).
+- **1-RTT Distributed ACID (\`SSI\` / \`SI\`) & Zero-Copy Branching:** \`${distributedMeta.parallelCommitP50}\` p50 3-shard 1-RTT Parallel Commit (\`${distributedMeta.parallelCommitRatio}\` 1-shard at \`40.0 ms\` synthetic RTT, \`fsync=true\`, vs. \`85.36 ms\` 2-RTT 2PC); \`${distributedMeta.flashSaleOps}\` (\`100,000\` contended \`qty=1\` txns, \`fsync=false\`) and \`493.9 ops/s\` (\`10,000\` txns, \`fsync=true\`) with \`0\` double-sells and \`0\` Jepsen \`Elle\` anomalies; \`${distributedMeta.zeroCopyClone4g}\` zero-copy \`4.00 GiB\` clone (\`0 B\` data copied) and \`-14.58%\` OS-isolated \`-role=query-only\` OLAP p99 delta on local S3-compatible simulator (\`S3Sim\`).
+- **Multi-Region Emulated WAN (\`80 / 150 / 170 ms\` RTT, \`fsync=true\`):** \`${distributedMeta.regionalWriteP50}\` p50 \`REGIONAL BY ROW\` local writes across 3 regions (\`0\` WAN hops); \`0.008–0.039 ms\` p99 \`GLOBAL\` learner reads (\`1.13M–2.02M ops/s\`); \`2+2+1\` WAL-only witness (\`89.0%\` disk savings, \`0\` \`Elle\` anomalies); \`30.2×\` lower WAN control jitter under \`256 MiB\` snapshot flood; \`${distributedMeta.drCutoverRto}\` 64-range S3/R2 DR cutover (\`RPO = 0\` at \`T_safe\`, local \`S3Sim\`).
+- **Opt-In Eventual CRDTs (\`ASYNC ACTIVE_ACTIVE\`, non-ACID AP):** \`0.124–0.160 ms\` (\`fsync=false\`) and \`3.415–3.646 ms\` (\`fsync=true\`, 3 regions sharing 1 NVMe) local p99 vs. \`154–158 ms\` 3-region \`SSI\`; \`478,126.0\` (\`fsync=false\`) and \`69,939.4\` (\`fsync=true\`) merged mutations/s; \`1,000/1,000\` split-brain convergence and \`96.84%\` sparse Merkle bandwidth savings.
+
+[Inspect all six distributed scorecards, controls, and caveats](https://treedb.dev/distributed#benchmarks)`;
+  const firstBenchHeading = baseBenchmarksMd.indexOf("\n## ");
+  const benchmarksMd = firstBenchHeading >= 0
+    ? `${baseBenchmarksMd.slice(0, firstBenchHeading)}\n\n${distributedBenchSummaryMd}${baseBenchmarksMd.slice(firstBenchHeading)}`
+    : `${baseBenchmarksMd}\n\n${distributedBenchSummaryMd}\n`;
 
   const clickbenchMd = `# ClickBench 43/43 (100%) — TreeDB on 100M rows
 
@@ -1038,17 +1057,17 @@ ${reproduceCommands.powerLoss}
 
   const distributedMd = `# Distributed TreeDB — Raft consensus and tiered durability
 
-Running separate clusters for key-value, SQL, and document workloads duplicates operations, while placing a full storage engine on every Raft voter multiplies memory and file descriptors as shard counts grow. \`treedb-distributed\` turns embedded TreeDB into a replicated, sharded, pure-Go cluster (\`${distributedMeta.goVersion}\`, \`CGO_ENABLED=0\`, automated dependency denylist and import-boundary guard) over a single \`${distributedMeta.raftLibrary}\` WAL quorum, serving HTTP KV, TreeDB native wire (\`nativewire\`), PostgreSQL v3 (\`pgwire\`), and MongoDB wire (\`mongo_gateway\`) from one engine.
+Running separate clusters for key-value, SQL, document, and regional workloads multiplies operations, while putting a full storage engine on every Raft voter inflates memory and file descriptors as shard counts grow. \`treedb-distributed\` turns embedded TreeDB into a replicated, sharded, pure-Go database cluster (\`${distributedMeta.goVersion}\`, \`CGO_ENABLED=0\`, automated dependency denylist and import-boundary guard) over a single \`${distributedMeta.raftLibrary}\` WAL quorum, serving HTTP KV, TreeDB native wire (\`nativewire\`), PostgreSQL v3 (\`pgwire\`), and MongoDB wire (\`mongo_gateway\`) from one engine.
 
-Bare-metal standalone \`treedb-node -mode=selfhosted\` defaults to zero external object storage with direct peer-to-peer TCP snapshots and a dedicated \`*treedb.DB\` per partition directory, while the embedded Go multi-range sharding layer (\`node.RangeManager\`) adds opt-in \`SharedDB\` hosting and a fixed-pool WAL-only Raft engine (\`safekeeper.Engine\`). Adding \`-objstore\` with a mode \`0600\` credentials file opts into off-leader S3 or Cloudflare R2 replica seeding, per-range cold tiering, shared RAM and NVMe block caching, and stateless read-offload workers.
+Bare-metal standalone \`treedb-node -mode=selfhosted\` runs with zero external object storage and direct peer-to-peer TCP snapshots, while composable Go library layers add \`SharedDB\` multi-range sharding, 1-RTT distributed ACID transactions (\`SSI\` and \`SI\`), multi-region placement with \`2+2+1\` WAL-only witnesses, and opt-in asynchronous active-active CRDTs. Passing \`-objstore\` with a mode \`0600\` credentials file opts into S3 or Cloudflare R2 off-leader seeding, per-range cold tiering, atomic PITR and zero-copy database cloning, embedded \`QueryOnlyHostManager\` analytical offload (with standalone \`-role=query-only\` write-blocking daemons), and asynchronous cross-region disaster recovery (\`treedb-controlplane dr-recover\`).
 
-- **1-node durable Raft (\`c=64\`):** ${distributedMeta.oneNodeSyncC64} (\`p50 ${distributedMeta.oneNodeSyncC64P50}\`, \`p95 ${distributedMeta.oneNodeSyncC64P95}\`), ${distributedMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync (${distributedMeta.bareNonRaftSyncC64}) and ${distributedMeta.oneNodeControlEfficiencyVsNoop} of synced no-op Raft (${distributedMeta.noopRaftDiskSyncC64}) in the matched control run (${distributedMeta.oneNodeControlSyncC64})
-- **SafeTime follower reads:** ${distributedMeta.safeTimeReadOps} (\`0.098 ms\` p50, \`${distributedMeta.safeTimeReadP99}\` p99, \`0\` leader \`ReadIndex\` RPCs, \`0\` staleness violations)
-- **3-node planned leader transfer:** \`${distributedMeta.transferLeaderP99}\` p99 write pause under \`c=32\` continuous NVMe \`fsync=true\` writes (\`0\` lost/failed, \`3,503/3,503\` keys verified)
-- **Dense multi-range hosting:** \`2,000\` ranges on \`1\` \`SharedDB\` in \`${distributedMeta.dense2kIncRss}\` incremental RSS (scavenged with \`debug.FreeOSMemory()\`), \`+12\` open FDs (\`7 → 19\`), \`22\` goroutines, and \`24.8 ns/op\` lock-free \`RangeCache.Lookup\`
-- **NVMe cold-tier reclamation:** \`${distributedMeta.reclaim4gPct}\` (\`3,283.82 MiB\`) physically reclaimed after \`80%\` cold demotion on a \`4.00 GiB\` dataset (\`4,109.27 → 825.45 MiB\`, \`232.2 ms\` post-demotion maintenance)
+- **1-node durable Raft (\`c=64\`, \`fsync=true\`):** ${distributedMeta.oneNodeSyncC64} (\`p50 ${distributedMeta.oneNodeSyncC64P50}\`, \`p95 ${distributedMeta.oneNodeSyncC64P95}\`), ${distributedMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync (${distributedMeta.bareNonRaftSyncC64}) and ${distributedMeta.oneNodeControlEfficiencyVsNoop} of synced no-op Raft (${distributedMeta.noopRaftDiskSyncC64}) in the matched control run (${distributedMeta.oneNodeControlSyncC64})
+- **3-shard 1-RTT distributed ACID (\`fsync=true\`):** \`${distributedMeta.parallelCommitP50}\` p50 (\`${distributedMeta.parallelCommitRatio}\` 1-shard fast path at \`40.0 ms\` synthetic RTT vs. \`85.36 ms\` 2-RTT 2PC); \`${distributedMeta.flashSaleOps}\` (\`fsync=false\`) and \`493.9 ops/s\` (\`fsync=true\`) contended \`qty=1\` flash-sale with \`0\` double-sells and \`0\` Jepsen \`Elle\` anomalies
+- **Zero-copy S3/R2 branching & cold tiering:** \`${distributedMeta.zeroCopyClone4g}\` to clone \`4.00 GiB\` across \`16\` ranges (\`0 B\` data copied on local S3-compatible simulator \`S3Sim\`); \`${distributedMeta.reclaim4gPct}\` (\`3,283.82 MiB\`) NVMe reclaimed on \`80%\` cold demotion
+- **Multi-region emulated WAN (\`fsync=true\`):** \`${distributedMeta.regionalWriteP50}\` p50 \`REGIONAL BY ROW\` local writes across 3 regions (\`0\` WAN hops), \`0.008–0.039 ms\` p99 \`GLOBAL\` learner reads, \`2+2+1\` WAL-only witnesses (\`89.0%\` disk savings, \`0\` \`Elle\` anomalies), and \`${distributedMeta.drCutoverRto}\` 64-range S3/R2 DR cutover (\`RPO = 0\` at \`T_safe\`)
+- **Opt-in async active-active CRDTs (eventual AP):** \`478,126.0\` (\`fsync=false\`) and \`69,939.4\` (\`fsync=true\`) merged mutations/s, \`1,000/1,000\` split-brain convergence, and \`96.84%\` sparse Range Merkle bandwidth savings
 
-## How a cluster scales from three nodes to thousands of ranges
+## How a cluster scales from three nodes to global multi-region
 
 ${distributedWalkthrough.map((step, i) => `${i + 1}. **${step.label.replace(/^\d+\.\s*/, "")}** (\`${step.code}\`): ${step.detail}`).join("\n")}
 
@@ -1088,7 +1107,7 @@ ${multiProtocolRows.map(row => `| \`${row.protocol}\` | ${row.topology} | **${ro
 
 ## Dynamic O(1) range sharding, 2,000-range SharedDB density, and off-leader seeding
 
-Multi-range \`SharedDB\` sharding (\`node.RangeManager\`, \`rangedir.SplitCoordinator\`, and \`node.RangeSeeder\`) is currently wired as an embedded Go library layer for building sharded storage nodes, while standalone \`treedb-node\` and \`treedb-controlplane\` daemons expose partition-level CLI and HTTP lifecycle management. All local \`[StartKey, EndKey)\` ranges share one ordered \`*treedb.DB\` (\`SharedDB\`) with zero per-range key prefixes, one \`safekeeper.Engine\` and \`GroupWALStore\`, one multiplexed \`TCPTransport\`, and a lock-free \`atomic.Pointer\` \`RangeCache\` (\`O(log R)\` lookup, \`0 allocs/op\`).
+Multi-range \`SharedDB\` sharding (\`node.RangeManager\`, \`rangedir.SplitCoordinator\`, and \`node.RangeSeeder\`) is exposed as a composable Go library layer for building sharded storage nodes, while standalone \`treedb-node\` and \`treedb-controlplane\` daemons expose partition-level CLI and HTTP lifecycle management. All local \`[StartKey, EndKey)\` ranges share one ordered \`*treedb.DB\` (\`SharedDB\`) with zero per-range key prefixes, one \`safekeeper.Engine\` and \`GroupWALStore\`, one multiplexed \`TCPTransport\`, and a lock-free \`atomic.Pointer\` \`RangeCache\` (\`O(log R)\` lookup, \`0 allocs/op\`).
 
 \`SplitBarrier\` (\`128 MiB\` default threshold) and \`MergeBarrier\` commit compact metadata barriers through Raft with zero user-key copies; stale writers receive \`RangeEpochMismatchError\` and retry in one hop. Bare-metal clusters default to direct P2P TCP seeding (\`P2PRangeStreamServer\`) with zero S3 dependency. With an optional S3 or R2 backend, \`RangeSeeder\` prefers caught-up follower staging (\`PreferFollowerStaging\` defaults to \`true\`, \`MaxFollowerLag = 64\`). Because \`AllowPrimaryFallback\` defaults to \`true\`, off-leader-only zero-leader-byte staging requires setting \`AllowPrimaryFallback\` to \`false\` with a caught-up follower and \`HasCaughtUpFollower\` callback. In the seeding rows below, *leader p99 delta* compares foreground leader write p99 during hydration against the pre-seeding baseline.
 
@@ -1096,7 +1115,7 @@ Multi-range \`SharedDB\` sharding (\`node.RangeManager\`, \`rangedir.SplitCoordi
 | --- | --- | --- | --- |
 ${shardingMetricsRows.map(row => `| **${row.benchmark}** | **${row.measurement}** | ${row.tail} | ${row.caveats} |`).join("\n")}
 
-**Simulator and scaling caveats:** The \`642.3 MB/s\` single-host and \`343.7 MB/s\` 3-node seeding rates were measured against a local TCP \`S3Sim\` simulator rather than live cloud R2 or S3 bandwidth. In the 3-node seeding runs (3 fresh clusters; \`343.7 MB/s\` hydrate, \`5.7 MB/s\` P2P, and \`328.4 ms\` staging are 3-run medians, while Run 1 \`-16.23%\` and Run 2 \`+9.65%\` are the two uncontended runs and Run 3 hit host contention), Node 2 co-hosted the staging follower, \`S3Sim\`, and the hydrating joiner on one NVMe drive. On the 24-range 3-node scaling run, every worker rotated across all 24 ranges (8 on Node 3 over a \`51.4 ms\` RTT link) with \`RF=3\` on \`N=3\` hosts, leaving CPU ~98% idle and bounding throughput to \`0.79×\` of the 1-range baseline.
+**Simulator and scaling caveats:** The \`642.3 MB/s\` single-host and \`343.7 MB/s\` 3-node seeding rates were measured against a local in-memory TCP S3-compatible simulator (\`S3Sim\`) rather than live cloud R2 or S3 bandwidth. In the 3-node seeding runs (3 fresh clusters; \`343.7 MB/s\` hydrate, \`5.7 MB/s\` P2P, and \`328.4 ms\` staging are 3-run medians, while Run 1 \`-16.23%\` and Run 2 \`+9.65%\` are the two uncontended runs and Run 3 hit host contention), Node 2 co-hosted the staging follower, \`S3Sim\`, and the hydrating joiner on one NVMe drive. On the 24-range 3-node scaling run, every worker rotated across all 24 ranges (8 on Node 3 over a \`51.4 ms\` RTT link) with \`RF=3\` on \`N=3\` hosts, leaving CPU ~98% idle and bounding throughput to \`0.79×\` of the 1-range baseline.
 
 [Deep dive: zero-copy B+Tree splits and R2 seeding](https://treedb.dev${distributedBlogLinks.rangeSplitsSeeding}) · [Sharding and auto-balancing guide](${distributedLinks.docSharding})
 
@@ -1106,7 +1125,7 @@ Safety constraints always execute before efficiency moves: dead-node recovery, d
 
 **Standalone vs. embedded control-plane notes:** Standalone \`treedb-node\` heartbeats carry partition metrics only; per-range \`RangeMetricsCollector\` delta heartbeats and \`FastLoopCadence\` / \`SlowLoopCadence\` hints apply in embedded Go callers. \`PlanReconcile\` invokes both planners on each reconciliation pass (default \`1s\`), and standalone \`treedb-controlplane\`'s remote executor falls back to epoch-advancing moves (\`PromoteReplicaWithReport\`, or \`AddReplica\` plus removal) unless an executor implements \`LeaseTransferExecutor\` or \`ReplicaLearnerMover\`.
 
-Measured as 3-run medians on a single bare-metal Linux NVMe host (\`AMD Ryzen 7 9700X\`, \`29 GiB\` RAM, \`2 TB\` NVMe; \`go1.26.0\`, \`CGO_ENABLED=0\`). Hotspot mitigation models three independent nodes on one host by limiting each co-located simulated node to 2 concurrent in-flight operations (\`perNodeCap = 2\`) under a matched open-loop Zipfian (\`s=1.05\`) workload at \`1.08×\` single-node capacity (\`c=64\`, \`80%\` linearizable reads, \`20%\` replicated writes). The \`3→5\` soak advances \`30 × 10s = 300s\` of simulated virtual-clock planner ticks over live foreground traffic (\`2.41 s\` wall-clock soak / \`~12 s\` per run, \`2.39%\` live EWMA QPS max skew):
+Measured as 3-run medians on a single bare-metal Linux NVMe host (\`AMD Ryzen 7 9700X\`, \`8 cores / 16 threads\`, \`29 GiB\` RAM, \`Samsung SSD 990 EVO 2 TB\` NVMe; \`go1.26.0\`, \`CGO_ENABLED=0\`). Hotspot mitigation models three independent nodes on one host by limiting each co-located simulated node to 2 concurrent in-flight operations (\`perNodeCap = 2\`) under a matched open-loop Zipfian (\`s=1.05\`) workload at \`1.08×\` single-node capacity (\`c=64\`, \`80%\` linearizable reads, \`20%\` replicated writes). The \`3→5\` soak advances \`30 × 10s = 300s\` of simulated virtual-clock planner ticks over live foreground traffic (\`2.41 s\` wall-clock soak / \`~12 s\` per run, \`2.39%\` live EWMA QPS max skew):
 
 | Scenario and durability | Latency or skew convergence | Moves and data copied | Soak and integrity verification |
 | --- | --- | --- | --- |
@@ -1120,7 +1139,7 @@ Object storage is opt-in and per-range auto-tiering defaults to off (\`virtuallo
 
 When enabled in the embedded multi-range layer, idle ranges at or below \`DemoteMaxQPS = 0.01\` for \`ColdIdleThreshold = 15m\` (outside a \`5m\` \`Cooldown\`) demote online from Raft to \`loglet/s3cas\` and reclaim local space via \`PurgeRangeKeys\`; sustained traffic reaching \`HotPromoteQPS = 10.0\` promotes them back. Cold ranges mount lazily through \`objstore.OpenHybridSnapshot\` backed by \`NodeColdCache\` (shared RAM \`SharedRangeBlockCache\` + opt-in NVMe \`DiskRangeBlockCache\`). Standalone \`treedb-node -mode=cloud-cold\` opens \`s3cas\` without wiring a snapshot-cut trigger (enforcing the \`64\`-segment / \`32 MiB\` bounded cold WAL thresholds requires \`BoundedColdWALCompactor\` or an embedded compaction callback). Likewise, standalone \`treedb-node -role=query-only\` creates \`QueryOnlyHostManager\` without a \`RangeCache\` (embedded callers supply \`RangeCache\` for \`ExecutePlan\`), leaves \`ColdCacheConfig.DiskDir\` unset (RAM-only block cache unless configured in Go), disables wire listeners, rejects writes with \`node.ErrQueryOnlyReadOnly\`, and mounts no \`PartitionHost\` (HTTP \`POST /v1/kv/read\` forwards via the Control Plane or returns HTTP \`503\` without one).
 
-All measurements below ran on a single bare-metal Linux NVMe host (\`AMD Ryzen 7 9700X\`, \`29 GiB\` RAM, \`2 TB\` NVMe, \`fsync=true\`) against a local TCP \`S3Sim\` emulator configured at \`4.0 ms\` PUT and \`2.0 ms\` GET rather than live cloud AWS S3 or Cloudflare R2. Warm cache hit rate was \`100.0%\` with \`0\` full-object \`/objects/\` GETs on mount across all three scales:
+All measurements below ran on a single bare-metal Linux NVMe host (\`AMD Ryzen 7 9700X\`, \`29 GiB\` RAM, \`2 TB\` NVMe, \`fsync=true\`) against a local in-memory TCP S3-compatible simulator (\`S3Sim\`) configured at \`4.0 ms\` PUT and \`2.0 ms\` GET rather than live cloud AWS S3 or Cloudflare R2. Warm cache hit rate was \`100.0%\` with \`0\` full-object \`/objects/\` GETs on mount across all three scales:
 
 ### Lazy cold mount scaling and NodeColdCache speedup (\`S3Sim\` \`4 ms PUT / 2 ms GET\`)
 
@@ -1142,6 +1161,74 @@ On the \`4.00 GiB\` dataset, demotion plus \`PurgeRangeKeys\` first reduced loca
 
 [Optional S3/R2 cold-tiering guide](${distributedLinks.docColdTiering}) · [Object storage snapshot architecture](https://treedb.dev/object-storage#three-tiers)
 
+## Distributed ACID transactions (1-RTT Parallel Commit, SSI & SI)
+
+Single-range Raft serializes writes within one shard, while multi-shard transfers and inventory reservations span several ranges. \`treedb-distributed\` runs cross-shard ACID transactions in pure Go (\`CGO_ENABLED=0\`) over standard NTP clocks using Hybrid Logical Clocks (\`hlc.Clock\`, default \`250 ms\` uncertainty bound with \`hlc.OffsetMonitor\` majority-median self-fencing), 256-stripe per-key latches (\`LatchManager\`), MVCC write intents (\`txn.IntentStore\`), deadlock-free Wound-Wait queuing (\`IntentWaitQueue\`), and 1-RTT Parallel Commit (\`txn.TxnCoordinator\`).
+
+Single-shard writes execute in one phase through \`CommitSingleRange\`. Multi-shard writes pipeline participant \`StageIntentBatch\` RPCs in parallel with writing the anchor \`TxnRecord\` in state \`STAGING\`, acknowledging the client after one consensus round-trip and resolving intents asynchronously off the critical path. If a coordinator crashes mid-\`STAGING\`, readers invoke \`RecoverStagingTxn\` and \`ProbeOrPreventIntent\` to either roll forward to \`COMMITTED\` or fence missing participants with a durable \`PreventIntentGuard\` tombstone before rolling back. Transactions default to Serializable Snapshot Isolation (\`SERIALIZABLE\` / \`SSI\`) with opt-in Snapshot Isolation (\`REPEATABLE READ\` / \`SI\`) and map retryable conflicts across PostgreSQL v3 (\`gateway.NewDistributedPGServer\` → \`SQLSTATE 40001\`), MongoDB wire (\`gateway.NewMongoMultiShardTxnAdapter\` → \`TransientTransactionError\`), and NativeWire (\`gateway.NewNativeTxnHandler\` → \`collections.ErrTxnConflict\` or \`txn.IsRetryableConflict\`).
+
+**Standalone vs. library boundary:** Multi-range distributed transactions (\`hlc\`, \`txn\`, \`hlc.OpenClockSource\` for optional pure-Go AWS ClockBound v2 or Linux PTP \`adjtimex\` bounds, and distributed gateway adapters) are Go library APIs. Peer clock-offset self-fencing via \`hlc.OffsetMonitor\` requires application integration (calling \`CheckHealthy\` on the serving path). The standalone \`treedb-node\` daemon runs single-partition Raft on its wire listeners and does not expose a \`-clock-source\` CLI flag.
+
+Measured on bare-metal Linux NVMe (\`AMD Ryzen 7 9700X\`, \`8 cores / 16 threads\`, \`29 GiB\` RAM, \`Samsung SSD 990 EVO 2 TB\` NVMe; \`go1.26.0\`, \`CGO_ENABLED=0\`). In the contended flash-sale rows, *attempted txns* counts total checkout and restock attempts, *out-of-stock* counts valid reads observing \`qty == 0\`, and *retried conflict aborts* counts serialization or wound retries (\`0\` fatal errors):
+
+| Workload and durability | Latency (p50 / p99) | Throughput or path | Verification and caveats |
+| --- | --- | --- | --- |
+${distributedTxnRows.map(row => `| **${row.workload}** | **${row.latency}** | ${row.throughput} | ${row.verification} |`).join("\n")}
+
+**Profiling and latch caveats:** Under \`fsync=true\` on the \`8R + 2W\` workload, \`SI\` still eliminated all \`8,583\` \`RefreshReadSpans\` RPCs, but mutex profiling showed \`98.0%\` (\`1,190.68 s / 1,214.80 s\`) of wait time on \`LatchGuard\` held across unbatched per-call \`CommitDurable\` \`fdatasync\` calls. Prefer point reads (\`AcquirePoint\`) over broad read-write range scans (\`AcquireSpan\`) on hot OLTP keyspaces: switching background readers to point lookups cut \`fsync=false\` mutex delay by \`291×\` (\`638.46 s → 2.19 s\`) because span latches drain all 256 point stripes.
+
+[Deep dive: 1-RTT distributed transactions and zero-copy branching](https://treedb.dev${distributedBlogLinks.distributedTxnsBranching}) · [Distributed ACID transactions guide](${distributedLinks.docTransactions})
+
+## S3/R2 PITR, zero-copy branching, and stateless query-only OLAP
+
+With an S3 or Cloudflare R2 backend configured, \`controlplane.PITRBranchManager\` publishes incremental copy-on-write range snapshots under content-addressed \`<prefix>/objects/<sha256>\` keys and archives CRC32C/SHA-256 verified WAL segments under \`<prefix>/wal/<RangeID>/...\` so snapshot garbage collection never sweeps active WAL history. \`RestoreAsOf\` / \`RestoreDatabaseAsOf\` restores every range to a consistent \`hlc.Timestamp\` (requiring complete archived WAL coverage between the selected base snapshot and \`TargetHLC\`) by rolling forward committed 1-RTT transactions and stripping uncommitted intents. \`CloneDatabaseZeroCopy\` creates an independent writable database branch by copying lightweight range manifests with zero data-blob copies; its optional \`AsOfHLC\` field acts as a snapshot-selection bound without WAL replay.
+
+**API, query-worker, and GC boundaries:** \`controlplane.PITRBranchManager\`, \`distexec\` (\`ScatterGatherIterator\`, \`ScannerPushdownExecutor\`, and \`DistributedHybridSearch\` combining two-pass global-IDF BM25 with HNSW RRF under a fail-closed \`32 MiB\` \`MemoryBudget\`), and analytical \`GROUP BY\` / hybrid-search offload via \`Node.QueryOnlyManager()\` / \`QueryOnlyHostManager\` (configuring \`QueryOnlyConfig.RangeCache\` and branch \`Database\`/prefix or \`ManifestKeyForRange\`) are Go library APIs; there is no SQL \`CLONE DATABASE\` parser in \`gateway/\` yet. Standalone \`treedb-node -role=query-only\` enforces write rejection (\`ErrQueryOnlyReadOnly\`) and forwards HTTP \`/v1/kv/read\` via Control Plane, but registers no analytical HTTP routes and initializes \`QueryOnlyHostManager\` without a \`RangeCache\`. For remote GC safety, pass \`PITRRetention\` explicitly to \`MultiRootGC\` (leaving \`MultiRootGCOptions.PITRRetention\` at \`0\` does not default to \`24h\`; only \`PinnedSnapshotIDs\` defaults \`<= 0\` to \`24h\`), and pass \`PITRBranchManager.PinnedSnapshotIDs()\` whenever running \`objstore.GarbageCollectRemote\`.
+
+Measured on bare-metal Linux NVMe (\`AMD Ryzen 7 9700X\`, \`29 GiB\` RAM, \`2 TB\` NVMe; \`go1.26.0\`, \`CGO_ENABLED=0\`) against a local in-memory TCP S3-compatible simulator (\`S3Sim\`, \`4.0 ms\` PUT / \`2.0 ms\` GET) rather than live cloud S3 or R2:
+
+| Scenario and configuration | Measured latency or OLTP impact | Data copied or OLTP isolation | Verification and profiling notes |
+| --- | --- | --- | --- |
+${pitrQueryOnlyRows.map(row => `| **${row.scenario}** | **${row.latency}** | ${row.isolation} | ${row.audit} |`).join("\n")}
+
+[Read the branching and query-only isolation walkthrough](https://treedb.dev${distributedBlogLinks.distributedTxnsBranching}) · [PITR, branching, and query-only workers guide](${distributedLinks.docBranching})
+
+## Multi-region topologies, WAN muxing, and S3/R2 disaster recovery
+
+Hierarchical node localities (\`controlplane.ParseLocality\`, such as \`region=us-east,zone=us-east-1a,rack=r3\`) pair with four declarative placement modes: \`REGIONAL\` (\`SURVIVE ZONE\`, 3 local voters, 0 WAN hops), \`REGIONAL BY ROW\` (automatic \`O(1)\` region-prefix splits via \`rangedir.EnsureRegionPrefixSplits\` pinning each user slice to its home region), \`GLOBAL\` (3 home voters plus non-voting learners serving sub-millisecond local \`SafeTime\` reads in every remote region), and \`SURVIVE REGION\` \`2+2+1\` (2 primary voters, 2 nearest-secondary voters, and 1 zero-TreeDB WAL-only witness voter surviving full-region loss with \`RPO = 0\`). For unpinned tables, \`PlanFollowTheWorkload\` migrates leaseholder affinity once a region holds \`70%\` of traffic for \`10m\`.
+
+Setting \`tcp.TCPConfig{EnableWANLanes: true}\` alongside a positive \`MaxBulkBytesPerSec\` activates \`MultiLanePeerPool\` and \`BulkPacer\`: an Express socket prioritizes \`ClassControl\` frames ahead of \`ClassOLTP\`, while a paced Bulk socket isolates \`ClassBulk\` snapshots and backs off automatically whenever control RTT exceeds \`2.0×\` EWMA baseline. Synchronous zero-data-loss region survival (\`RPO = 0\`) belongs to \`SURVIVE REGION\` (\`2+2+1\`). Clusters running \`SURVIVE ZONE\` for zero-WAN-RTT writes can opt into asynchronous disaster recovery (\`RPO = 0\` at \`T_safe\`, where commits acknowledged after \`T_safe\` can be lost on total region loss): embedded \`dr.AsyncWALShipper\` mirrors WAL segments and snapshots to a second region's bucket before failure, and \`treedb-controlplane dr-recover\` computes \`T_safe = min(ShippedClosedTimestamp)\`, fences the zombie primary via HTTP \`412\` CAS, and materializes recovered range directories for operators to mount and promote after isolating old-primary writers.
+
+**CLI vs. library and credential security boundaries:** Standalone \`treedb-node\` registers \`-az\` on the CLI rather than \`-locality\`; \`controlplane.ParseLocality\`, SQL locality DDL parsers, \`EnsureRegionPrefixSplits\`, \`PlanGeoPinnedPlacement\`, \`PlanFollowTheWorkload\`, \`tcp.TCPConfig{EnableWANLanes: true}\`, and \`dr.AsyncWALShipper\` are Go library APIs. The standalone \`treedb-controlplane dr-recover\` subcommand requires explicit \`-s3-region\`, \`-s3-access-key\`, and \`-s3-secret-key\` flags for \`s3://\` on \`-objstore\` (plus \`-dr-s3-region\`, \`-dr-s3-access-key\`, and \`-dr-s3-secret-key\` for \`-objstore-dr-mirror\`) because \`objstore.NewS3Backend\` does not read ambient AWS environment variables. Passing secrets as CLI flags exposes them in host process listings, so run \`dr-recover\` inside an isolated runner or call \`dr.ExecuteDRRecover\` from Go with credentials loaded from a mode \`0600\` file or KMS.
+
+Measured on single-host bare-metal Linux NVMe (\`AMD Ryzen 7 9700X\`, \`8 cores / 16 threads\`, \`29 GiB\` RAM, \`2 TB\` NVMe; \`go1.26.0\`, \`CGO_ENABLED=0\`, \`fsync=true\`, 5-run medians) over an emulated 3-region WAN (\`80 / 150 / 170 ms\` RTT, \`128 MiB/s\` shared loopback pipe) and two local in-memory TCP S3-compatible simulators (\`S3Sim\`, \`4.0 ms\` PUT / \`2.0 ms\` GET):
+
+| Multi-region scenario | Primary latency or RTO | Throughput or resource impact | Comparator and integrity audit |
+| --- | --- | --- | --- |
+${multiRegionRows.map(row => `| **${row.scenario}** | **${row.latency}** | ${row.impact} | ${row.audit} |`).join("\n")}
+
+**DR consistency and mirroring note:** Asynchronous S3/R2 DR guarantees \`RPO = 0\` at \`T_safe\` (every shipped-closed commit at or before \`T_safe\` is recovered with zero torn cross-shard transactions, while unshipped asymmetric writes above \`T_safe\` are stripped). Separate profiling showed \`AsyncWALShipper.MirrorRangeSnapshot\` holding \`flushMu\` across cross-bucket network copies (\`12.64 s\` cumulative mutex wait during 64-range setup), tracked for unlocked copy staging.
+
+[Deep dive: geo-pinned ranges, WAL-only witnesses, WAN muxing, and R2 DR](https://treedb.dev${distributedBlogLinks.multiRegionWitnessDr}) · [Multi-region topologies and DR guide](${distributedLinks.docMultiRegion})
+
+## Opt-in asynchronous active-active CRDTs
+
+**Consistency model boundary:** Every table and collection defaults to synchronous ACID (\`SERIALIZABLE\` or \`SNAPSHOT\`). \`ASYNC ACTIVE_ACTIVE\` is opt-in per table for AP workloads such as user profiles, shopping carts, feature flags, and distributed counters. It provides eventual bit-identical CRDT convergence with zero cross-region write coordination — never linearizable ACID or \`SSI\`. Keep financial ledgers, \`qty=1\` inventory, and unique-email constraints on synchronous ACID.
+
+Enabling a per-table conflict policy (\`LWW_ROW\`, \`LWW_FIELD\`, or \`CRDT\`) checks schema constraints automatically and fails closed with \`gateway.ErrConflictPolicyGuardrail\` if the table declares \`FOREIGN KEY\`/\`REFERENCES\`, secondary \`UNIQUE\`, or \`CHECK\` constraints unless \`FORCE\` is supplied explicitly. Convergent join-semilattice types in \`crdt/\` and \`asyncmm/\` (\`WholeRowLWW\`, \`FieldLWWEnvelope\`, \`PNCounter\`, \`ORSet\`, and \`CompositeCRDT\`, totally ordered by \`crdt.OriginStamp{Timestamp, RegionID, NodeID}\`) ship asynchronously via loop-free origin filtering in \`asyncmm.PeerReplicationShipper\` and heal long partitions past WAL retention via 256-bucket SipHash-2-4-128 \`asyncmm.RangeMerkleTree\` diffs (\`DiffAndRepairBuckets\`).
+
+**Standalone vs. library boundary:** \`crdt/\`, \`asyncmm/\`, and the \`gateway\` conflict-policy DDL parsers (\`ParseAsyncConflictPolicyDDL\`, \`ApplyAsyncConflictPolicyDDL\`, \`ApplyCollectionConflictPolicy\`) are Go library APIs; standalone \`treedb-node\` does not yet expose CLI flags for async active-active CRDTs. \`ApplyAsyncConflictPolicyDDL\` persists policy metadata; callers pass \`*TableSchemaConstraints\` for guardrail checks, wire \`PeerReplicationShipper\` with \`CommitHook\` and \`OriginStamp\`, and schedule \`DiffAndRepairBuckets\` anti-entropy explicitly.
+
+Measured on bare-metal Linux NVMe (\`AMD Ryzen 7 9700X\`, \`8 cores / 16 threads\`, \`29 GiB\` RAM, \`2 TB\` NVMe; \`go1.26.0\`, \`CGO_ENABLED=0\`, 5-run medians) across three simulated regions separated by an emulated \`150 ms\` WAN RTT:
+
+| Consistency mode and workload | Measured latency | Throughput or convergence | Parity and conflict audit |
+| --- | --- | --- | --- |
+${asyncCrdtRows.map(row => `| **${row.mode}** | **${row.latency}** | ${row.throughput} | ${row.convergence} |`).join("\n")}
+
+**Single-NVMe and allocation notes:** Under \`fsync=true\`, all three simulated regions wrote synchronously to one shared consumer NVMe drive, elevating per-commit latency (\`1.26 ms\` p50 / \`3.65 ms\` p99) compared to three physically independent regional disks. Separate heap profiling showed \`MergeCompositeCRDT\` and \`EncodeCompositeCRDT\` driving \`74.0%\` (\`571.10 MB\`) of same-key composite allocations, tracked for \`crdt.MergeScratch\` reuse.
+
+[Opt-in async active-active and CRDTs guide](${distributedLinks.docAsyncCrdts})
+
 ## Core capabilities
 
 | Capability | Packages and types | Implemented behavior and invariants |
@@ -1151,17 +1238,23 @@ ${raftFeatures.map(row => `| **${row.area}** | \`${row.components}\` | ${row.det
 ## Two-tier VirtualLog and zero-TOCTOU snapshots
 
 - **Monotonic epoch handoff:** \`virtuallog.VirtualLog\` and \`EpochCoordinator\` own a monotonic epoch sequence per partition. \`Promote\` and \`Demote\` seal epoch E, replay committed tail records into \`StateApplier\`, export a CAS-fenced copy-on-write snapshot cut, and open epoch E+1 while fencing stale owners.
-- **Zero-TOCTOU ETag fencing and GC safety:** \`PartitionHost\` passes the exact ETag returned by \`replication.InstallSnapshotCutWithPrefix\` as \`ExpectedETag\` into \`ExportSnapshotCut\` (\`If-None-Match: *\` on empty mounts). \`loglet/s3cas\` stores WAL segments under \`<prefix>/wal/...\` so \`objstore.GarbageCollectRemote\` never sweeps active WAL objects.
+- **Zero-TOCTOU ETag fencing and GC safety:** \`PartitionHost\` passes the exact ETag returned by \`replication.InstallSnapshotCutWithPrefix\` as \`ExpectedETag\` into \`ExportSnapshotCut\` (\`If-None-Match: *\` on empty mounts). \`loglet/s3cas\` and \`PITRBranchManager\` store WAL segments under \`<prefix>/wal/...\` so \`objstore.GarbageCollectRemote\` never sweeps active or archived WAL objects.
 
-## Current scope and excluded capabilities
+## Standalone binaries vs. composable Go library layers
 
-| Area | Included today | Outside current scope |
+| Layer | Available today | Explicit boundaries and follow-up work |
 | --- | --- | --- |
 ${scopeBoundaryRows.map(row => `| **${row.area}** | ${row.included} | ${row.excluded} |`).join("\n")}
 
+## Verified bare-metal benchmark scorecards
+
+| Benchmark suite | Hardware and durability | Verified headline results | Source |
+| --- | --- | --- | --- |
+${distributedScorecards.map(row => `| **${row.suite}** | ${row.environment} | ${row.headline} | [${row.sourceLabel}](${row.href}) |`).join("\n")}
+
 ## Bare-metal Raft WAL benchmarks (\`main@${distributedMeta.revision}\`, 52 runs, 0 errors)
 
-Measured across a 3-node bare-metal Linux NVMe cluster (Node 1: \`AMD Ryzen 7 9700X\`, Node 2: \`Intel Core i5-11400F\`, and Node 3: \`Intel Core Ultra 5 225F\`) over **${distributedMeta.matrixRuns} full-matrix runs** at revision \`${distributedMeta.revision}\` with **0 errors**. Replacing \`fallocate(0)\` with geometric chunked zero-fill, fusing synced writes into Linux \`pwritev2(RWF_DSYNC)\`, and batching proposals via fire-and-forget enqueue lifted 1-node durable Raft (\`c=64\`) to **${distributedMeta.oneNodeSyncC64}** (\`p50 ${distributedMeta.oneNodeSyncC64P50}\`, \`p95 ${distributedMeta.oneNodeSyncC64P95}\`), **${distributedMeta.oneNodeSpeedupVsWave0}** faster than the initial baseline (\`${distributedMeta.baselineRevision}\`), **${distributedMeta.oneNodeSpeedupVsWave2}** faster than the relaxed-WAL baseline (\`${distributedMeta.wave2Revision}\`), and **${distributedMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync TreeDB** (${distributedMeta.bareNonRaftSyncC64}) because Safekeeper group-commits concurrent writers into one synced extent write. Unlike the multi-protocol and sharding runs above (which used the wired \`1.31 ms\` LAN link between Nodes 1 and 2), this WAL qualification matrix ran across the lab's shared Wi-Fi link.
+Measured across a 3-node bare-metal Linux NVMe cluster (Node 1: \`AMD Ryzen 7 9700X\`, Node 2: \`Intel Core i5-11400F\`, and Node 3: \`Intel Core Ultra 5 225F\`) over **${distributedMeta.matrixRuns} full-matrix runs** at revision \`${distributedMeta.revision}\` with **0 errors**. Replacing \`fallocate(0)\` with geometric chunked zero-fill, fusing synced writes into Linux \`pwritev2(RWF_DSYNC)\`, and batching proposals via fire-and-forget enqueue lifted 1-node durable Raft (\`c=64\`, \`fsync=true\`) to **${distributedMeta.oneNodeSyncC64}** (\`p50 ${distributedMeta.oneNodeSyncC64P50}\`, \`p95 ${distributedMeta.oneNodeSyncC64P95}\`), **${distributedMeta.oneNodeSpeedupVsWave0}** faster than the initial baseline (\`${distributedMeta.baselineRevision}\`), **${distributedMeta.oneNodeSpeedupVsWave2}** faster than the relaxed-WAL baseline (\`${distributedMeta.wave2Revision}\`), and **${distributedMeta.oneNodeAdvantageOverNonRaft} faster than bare non-Raft sync TreeDB** (${distributedMeta.bareNonRaftSyncC64}) because Safekeeper group-commits concurrent writers into one synced extent write. Unlike the multi-protocol and sharding runs above (which used the wired \`1.31 ms\` LAN link between Nodes 1 and 2), this WAL qualification matrix ran across the lab's shared Wi-Fi link.
 
 Cells show throughput in \`ops/s\` with median (\`p50\`) latency in parentheses (and \`p95\` where noted).
 
@@ -1182,9 +1275,9 @@ ${controlCompactRows.map(row => `| **${row.layer}** | ${row.c1} | ${row.c16} | *
 - **Local NVMe stack:** In the matched control run, full durable 1-node \`treedb-node\` (${distributedMeta.oneNodeControlSyncC64}) achieved ${distributedMeta.oneNodeControlEfficiencyVsNoop} of synced no-op Raft (${distributedMeta.noopRaftDiskSyncC64}, a ${distributedMeta.oneNodeControlDeltaVsNoop} delta) while beating bare non-Raft sync (${distributedMeta.bareNonRaftControlSyncC64}) by ${distributedMeta.oneNodeControlAdvantageOverNonRaft}. Without disk sync, in-memory no-op Raft reached ${distributedMeta.noopRaftMemC64} (3.43× lift). At \`c=1\`, synced p50 (${distributedMeta.oneNodeSyncC1P50}) sat within 26 µs of raw NVMe \`fdatasync\` (\`0.724 ms\`), with p95 cut ${distributedMeta.oneNodeC1P95ReductionVsWave2} from ${distributedMeta.oneNodeWave2C1P95} to ${distributedMeta.oneNodeSyncC1P95}.
 - **Multi-node Wi-Fi ceiling:** In this WAL qualification matrix, the three lab hosts communicated over a shared consumer Wi-Fi AP where raw \`tcp-ping\` exposed 802.11 idle power-save sleep (99.7 ms DTIM idle RTT on Nodes 1-to-3; 20.0 ms on Nodes 1-to-2). On two nodes at \`c=64\`, synced no-op Raft (5,180 ops/s, 11.48 ms) added only 0.16 ms (1.5%) over in-memory no-op Raft (5,259 ops/s). On three nodes, half-duplex Wi-Fi airtime contention capped in-memory no-op Raft at 3,893 ops/s, and full \`treedb-node\` (2,767 ops/s synced; 3,842 ops/s unsynced) captured 90.6% and 98.7% of those ceilings.
 
-## Seeded simulation and crash recovery testing
+## Seeded simulation, Jepsen Elle, and crash recovery testing
 
-- \`sim/\` and \`loglet/safekeeper\` run seeded simulation tests (\`go-dst-kit\` + \`dstlint -only map-order\`) covering leader crashes, minority partitions, message drops and reorders, S3 HTTP 412 fencing, GC safety, online Hot↔Cold epoch handoff, and failover retry liveness.
+- \`sim/\` and \`loglet/safekeeper\` run seeded simulation tests (\`go-dst-kit\` + \`dstlint -only map-order\`) covering leader crashes, minority partitions, message drops and reorders, S3 HTTP 412 fencing, GC safety, online Hot↔Cold epoch handoff, and failover retry liveness. Distributed transaction and \`2+2+1\` region-kill suites verify Porcupine linearizability and Jepsen \`Elle\` (\`rw-register\` + \`list-append\`) histories with zero anomalies.
 - \`wal_prealloc_test.go\` verifies written-extent chunk growth, seccomp \`EPERM\` and runtime \`RWF_DSYNC\` fallbacks, unsynced-prefix poisoning on writeback errors, deferred boundary commit-only frames, and 0/1/2/3-byte torn CRC trailer recovery on oversized appends while keeping complete corrupt frames fail-closed.
 
 ## Build and run a local 3-node multi-protocol cluster
@@ -1207,7 +1300,15 @@ When opting into object storage for cold tiering or off-leader seeding, store bu
 ${distributedCommands.optInColdStore}
 \`\`\`
 
-[treedb-distributed](${distributedLinks.repo}) · [README](${distributedLinks.readme}) · [Architecture](${distributedLinks.docArchitecture}) · [Multi-protocol HA & mTLS](${distributedLinks.docMultiProtocol}) · [Sharding & auto-balancing](${distributedLinks.docSharding}) · [S3/R2 cold tiering](${distributedLinks.docColdTiering}) · [loglet/safekeeper](${distributedLinks.safekeeper}) · [loglet/s3cas](${distributedLinks.s3cas}) · [virtuallog](${distributedLinks.virtuallog}) · [controlplane](${distributedLinks.controlplane}) · [sim/](${distributedLinks.sim}) · [Dependency firewall](${distributedLinks.firewall}) · [Object storage](https://treedb.dev/object-storage.md) · [Benchmarks](https://treedb.dev/benchmarks.md) · [Verification](https://treedb.dev/verification.md)
+### Inspect a cross-region S3/R2 DR frontier (\`treedb-controlplane dr-recover -dry-run\`)
+
+Check the global consistent \`T_safe\` frontier with \`-dry-run\` before executing a fenced cutover. For \`s3://\` URIs, pass explicit \`-s3-region\`, \`-s3-access-key\`, and \`-s3-secret-key\` (and \`-dr-s3-*\` for the mirror) inside an isolated runner because CLI credential flags appear in host process listings, or invoke \`dr.ExecuteDRRecover\` from Go with mode \`0600\` credentials.
+
+\`\`\`sh
+${distributedCommands.drRecoverDryRun}
+\`\`\`
+
+[treedb-distributed](${distributedLinks.repo}) · [README](${distributedLinks.readme}) · [Architecture](${distributedLinks.docArchitecture}) · [Multi-protocol HA & mTLS](${distributedLinks.docMultiProtocol}) · [Sharding & auto-balancing](${distributedLinks.docSharding}) · [S3/R2 cold tiering](${distributedLinks.docColdTiering}) · [Distributed ACID transactions](${distributedLinks.docTransactions}) · [PITR, branching & query workers](${distributedLinks.docBranching}) · [Multi-region topologies & DR](${distributedLinks.docMultiRegion}) · [Async active-active CRDTs](${distributedLinks.docAsyncCrdts}) · [loglet/safekeeper](${distributedLinks.safekeeper}) · [loglet/s3cas](${distributedLinks.s3cas}) · [virtuallog](${distributedLinks.virtuallog}) · [controlplane](${distributedLinks.controlplane}) · [sim/](${distributedLinks.sim}) · [Dependency firewall](${distributedLinks.firewall}) · [Object storage](https://treedb.dev/object-storage.md) · [Benchmarks](https://treedb.dev/benchmarks.md) · [Verification](https://treedb.dev/verification.md)
 `;
 
   const fullGuide = (name, pages) => [
@@ -1351,7 +1452,7 @@ ${harmonyLine("Dark", 3)}
 
   const llmsTxt = databaseGuide({ goGuide, moreGo, sourceGuide }).replace(
     /^- \[Distributed TreeDB:[^\n]+$/m,
-    `- [Distributed TreeDB: multi-protocol Raft HA, O(1) SharedDB sharding, two-speed auto-balancing, and optional S3/R2 cold tiering](https://treedb.dev/distributed.md) — ${distributedMeta.oneNodeSyncC64} 1-node durable Raft (${distributedMeta.oneNodeAdvantageOverNonRaft} vs. bare sync), ${distributedMeta.safeTimeReadOps} SafeTime follower reads (${distributedMeta.safeTimeReadP99} p99), ${distributedMeta.transferLeaderP99} leader transfer, 2,000 SharedDB ranges in ${distributedMeta.dense2kIncRss} incremental RSS, ${distributedMeta.reclaim4gPct} NVMe reclaimed on 80% cold demotion, and selfhosted / cloud-hot / cloud-cold / query-only modes`,
+    `- [Distributed TreeDB: Raft HA, O(1) sharding, 1-RTT ACID, S3/R2 branching, multi-region DR, and opt-in CRDTs](https://treedb.dev/distributed.md) — ${distributedMeta.oneNodeSyncC64} 1-node durable Raft (${distributedMeta.oneNodeAdvantageOverNonRaft} vs. bare sync), ${distributedMeta.safeTimeReadOps} SafeTime follower reads (${distributedMeta.safeTimeReadP99} p99), ${distributedMeta.parallelCommitP50} 3-shard 1-RTT ACID (${distributedMeta.parallelCommitRatio} 1-shard), ${distributedMeta.zeroCopyClone4g} zero-copy 4.00 GiB clone, ${distributedMeta.regionalWriteP50} 3-region local writes, ${distributedMeta.drCutoverRto} 64-range S3/R2 DR cutover, 478,126.0/69,939.4 (fsync=false/true) CRDT merged mut/s, and selfhosted / cloud-hot / cloud-cold / query-only modes`,
   );
 
   return [

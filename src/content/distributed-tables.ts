@@ -1,13 +1,18 @@
 import type { TableData } from "../data/table";
 import {
+  asyncCrdtRows,
   balancerResultsRows,
   coldMountRows,
   controlCompactRows,
   deploymentModes,
   distributedMeta,
+  distributedScorecards,
+  distributedTxnRows,
   haOperationsRows,
   multiProtocolRows,
+  multiRegionRows,
   nvmeReclamationRows,
+  pitrQueryOnlyRows,
   raftFeatures,
   scopeBoundaryRows,
   shardingMetricsRows,
@@ -148,8 +153,80 @@ export const nvmeReclamationTable: TableData = {
   ]),
 };
 
+export const distributedTxnTable: TableData = {
+  caption: "1-RTT Parallel Commit latency, 100,000-txn qty=1 flash-sale with Jepsen Elle, and SI vs. SSI throughput",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Workload and durability",
+    "Latency (p50 / p99)",
+    "Throughput or path",
+    "Verification and caveats",
+  ],
+  rows: distributedTxnRows.map(row => [
+    [["strong", row.workload]],
+    [["strong", row.latency]],
+    row.throughput,
+    row.verification,
+  ]),
+};
+
+export const pitrQueryOnlyTable: TableData = {
+  caption: "Zero-copy 4.00 GiB CloneDatabaseZeroCopy and OS-isolated query-only OLAP impact on local S3Sim",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Scenario and configuration",
+    "Measured latency or OLTP impact",
+    "Data copied or OLTP isolation",
+    "Verification and profiling notes",
+  ],
+  rows: pitrQueryOnlyRows.map(row => [
+    [["strong", row.scenario]],
+    [["strong", row.latency]],
+    row.isolation,
+    row.audit,
+  ]),
+};
+
+export const multiRegionTable: TableData = {
+  caption: "Emulated 3-region WAN active-active writes, global learner reads, 2+2+1 witness failover, WAN muxing, and DR cutover",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Multi-region scenario",
+    "Primary latency or RTO",
+    "Throughput or resource impact",
+    "Comparator and integrity audit",
+  ],
+  rows: multiRegionRows.map(row => [
+    [["strong", row.scenario]],
+    [["strong", row.latency]],
+    row.impact,
+    row.audit,
+  ]),
+};
+
+export const asyncCrdtTable: TableData = {
+  caption: "Opt-in async active-active CRDT latency vs. synchronous SSI, batch merge throughput, 1,000-seed convergence, and Range Merkle heal",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Consistency mode and workload",
+    "Measured latency",
+    "Throughput or convergence",
+    "Parity and conflict audit",
+  ],
+  rows: asyncCrdtRows.map(row => [
+    [["strong", row.mode]],
+    [["strong", row.latency]],
+    row.throughput,
+    row.convergence,
+  ]),
+};
+
 export const raftFeaturesTable: TableData = {
-  caption: "Implemented distributed consensus, multi-protocol, sharding, balancing, and tiering capabilities",
+  caption: "Implemented distributed consensus, multi-protocol, sharding, ACID, branching, multi-region, and CRDT capabilities",
   stickyFirst: false,
   variant: "standard",
   columns: [
@@ -165,18 +242,36 @@ export const raftFeaturesTable: TableData = {
 };
 
 export const scopeBoundaryTable: TableData = {
-  caption: "Current distributed TreeDB scope and excluded multi-region or cross-range capabilities",
+  caption: "Standalone binary boundaries, composable Go library layers, and tracked profiling follow-ups",
   stickyFirst: false,
   variant: "standard",
   columns: [
-    "Area",
-    "Included today",
-    "Outside current scope",
+    "Layer",
+    "Available today",
+    "Explicit boundaries and follow-up work",
   ],
   rows: scopeBoundaryRows.map(row => [
     [["strong", row.area]],
     row.included,
     row.excluded,
+  ]),
+};
+
+export const distributedScorecardsTable: TableData = {
+  caption: "Verified bare-metal benchmark scorecards published in tree-db/treedb-bench",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Benchmark suite",
+    "Hardware and durability",
+    "Verified headline results",
+    "Source",
+  ],
+  rows: distributedScorecards.map(row => [
+    [["strong", row.suite]],
+    row.environment,
+    row.headline,
+    [["link", row.href, row.sourceLabel, "external"]],
   ]),
 };
 

@@ -114,12 +114,12 @@ const metadata = {
     </Section>
     <Section id="distributed" variant="compact">
       <Kicker>Distributed TreeDB · treedb-distributed</Kicker>
-      <h2>Replicate across nodes with pure-Go Raft</h2>
-      <p>Pair Apache-2.0 <code>{distributedMeta.raftLibrary}</code> Safekeeper quorums with serverless S3 CAS logs under one monotonic <code>VirtualLog</code>. Written-extent zero-fill and fused Linux <code>pwritev2(RWF_DSYNC)</code> reach <strong>{distributedMeta.oneNodeSyncC64}</strong> durable synced writes on 1-node NVMe (<strong>{distributedMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare non-Raft sync and <strong>{distributedMeta.oneNodeControlEfficiencyVsNoop}</strong> of the synced no-op Raft control).</p>
-      <Metrics label="Distributed TreeDB Raft summary" items={compactDistributedMetrics} />
+      <h2>Replicate, shard, and span regions in pure Go</h2>
+      <p>Run bare-metal WAL-only Raft (<code>{distributedMeta.raftLibrary}</code>) with zero S3 required, or opt into S3 and Cloudflare R2 cold tiering, zero-copy database branching, and cross-region disaster recovery. Written-extent <code>pwritev2(RWF_DSYNC)</code> reaches <strong>{distributedMeta.oneNodeSyncC64}</strong> on 1-node durable Raft (<code>fsync=true</code>, <strong>{distributedMeta.oneNodeAdvantageOverNonRaft}</strong> faster than bare sync), 3-shard 1-RTT ACID commits in <strong>{distributedMeta.parallelCommitP50}</strong> p50 (<strong>{distributedMeta.parallelCommitRatio}</strong> 1-shard at 40 ms RTT), <code>REGIONAL BY ROW</code> writes hit <strong>{distributedMeta.regionalWriteP50}</strong> p50 across 3 emulated regions, and zero-copy <code>4.00 GiB</code> clones finish in <strong>{distributedMeta.zeroCopyClone4g}</strong> (local S3-compatible simulator).</p>
+      <Metrics label="Distributed TreeDB summary" items={compactDistributedMetrics} />
       <Group layout="row">
-        <a href="/distributed#features">Raft features and deployment modes →</a>
-        <a href="/distributed#benchmarks">Wave 3 benchmarks and controls →</a>
+        <a href="/distributed#features">Distributed capabilities and modes →</a>
+        <a href="/distributed#benchmarks">Scorecards and bare-metal benchmarks →</a>
         <a href="/distributed#quickstart">Run a local 3-node cluster →</a>
       </Group>
     </Section>

@@ -1,6 +1,7 @@
 // Single source of truth for Distributed TreeDB architecture, multi-protocol HA,
 // dynamic range sharding, two-speed auto-balancing, optional S3/R2 cold tiering,
-// and bare-metal benchmark measurements.
+// 1-RTT distributed ACID (SSI/SI), S3/R2 PITR & zero-copy branching, multi-region
+// topologies & DR, opt-in async active-active CRDTs, and bare-metal benchmarks.
 // Shared by src/pages/distributed.astro, src/content/distributed-tables.ts,
 // src/pages/index.astro, src/pages/benchmarks.astro, scripts/markdown.mjs,
 // scripts/search/build-corpus.mjs, and test/distributed.test.mjs.
@@ -12,6 +13,10 @@ export const distributedLinks = {
   docMultiProtocol: "https://github.com/tree-db/treedb-distributed/blob/main/docs/multi-protocol-ha-mtls.md",
   docSharding: "https://github.com/tree-db/treedb-distributed/blob/main/docs/sharding-and-autobalancing.md",
   docColdTiering: "https://github.com/tree-db/treedb-distributed/blob/main/docs/s3-r2-cold-tiering.md",
+  docTransactions: "https://github.com/tree-db/treedb-distributed/blob/main/docs/distributed-transactions-ssi-si.md",
+  docBranching: "https://github.com/tree-db/treedb-distributed/blob/main/docs/s3-r2-branching-and-query-workers.md",
+  docMultiRegion: "https://github.com/tree-db/treedb-distributed/blob/main/docs/multi-region-topologies-and-dr.md",
+  docAsyncCrdts: "https://github.com/tree-db/treedb-distributed/blob/main/docs/async-active-active-crdts.md",
   safekeeper: "https://github.com/tree-db/treedb-distributed/tree/main/loglet/safekeeper",
   s3cas: "https://github.com/tree-db/treedb-distributed/tree/main/loglet/s3cas",
   virtuallog: "https://github.com/tree-db/treedb-distributed/tree/main/virtuallog",
@@ -23,6 +28,8 @@ export const distributedLinks = {
 export const distributedBlogLinks = {
   raftFollowerReads: "/blog/sub-millisecond-follower-reads-pure-go-raft",
   rangeSplitsSeeding: "/blog/zero-copy-btree-range-splits-and-r2-seeding",
+  distributedTxnsBranching: "/blog/one-rtt-distributed-transactions-and-s3-branching",
+  multiRegionWitnessDr: "/blog/multi-region-active-active-wal-witnesses-and-r2-dr",
 };
 
 export const distributedMeta = {
@@ -30,6 +37,7 @@ export const distributedMeta = {
   baselineRevision: "88b4e50a",
   wave2Revision: "e3c2df8e",
   docsRevision: "9b3d2aa1",
+  distributedSuiteRevision: "362dec21",
   goVersion: "Go 1.26+",
   raftLibrary: "go.etcd.io/raft/v3",
   totalRuns: 107,
@@ -59,23 +67,32 @@ export const distributedMeta = {
   transferLeaderP99: "20.27 ms",
   dense2kIncRss: "42.71 MiB",
   reclaim4gPct: "99.89%",
+  parallelCommitP50: "42.94 ms",
+  parallelCommitRatio: "1.006×",
+  flashSaleOps: "70,081.6 ops/s",
+  zeroCopyClone4g: "13.26 ms",
+  regionalWriteP50: "4.65 ms",
+  globalReadMaxP99: "0.039 ms",
+  drCutoverRto: "3.080 s",
+  crdtMergeRelaxed: "478,126.0 mut/s",
+  crdtMergeDurable: "69,939.4 mut/s",
 };
 
 /** @type {readonly (readonly [string, string, string])[]} */
 export const distributedHeadlineMetrics = [
-  ["38,780 ops/s", "1-node durable Raft (c=64) · +25.9% vs. bare sync", "#benchmarks"],
-  ["298k reads/s", "SafeTime follower reads · 0.317 ms p99 · 0 ReadIndex RPCs", "#protocols"],
-  ["20.27 ms p99", "3-node planned leader transfer · 0 lost writes", "#protocols"],
-  ["42.71 MiB", "2,000 ranges on 1 SharedDB · +12 open FDs · 22 goroutines", "#sharding"],
-  ["99.89%", "NVMe reclaimed on 80% cold demotion (4.00 GiB dataset)", "#cold-tiering"],
+  ["38,780 ops/s", "1-node durable Raft (c=64, fsync=true) · +25.9% vs. bare sync", "#benchmarks"],
+  ["42.94 ms p50", "3-shard 1-RTT ACID (1.006× 1-shard at 40 ms RTT, fsync=true)", "#transactions"],
+  ["13.26 ms", "Zero-copy 4.00 GiB clone · 0 data bytes copied (local S3-compatible simulator)", "#branching"],
+  ["4.65 ms p50", "3-region local writes (0 WAN hops, fsync=true) · 0.039 ms p99 global reads", "#multiregion"],
+  ["478k mut/s", "Async CRDT merge (fsync=false; 69.9k fsync=true) · 1,000/1,000 converged", "#crdts"],
 ];
 
 /** @type {readonly (readonly [string, string, string])[]} */
 export const compactDistributedMetrics = [
-  ["38,780 ops/s", "1-node durable Raft (c=64)", "/distributed#benchmarks"],
-  ["298k reads/s", "SafeTime follower reads (0.317 ms p99)", "/distributed#protocols"],
-  ["42.71 MiB", "2,000 ranges on 1 SharedDB (+12 FDs)", "/distributed#sharding"],
-  ["4 modes", "Self-hosted, Cloud-Hot, Cold CAS, Query-Only", "/distributed#modes"],
+  ["38,780 ops/s", "1-node durable Raft (c=64, fsync=true)", "/distributed#benchmarks"],
+  ["42.94 ms p50", "3-shard 1-RTT ACID (1.006× 1-shard)", "/distributed#transactions"],
+  ["4.65 ms p50", "3-region local writes · 0.039 ms p99 global reads", "/distributed#multiregion"],
+  ["13.26 ms", "Zero-copy 4.00 GiB clone (0 data bytes copied)", "/distributed#branching"],
 ];
 
 export const distributedWalkthrough = [
@@ -85,19 +102,19 @@ export const distributedWalkthrough = [
     detail: "WAL-only Raft quorums batch concurrent writes with written-extent pwritev2(RWF_DSYNC) and serve HTTP, native, PostgreSQL, and MongoDB clients over one router.",
   },
   {
-    label: "2. Shard in place",
-    code: "SharedDB · SplitBarrier / MergeBarrier",
-    detail: "Thousands of contiguous [StartKey, EndKey) ranges share one ordered TreeDB B+Tree in the embedded multi-range layer and split or merge in O(1) metadata with zero user-key copies.",
+    label: "2. Shard & transact",
+    code: "SharedDB · SplitBarrier · 1-RTT Parallel Commit",
+    detail: "Thousands of contiguous [StartKey, EndKey) ranges share one ordered TreeDB B+Tree, split in O(1) metadata with zero key copies, and commit cross-shard SSI or SI transactions in one round-trip.",
   },
   {
-    label: "3. Balance load",
-    code: "Two-speed AutoBalancer · EWMA telemetry",
-    detail: "A fast lease loop moves hot primaries with zero byte copies, while a slow capacity loop migrates replicas through non-voting Raft learners.",
+    label: "3. Span regions",
+    code: "REGIONAL BY ROW · 2+2+1 Witness · Async CRDTs",
+    detail: "Pin local regional quorums for sub-5 ms writes, serve sub-millisecond global learner reads, survive region loss via WAL-only witnesses or S3/R2 DR, or opt into per-table CRDT active-active convergence.",
   },
   {
-    label: "4. Tier cold data",
-    code: "Optional -objstore · s3cas + NodeColdCache",
-    detail: "Idle ranges demote online to conditional S3 or R2 logs to reclaim local NVMe space while serving cached point reads without full-object downloads.",
+    label: "4. Tier & branch",
+    code: "Optional -objstore · s3cas · PITRBranchManager",
+    detail: "Demote idle ranges to conditional S3 or R2 logs to reclaim local NVMe, create sub-second zero-copy database clones, and isolate analytical scans through embedded QueryOnlyHostManager workers.",
   },
 ];
 
@@ -114,7 +131,7 @@ export const deploymentModes = [
     binary: "treedb-node + treedb-safekeeper + treedb-controlplane",
     logTier: "Standalone 3-AZ treedb-safekeeper Raft WAL pool",
     objectStore: "Opt-in S3 / R2 or filesystem snapshots",
-    bestFor: "Disaggregated stateless compute with independent WAL scaling and dynamic placement.",
+    bestFor: "Disaggregated stateless compute with independent WAL scaling, PITR branching, and DR.",
   },
   {
     mode: "cloud-cold",
@@ -128,7 +145,7 @@ export const deploymentModes = [
     binary: "treedb-node -role=query-only",
     logTier: "None (zero Raft quorums, zero WAL writes)",
     objectStore: "Published S3 / R2 snapshots + NodeColdCache (RAM-only standalone)",
-    bestFor: "Stateless read-offload workers isolated from writes; standalone disables wire listeners and forwards HTTP /v1/kv/read via Control Plane.",
+    bestFor: "Write-blocking read isolation; standalone registers no analytical HTTP routes (forwards /v1/kv/read via Control Plane), while embedded QueryOnlyHostManager runs distexec GROUP BY and hybrid search.",
   },
 ];
 
@@ -146,7 +163,7 @@ export const haOperationsRows = [
     notes: "Independent pause p50 median 11.44 ms; uncontended runs 89.9–96.2 ms (successor-epoch WAL create and fsync), Run 3 outlier 679.9 ms under host load; loopback fsync=false 4.19 ms p99 and 4.11 ms drain.",
   },
   {
-    operation: "SafeTime follower reads (nativewire ConsistencyLeaseRead, c=32, 5-run median)",
+    operation: "SafeTime follower reads (nativewire ConsistencyLeaseRead, c=32, fsync=true, 5-run median)",
     throughput: "298,245 r/s",
     latency: "0.098 / 0.317 ms p50/p99",
     notes: "Client co-located on follower host; 0 leader ReadIndex RPCs, 0 staleness violations, Porcupine passed.",
@@ -162,35 +179,35 @@ export const haOperationsRows = [
 export const multiProtocolRows = [
   {
     protocol: "nativewire",
-    topology: "3-node primary",
+    topology: "3-node primary (fsync=true)",
     writeOps: "1,706.7 w/s",
     latency: "16.81 / 57.17 ms write · 0.08 / 7.14 ms read",
     allocs: "35,608 B/op (153.3 allocs)",
   },
   {
     protocol: "pgwire",
-    topology: "3-node primary",
+    topology: "3-node primary (fsync=true)",
     writeOps: "1,087.2 w/s",
     latency: "13.20 / 40.78 ms write · 11.98 / 52.77 ms read",
     allocs: "44,270 B/op (296.3 allocs)",
   },
   {
     protocol: "mongo_gateway",
-    topology: "3-node primary",
+    topology: "3-node primary (fsync=true)",
     writeOps: "1,158.7 w/s",
     latency: "11.55 / 46.20 ms write · 9.94 / 47.64 ms read",
     allocs: "37,877 B/op (261.7 allocs)",
   },
   {
     protocol: "pgwire",
-    topology: "3-node forwarded",
+    topology: "3-node forwarded (fsync=true)",
     writeOps: "561.3 w/s",
     latency: "37.90 / 95.03 ms write · 14.50 / 34.58 ms read",
     allocs: "44,435 B/op (400.5 allocs)",
   },
   {
     protocol: "mongo_gateway",
-    topology: "3-node forwarded",
+    topology: "3-node forwarded (fsync=true)",
     writeOps: "480.1 w/s",
     latency: "42.34 / 104.50 ms write · 15.99 / 59.80 ms read",
     allocs: "45,795 B/op (379.9 allocs)",
@@ -217,10 +234,10 @@ export const shardingMetricsRows = [
     caveats: "Scavenged with debug.FreeOSMemory() before baseline (56.16 MiB) and final (98.87 MiB) VmRSS; 39.86 MiB live heap, 0 write errors across 256 probed ranges.",
   },
   {
-    benchmark: "Off-leader S3/R2 seeding vs. P2P TCP (256 MiB, single-host fsync=true, local S3Sim)",
+    benchmark: "Off-leader S3/R2 seeding vs. P2P TCP (256 MiB, single-host fsync=true, local in-memory S3-compatible store S3Sim)",
     measurement: "642.3 MB/s hydrate (411.4 ms)",
     tail: "304.9 ms stage · -37.18% leader p99 delta · 0 leader bytes",
-    caveats: "Local S3Sim simulator (not live cloud R2/S3 bandwidth); 16,384/16,384 keys verified on both S3 and P2P (529.8 MB/s, +17.59% leader p99 delta).",
+    caveats: "Local in-memory S3-compatible simulator (S3Sim, not live cloud R2/S3 bandwidth); 16,384/16,384 keys verified on both S3 and P2P (529.8 MB/s, +17.59% leader p99 delta).",
   },
   {
     benchmark: "Off-leader S3/R2 seeding vs. P2P TCP (256 MiB, 3-node fsync=true, local S3Sim, 3 fresh clusters)",
@@ -259,21 +276,21 @@ export const balancerResultsRows = [
 
 export const coldMountRows = [
   {
-    dataset: "8.0 MiB (0.8 MiB/range, 8/10 demoted, single run)",
+    dataset: "8.0 MiB (0.8 MiB/range, 8/10 demoted, fsync=true, single run)",
     fullGets: "0",
     mountRead: "65.44 ms (+2.53 ms 1st read)",
     warmRam: "4.2 µs (1,054.4× vs. 4.43 ms miss)",
     warmDisk: "53 µs (83.6×)",
   },
   {
-    dataset: "256.9 MiB (25.7 MiB/range, 8/10 demoted, 3-run median)",
+    dataset: "256.9 MiB (25.7 MiB/range, 8/10 demoted, fsync=true, 3-run median)",
     fullGets: "0",
     mountRead: "81.44 ms (+2.59 ms 1st read)",
     warmRam: "4.5 µs (1,000.0× vs. 4.46 ms miss)",
     warmDisk: "47 µs (95.2×)",
   },
   {
-    dataset: "4,099.6 MiB (205.0 MiB/range, 16/20 demoted, single run)",
+    dataset: "4,099.6 MiB (205.0 MiB/range, 16/20 demoted, fsync=true, single run)",
     fullGets: "0",
     mountRead: "175.51 ms (+2.63 ms 1st read)",
     warmRam: "5.7 µs (783.3× vs. 4.45 ms miss)",
@@ -295,6 +312,189 @@ export const nvmeReclamationRows = [
     reclaimed: "3,283.82 MiB (99.89%)",
     maintenance: "232.2 ms",
     verification: "0 cold keys left; 1,095/1,095 hot & 512/512 cold keys verified, 0 errors.",
+  },
+];
+
+export const distributedTxnRows = [
+  {
+    workload: "1-shard 1-phase fast path (CommitSingleRange, 40.0 ms RTT, c=16, fsync=true, 3-run median, n=128)",
+    latency: "42.69 / 44.96 ms (1.000×)",
+    throughput: "Single-shard baseline",
+    verification: "SingleRangeFastPath = 128; 0 errors.",
+  },
+  {
+    workload: "3-shard 1-RTT Parallel Commit (STAGING, 40.0 ms RTT, c=16, fsync=true, 3-run median, n=128)",
+    latency: "42.94 / 46.51 ms (1.006×)",
+    throughput: "128 parallel · 128 async resolved",
+    verification: "384/384 keys verified across 3 shards; pgwire & nativewire multi-shard smoke passed, 0 errors.",
+  },
+  {
+    workload: "3-shard sequential 2-RTT 2PC comparator (40.0 ms RTT, c=16, fsync=true, 3-run median, n=64)",
+    latency: "85.36 / 100.57 ms (1.999×)",
+    throughput: "Sequential Stage + Finalize",
+    verification: "Comparator baseline paying 2 sequential consensus RTTs; 0 errors.",
+  },
+  {
+    workload: "Contended qty=1 flash-sale + Jepsen Elle (100,000 attempted txns, 4 shards, c=64, fsync=false)",
+    latency: "0.09 / 1.91 ms p50/p99",
+    throughput: "70,081.6 ops/s",
+    verification: "26,971 sold, 26,960 restocked, 37,005 out-of-stock, 43,133 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 861 committed, 8 nemesis events, 2 live splits, +40 ms skew, 0 anomalies (3,910-line history).",
+  },
+  {
+    workload: "Contended qty=1 flash-sale + Jepsen Elle (10,000 attempted txns, 4 shards, c=32, fsync=true NVMe)",
+    latency: "11.69 / 171.29 ms p50/p99",
+    throughput: "493.9 ops/s",
+    verification: "2,880 sold, 2,873 restocked, 4,224 out-of-stock, 3,842 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 353 committed, 8 nemesis events, 2 splits, 0 anomalies.",
+  },
+  {
+    workload: "SI vs. SSI read-heavy 8R + 2W across 4 shards (2.0 ms RTT, c=32, fsync=false, 3-run median)",
+    latency: "SI 22.41 / 25.20 ms vs. SSI 29.48 / 41.07 ms",
+    throughput: "SI 1,398.9 vs. SSI 621.7 ops/s (2.25×)",
+    verification: "0 vs. 50,999 RefreshReadSpans RPCs; 35 vs. 2,876 conflict aborts; SI trades G2 write-skew protection for 0 refresh RPCs.",
+  },
+  {
+    workload: "SI vs. SSI read-heavy 8R + 2W across 4 shards (2.0 ms RTT, c=32, fsync=true NVMe, 3-run median)",
+    latency: "SI 35.91 / 64.85 ms vs. SSI 36.58 / 63.73 ms",
+    throughput: "SI 838.8 vs. SSI 795.8 ops/s (1.05×)",
+    verification: "0 vs. 8,583 refresh RPCs; 72 vs. 237 aborts; unbatched LatchGuard fdatasync wait (98.0% / 1,190.68 s mutex delay) masks SI RPC savings under fsync=true.",
+  },
+];
+
+export const pitrQueryOnlyRows = [
+  {
+    scenario: "Zero-copy CloneDatabaseZeroCopy (4,098.67 MiB / 4.00 GiB, 16 ranges, local S3Sim 4 ms PUT / 2 ms GET)",
+    latency: "13.26 ms (0.013 s)",
+    isolation: "0 data-blob PUTs / 0 B copied · 16 manifest PUTs (27,568 B)",
+    audit: "Clone-only write unseen by source; MultiRootGC swept 1 orphan blob while keeping <prefix>/wal/... intact.",
+  },
+  {
+    scenario: "OS-isolated -role=query-only worker vs. 3-node OLTP (fsync=true NVMe, 3-run median, local S3Sim)",
+    latency: "OLTP p50/p99 5.04 / 9.85 → 5.09 / 8.42 ms (-14.58% p99 delta)",
+    isolation: "0 OLTP primary RPCs · 0 Raft votes · 0 WAL bytes",
+    audit: "9,742 verified distexec GROUP BY queries (9,745,250 rows scanned); delta sits within normal NVMe fsync tail variance (8.11–9.85 ms).",
+  },
+  {
+    scenario: "Co-located single-process diagnostic (fsync=true NVMe, 3-run median, shared Go heap)",
+    latency: "OLTP p50/p99 5.16 / 8.11 → 5.00 / 9.08 ms (+11.91% p99 delta)",
+    isolation: "0 OLTP primary RPCs · 0 Raft votes · 0 WAL bytes",
+    audit: "9,352 verified queries (9,353,000 rows); encoding/json.Unmarshal in ScannerPushdownExecutor drove 64.66% of ExecuteRange CPU and 62.61% (18.07 GB) heap allocs, motivating separate OS processes.",
+  },
+];
+
+export const multiRegionRows = [
+  {
+    scenario: "REGIONAL BY ROW local writes (3 regions × 3-node Raft, 1 writer/region, fsync=true, 5-run median)",
+    latency: "4.65 ms p50 all 3 regions · 5.51 / 5.76 / 5.44 ms p99",
+    impact: "640.6 ops/s aggregate · 0 cross-region Raft hops",
+    audit: "18.0×–33.7× faster than cross-region comparators (83.48 ms eu-central → us-east, 156.72 ms ap-northeast → us-east); c=12 fsync=false companion reached 2,459.8 ops/s (4.86–4.87 ms p50); c=12 fsync=true queued on 1 shared NVMe at 21.30–21.40 ms p50 (556.7 ops/s).",
+  },
+  {
+    scenario: "GLOBAL local learner reads (5,000 reads/region via SafeTime ReadBoundedStaleness, fsync=true, 5-run median)",
+    latency: "0.001–0.002 ms p50 · 0.008 / 0.029 / 0.039 ms p99",
+    impact: "1.13M–2.02M ops/s · 0 WAN read RPCs",
+    audit: "2,080× faster than 81.18 ms WAN linearizable read comparator; verified under hard transport-layer WAN isolation.",
+  },
+  {
+    scenario: "SURVIVE REGION 2+2+1 WAL-only witness failover (100% us-east kill + WAN partition, fsync=true, 5-run median)",
+    latency: "4,680.3 ms failover (Epoch 1 → Epoch 2)",
+    impact: "0 TreeDB dirs & 0 open DBs on witness (512 KiB vs. 4.53 MiB = 89.0% disk savings)",
+    audit: "0 lost committed transactions (80 pre-kill + 168 post-kill = 248); 0 Jepsen Elle anomalies across a 510-line verified history.",
+  },
+  {
+    scenario: "Dual-lane WAN priority mux (256.00 MiB ClassBulk MsgSnap flood, 80 ms RTT / 128 MiB/s pipe, 64 groups, fsync=true)",
+    latency: "1.17 / 2.00 ms p50/p99 ClassControl jitter · +1.16% OLTP p99 (81.44 → 82.38 ms)",
+    impact: "78.9 MiB/s bulk stream · 20,544 heartbeats · 0 drops · 0 elections",
+    audit: "30.2× lower control tail jitter than single-lane FIFO (60.47 ms p99); 0.00 ms mutex contention inside MultiLanePeerPool and BulkPacer.",
+  },
+  {
+    scenario: "64-range S3/R2 DR cutover (256 accounts, total us-east + S3 503 blackout, local S3Sim, fsync=true, 5-run median)",
+    latency: "3.080 s (3,080.38 ms) RTO across 64/64 ranges",
+    impact: "64 WAL segments replayed · 16 intents rolled forward · 2 pending stripped",
+    audit: "RPO = 0 at T_safe (0 missing keys <= T_safe, 0 torn transfers, 100% balance conservation); zombie AsyncWALShipper and ObjStoreMetadataStore fenced with HTTP 412.",
+  },
+];
+
+export const asyncCrdtRows = [
+  {
+    mode: "Synchronous SSI 3-region Raft comparator (150 ms WAN RTT, 1 WAN hop, linearizable ACID / CP)",
+    latency: "155.89 / 157.81 ms p50/p99 (fsync=false) · 154.17 / 154.86 ms p50/p99 (fsync=true)",
+    throughput: "~6.4 ops/s (single-key serialized)",
+    convergence: "Zero write skew; minority partition rejects writes (CP comparator for same-key CRDT rows below).",
+  },
+  {
+    mode: "Async CRDT same-key local commit (ProfileCommandWALRelaxed, fsync=false, 0 WAN hops, eventual AP)",
+    latency: "0.026 ms p50 · 0.124–0.160 ms p99 (987.8× lower vs. SSI)",
+    throughput: "32,668–33,180 ops/s per region",
+    convergence: "100% bit-identical SHA-256 across 3 regions; 3,000/3,000 PN-Counter clicks conserved; 0 echo loops.",
+  },
+  {
+    mode: "Async CRDT same-key local commit (ProfileCommandWALDurable, fsync=true, 3 regions sharing 1 NVMe, 0 WAN hops, eventual AP)",
+    latency: "1.257–1.260 ms p50 · 3.415–3.646 ms p99 (42.5× lower vs. SSI)",
+    throughput: "725–726 ops/s per region",
+    convergence: "100% bit-identical SHA-256 across snapshots & on-disk DB; 3,000/3,000 clicks conserved; 0 echo loops.",
+  },
+  {
+    mode: "Inbound CRDT batch merge (250,000 mixed mutations, 32,768 keys, 512/batch, fsync=false vs. fsync=true)",
+    latency: "1.141 / 2.530 ms p50/p99 batch (fsync=false) · 10.281 / 14.429 ms p50/p99 (fsync=true)",
+    throughput: "478,126.0 mut/s (fsync=false) · 69,939.4 mut/s (fsync=true)",
+    convergence: "217,734 conflicts merged, 0 outbound WAL echoes, 100% on-disk TreeDB SHA-256 parity.",
+  },
+  {
+    mode: "Multi-seed split-brain soak (1,000 seeds × 3 regions, 84,000 ops, 6,000 WAL gaps, 3,495 reorders, 7,554 duplicates)",
+    latency: "124.2–125.1 ms full 1,000-seed convergence",
+    throughput: "1,000/1,000 (100%) converged",
+    convergence: "0 diverged seeds, 0 echo loops, exact PN-Counter conservation.",
+  },
+  {
+    mode: "256-bucket SipHash-2-4-128 Range Merkle repair (250,000 LWW_FIELD keys)",
+    latency: "In-sync 0.023–0.024 ms · sparse 39.1 ms · heavy 552.1–559.2 ms",
+    throughput: "178,831.7–181,135.9 repaired keys/s (100k heal)",
+    convergence: "Sparse 64-op diff (8/256 buckets) saved 96.84% WAN bandwidth (2,370.19 KiB vs. 73.22 MiB); BitIdentical=true; 0.74 ms mutex delay in asyncmm.",
+  },
+];
+
+export const distributedScorecards = [
+  {
+    suite: "Multi-protocol HA, SafeTime reads & mTLS 1.3",
+    environment: "3-node bare-metal Linux NVMe LAN (1.31 ms fast quorum), fsync=true, 5-run medians",
+    headline: "298,245 r/s SafeTime reads (0.317 ms p99); 20.27 ms p99 TransferLeader; +2.47% mTLS delta",
+    sourceLabel: "HA scorecard (1f3ccab4)",
+    href: "https://github.com/tree-db/treedb-bench/blob/1f3ccab493e01addaf2bdc30fdc823c8e9d61b90/docs/benchmarks/m1-ha-multiprotocol-scorecard.md",
+  },
+  {
+    suite: "O(1) range sharding, 2k density & off-leader seeding",
+    environment: "1-host & 3-node Linux NVMe + local S3Sim, fsync=true & fsync=false, 5-run medians",
+    headline: "42.71 MiB RSS for 2,000 SharedDB ranges; 2.07 ms (fsync=false) / 17.63 ms (fsync=true) split p99; 343.7–642.3 MB/s S3Sim hydrate",
+    sourceLabel: "Sharding scorecard (11224abc)",
+    href: "https://github.com/tree-db/treedb-bench/blob/11224abc24f4bc5a05a6558fad512b028e3a716f/docs/benchmarks/m2-sharding-splits-scorecard.md",
+  },
+  {
+    suite: "Two-speed auto-balancer & 4 GiB S3/R2 cold tiering",
+    environment: "AMD Ryzen 7 9700X NVMe + local S3Sim (4 ms PUT / 2 ms GET), fsync=true, 3-run medians",
+    headline: "10.50× (fsync=true) / 49.24× (fsync=false) hotspot p99 drop; 8.33% byte / 0.00% QPS skew; 99.89% NVMe reclaimed on 4.00 GiB",
+    sourceLabel: "Balancer & tiering (3a778786)",
+    href: "https://github.com/tree-db/treedb-bench/blob/3a778786a33c94c9a63a73607eee690a8e9d9b6b/docs/benchmarks/m3-balancer-tiering-scorecard.md",
+  },
+  {
+    suite: "1-RTT distributed ACID, Jepsen Elle, zero-copy clone & query-only OLAP",
+    environment: "AMD Ryzen 7 9700X NVMe + local S3Sim, fsync=true & fsync=false, 3-run medians",
+    headline: "42.94 ms p50 3-shard 1-RTT (1.006× 1-shard); 70,081.6 ops/s (fsync=false) / 493.9 ops/s (fsync=true) qty=1 flash-sale, 0 Elle anomalies; 13.26 ms 4 GiB clone; -14.58% OLAP p99 delta",
+    sourceLabel: "Distributed txns (023a29ab)",
+    href: "https://github.com/tree-db/treedb-bench/blob/023a29ab8708bccd3e9f6504798fb44d3bef84ea/docs/benchmarks/m4-distributed-txns-scorecard.md",
+  },
+  {
+    suite: "3-region WAN active-active, GLOBAL reads, 2+2+1 witness & DR cutover",
+    environment: "AMD Ryzen 7 9700X NVMe, emulated 80/150/170 ms WAN + local S3Sim, fsync=true, 5-run medians",
+    headline: "4.65 ms p50 3-region local writes; 0.008–0.039 ms GLOBAL reads; 89.0% witness disk savings & 0 Elle anomalies; 30.2× lower WAN jitter; 3.080 s 64-range DR (RPO=0 at T_safe)",
+    sourceLabel: "Multi-region WAN (dc9472df)",
+    href: "https://github.com/tree-db/treedb-bench/blob/dc9472df98ed2c3f1eb133ca3bc18d01aceaed6d/docs/benchmarks/m5-multiregion-wan-scorecard.md",
+  },
+  {
+    suite: "Opt-in async active-active CRDTs, 1,000-seed soak & Range Merkle heal",
+    environment: "AMD Ryzen 7 9700X NVMe, emulated 150 ms WAN, fsync=false & fsync=true, 5-run medians",
+    headline: "0.124–0.160 ms (fsync=false) / 3.415–3.646 ms (fsync=true) local p99; 478,126.0 / 69,939.4 merged mut/s; 1,000/1,000 converged; 96.84% sparse Merkle savings",
+    sourceLabel: "Async CRDTs (e9a90ccf)",
+    href: "https://github.com/tree-db/treedb-bench/blob/e9a90ccf94dde32e01309a119cab0b36fa6c4c34/docs/benchmarks/m6-async-active-active-scorecard.md",
   },
 ];
 
@@ -320,6 +520,26 @@ export const raftFeatures = [
     details: "Constraint-first placement (dead-node recovery, draining evacuation, 85% disk ceiling) followed by a 10s zero-byte lease-transfer hotspot loop and a 60s learner-staged capacity loop using per-range EWMA telemetry.",
   },
   {
+    area: "1-RTT distributed ACID transactions",
+    components: "hlc, txn, gateway",
+    details: "Lock-free Hybrid Logical Clocks on NTP (with optional ClockBound v2 / Linux PTP via hlc.OpenClockSource), 256-stripe LatchManager, Wound-Wait IntentWaitQueue, 1-RTT STAGING Parallel Commit with PreventIntentGuard recovery, and SSI/SI across pgwire, mongo_gateway, and nativewire.",
+  },
+  {
+    area: "S3/R2 PITR, zero-copy branching & distexec",
+    components: "controlplane.PITRBranchManager, distexec, node.QueryOnlyHostManager",
+    details: "Transactionally atomic S3/R2 WAL archiving and RestoreAsOf (requiring complete archived WAL coverage), snapshot-bound CloneDatabaseZeroCopy with MultiRootGC and PinnedSnapshotIDs(), split-resilient ScatterGatherIterator / ScannerPushdownExecutor / DistributedHybridSearch, and embedded QueryOnlyHostManager analytical offload.",
+  },
+  {
+    area: "Multi-region localities, WAN mux & DR",
+    components: "controlplane, transport/tcp, dr",
+    details: "Hierarchical Locality, declarative REGIONAL / REGIONAL BY ROW / GLOBAL / SURVIVE REGION 2+2+1 WAL-only witnesses (synchronous RPO = 0), follow-the-workload, dual-lane WAN priority muxing (EnableWANLanes: true with positive MaxBulkBytesPerSec), and asynchronous S3/R2 DR cutover (RPO = 0 at T_safe via treedb-controlplane dr-recover).",
+  },
+  {
+    area: "Opt-in async active-active CRDTs",
+    components: "crdt, asyncmm, gateway",
+    details: "Per-table CONFLICT POLICY DDL persisting policy metadata with fail-closed FK/UNIQUE/CHECK guardrails (ErrConflictPolicyGuardrail), join-semilattice WholeRowLWW / FieldLWWEnvelope / PNCounter / ORSet / CompositeCRDT types, loop-free PeerReplicationShipper, and explicit 256-bucket SipHash RangeMerkleTree repair.",
+  },
+  {
     area: "Written-extent WAL & RWF_DSYNC",
     components: "DiskWALStore, GroupWALStore, wal_sync_linux.go",
     details: "Geometric chunked zero-fill (256 KiB → 1 MiB → 4 MiB → maxSeg) avoids ext4 unwritten-extent stalls, fuses synced writes into Linux pwritev2(RWF_DSYNC), encodes single-buffer frames, and preserves physical-EOF torn-tail recovery.",
@@ -327,7 +547,7 @@ export const raftFeatures = [
   {
     area: "Optional S3/R2 cold tiering & cache",
     components: "VirtualLog, loglet/s3cas, NodeColdCache",
-    details: "Opt-in per-range Hot↔Cold epoch handoff with zero-TOCTOU ETag fencing, bounded cold WAL depth under <prefix>/wal/... for snapshot GC safety, shared RAM and NVMe block caching, and stateless query-only read offload.",
+    details: "Opt-in per-range Hot↔Cold epoch handoff with zero-TOCTOU ETag fencing, bounded cold WAL depth under <prefix>/wal/... for snapshot GC safety, and shared RAM plus NVMe block caching.",
   },
   {
     area: "Pure-Go & dependency guard",
@@ -338,19 +558,19 @@ export const raftFeatures = [
 
 export const scopeBoundaryRows = [
   {
-    area: "Replication, protocols & security",
-    included: "Single-cluster WAL-only Raft (go.etcd.io/raft/v3), HTTP KV, nativewire, pgwire, mongo_gateway, TransferLeader, AdminDrain, SafeTime follower reads, non-voting learners, and TLS 1.3 mTLS.",
-    excluded: "Multi-region locality pinning, witness placement, and cross-region disaster recovery.",
+    area: "Standalone CLI binaries (treedb-node, treedb-safekeeper, treedb-controlplane)",
+    included: "Single-partition Raft replication (selfhosted / cloud-hot), multi-protocol listeners (-native-addr, -pg-addr, -mongo-addr), TLS 1.3 mTLS, -az zone flag, opt-in -objstore + mode 0600 -config cold tiering, stateless -role=query-only write-blocking daemons, Meta-Raft control plane, and treedb-controlplane dr-recover.",
+    excluded: "Standalone treedb-node does not expose CLI flags for -clock-source, -locality, or async active-active CRDTs, registers no analytical GROUP BY / hybrid-search HTTP routes on -role=query-only (and leaves RangeCache and ColdCacheConfig.DiskDir unset), and gateway/ has no SQL CLONE DATABASE parser yet.",
   },
   {
-    area: "Sharding & auto-balancing",
-    included: "Embedded Go library layer for dense SharedDB hosting, O(1) SplitBarrier/MergeBarrier, P2P or follower-staged S3/R2 seeding, EWMA telemetry, and two-speed auto-balancing; standalone daemons expose partition-level CLI and HTTP lifecycle APIs.",
-    excluded: "Multi-range distributed transactions, 1-RTT atomic cross-range commits, and asynchronous active-active conflict resolution.",
+    area: "Composable Go library packages",
+    included: "Multi-range SharedDB sharding (node.RangeManager, rangedir), two-speed auto-balancing, 1-RTT distributed ACID (hlc.OpenClockSource, hlc.OffsetMonitor with CheckHealthy integration, txn.TxnCoordinator, distributed pgwire/mongo/native adapters), controlplane.PITRBranchManager, distexec (ScatterGatherIterator, ScannerPushdownExecutor, DistributedHybridSearch) + QueryOnlyHostManager, controlplane.ParseLocality, tcp.TCPConfig{EnableWANLanes: true} (with positive MaxBulkBytesPerSec for BulkPacer), dr.AsyncWALShipper, and crdt/ + asyncmm/.",
+    excluded: "Async active-active tables provide eventual CRDT convergence (AP), never linearizable ACID or SSI (callers pass *TableSchemaConstraints, wire shipper + CommitHook + OriginStamp, and schedule DiffAndRepairBuckets); MultiRootGCOptions.PITRRetention: 0 does not default to 24h and objstore.GarbageCollectRemote requires passing PITRBranchManager.PinnedSnapshotIDs().",
   },
   {
-    area: "Object storage & cold tiering",
-    included: "Opt-in -objstore (s3://, r2://, file:///) with mode 0600 -config credentials, cloud-cold s3cas logs, and standalone query-only read isolation; per-range auto-tiering, bounded cold WAL compaction triggers, RangeCache query-only plans, and NVMe ColdCacheConfig.DiskDir run in the embedded multi-range layer.",
-    excluded: "Point-in-time recovery (PITR) branches and zero-copy database cloning.",
+    area: "Known profiling bottlenecks tracked for follow-up",
+    included: "All six bare-metal benchmark suites include separate CPU, allocation, mutex, and block profiles pinned in tree-db/treedb-bench.",
+    excluded: "IntentStore fsync=true group commit outside point LatchGuard stripes, zero-alloc field extraction in ScannerPushdownExecutor (replacing encoding/json.Unmarshal), unlocked snapshot mirroring in AsyncWALShipper.MirrorRangeSnapshot, and MergeScratch reuse in MergeCompositeCRDT.",
   },
 ];
 
@@ -768,7 +988,7 @@ export const distributedCommands = {
   optInColdStore: [
     "# Store private bucket credentials in a mode 0600 JSON file (never in CLI query strings)",
     "install -m 0600 /dev/null /etc/treedb/node-s3.json",
-    'cat > /etc/treedb/node-s3.json <<\'EOF\'',
+    "cat > /etc/treedb/node-s3.json <<'EOF'",
     "{",
     '  "s3": {',
     '    "access_key_id": "replace-with-access-key-id",',
@@ -782,5 +1002,16 @@ export const distributedCommands = {
     "  -mode=cloud-cold -node-id=cold-1 -partition=archive-0 \\",
     "  -data-dir=/var/lib/treedb/cold-1 -http-addr=127.0.0.1:8090 \\",
     '  -objstore="r2://my-bucket/prod-cold?account=0123456789abcdef0123456789abcdef"',
+  ].join("\n"),
+  drRecoverDryRun: [
+    "# Inspect consistent T_safe frontier without mutating or fencing the DR bucket.",
+    "# Run inside an isolated runner (CLI credential flags appear in process listings),",
+    "# or call dr.ExecuteDRRecover from Go with credentials loaded from a mode 0600 file or KMS.",
+    "./bin/treedb-controlplane dr-recover \\",
+    '  -objstore="s3://prod-primary-us-east/cluster-a" \\',
+    '  -s3-region=us-east-1 -s3-access-key="$S3_ACCESS_KEY" -s3-secret-key="$S3_SECRET_KEY" \\',
+    '  -objstore-dr-mirror="s3://prod-dr-eu-central/cluster-a" \\',
+    '  -dr-s3-region=eu-central-1 -dr-s3-access-key="$DR_S3_ACCESS_KEY" -dr-s3-secret-key="$DR_S3_SECRET_KEY" \\',
+    "  -region=eu-central -primary-timeout=2s -dry-run",
   ].join("\n"),
 };
