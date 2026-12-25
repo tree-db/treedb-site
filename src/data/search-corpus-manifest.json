@@ -3,18 +3,18 @@
   "corpus": "treedb-dev",
   "siteUrl": "https://treedb.dev",
   "corpusPrefix": "treedb-dev",
-  "documentCount": 1931,
+  "documentCount": 1932,
   "bytes": {
-    "documentsJsonl": 3925454,
-    "searchConfigJson": 8591
+    "documentsJsonl": 3946350,
+    "searchConfigJson": 8736
   },
   "sha256": {
-    "documentsJsonl": "03f270a284954547b547c3200ee5f637fd19d000376b6b811d2d41df357ecbc4",
-    "searchConfigJson": "b72338b61f5904e738bd1d3c5e3a7c73903ca15326547db097f7655f27c4575e"
+    "documentsJsonl": "b63a6cf75567ad69e408cb91c370a4e3dfd958321ad19f1545bce8bdcf1fcb9a",
+    "searchConfigJson": "44248a110c277ec8d3ce04a5e14151308481ea970337ea4467e3eb117fce533d"
   },
   "countsBySection": {
     "api": 1905,
-    "blog": 4,
+    "blog": 5,
     "docs": 1,
     "guides": 14,
     "product": 7
@@ -23,7 +23,7 @@
     "api-func": 328,
     "api-package": 21,
     "api-type": 1556,
-    "blog-post": 4,
+    "blog-post": 5,
     "docs-index": 1,
     "guide": 14,
     "product-page": 7
@@ -35,7 +35,7 @@
     "apiFuncs": 328,
     "apiTypes": 1556,
     "guides": 14,
-    "blogPosts": 4,
+    "blogPosts": 5,
     "productPages": 7
   },
   "sourceFiles": [
@@ -52,12 +52,16 @@
       "sha256": "e9ca2065af90cb3d0e5b607e112560f3cd32ee371c1f62cf3b89e69fa1d3c482"
     },
     {
+      "path": "src/blog/posts/zero-copy-btree-range-splits-and-r2-seeding.md",
+      "sha256": "5003e8b768306505b3612ec490a9a8f0e661690c11535d242b8e69b9decbad71"
+    },
+    {
       "path": "src/blog/posts/zero-server-atlases-on-r2-and-wasm.md",
       "sha256": "d5700d8c08afc60c267cc8cf46ac885433542c7492ead14775fd95744781d463"
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "c1b428cc02e7108b67b248344ec8f70ee370c591ec13fecbfbd69dab8d619c9c"
+      "sha256": "9bd4096d2aac49c1da4e662c7a4bea6ef16842a591ace9e124c1057f0efadcae"
     },
     {
       "path": "src/data/docs-routes.json",

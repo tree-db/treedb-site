@@ -2,6 +2,61 @@
   "version": 1,
   "posts": [
     {
+      "title": "Zero-copy B+Tree range splits and zero-leader-tax rebalancing with Cloudflare R2 and S3",
+      "slug": "zero-copy-btree-range-splits-and-r2-seeding",
+      "url": "/blog/zero-copy-btree-range-splits-and-r2-seeding",
+      "date": "2026-12-25T14:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How TreeDB packs 2,000 ranges into one SharedDB in 42.71 MiB incremental RSS, splits 128 MiB ranges with zero user-key copies, and hydrates joining replicas off-leader via R2 or S3 at 343.7 MB/s (3-host) to 642.3 MB/s (single-host).",
+      "excerpt": "Scaling a distributed key-value or SQL database across hundreds or thousands of shards per node usually forces a painful storage tradeoff. Running a separate embedded storage engine for every shard multiplies open file…",
+      "tags": [
+        "distributed",
+        "sharding",
+        "storage",
+        "performance"
+      ],
+      "canonical": "https://treedb.dev/blog/zero-copy-btree-range-splits-and-r2-seeding",
+      "wordCount": 2334,
+      "readingTimeMinutes": 11,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "One ordered B+Tree per node instead of a database per shard",
+          "id": "one-ordered-btree-per-node-instead-of-a-database-per-shard"
+        },
+        {
+          "depth": 2,
+          "text": "O(1) range splits and merges with zero user-key copies",
+          "id": "o1-range-splits-and-merges-with-zero-user-key-copies"
+        },
+        {
+          "depth": 2,
+          "text": "Zero-S3 P2P rebalancing vs opt-in off-leader R2 and S3 hydration",
+          "id": "zero-s3-p2p-rebalancing-vs-opt-in-off-leader-r2-and-s3-hydration"
+        },
+        {
+          "depth": 2,
+          "text": "Three-host horizontal scaling and transport allocation profiling",
+          "id": "three-host-horizontal-scaling-and-transport-allocation-profiling"
+        },
+        {
+          "depth": 2,
+          "text": "Current limits and next optimizations",
+          "id": "current-limits-and-next-optimizations"
+        },
+        {
+          "depth": 2,
+          "text": "Related notes",
+          "id": "related-notes"
+        }
+      ],
+      "linksTo": [
+        "crash-safe-snapshot-publishing-and-gc",
+        "sub-millisecond-follower-reads-pure-go-raft"
+      ],
+      "backlinks": []
+    },
+    {
       "title": "Sub-millisecond follower reads and fast leadership handoff in pure-Go disaggregated Raft",
       "slug": "sub-millisecond-follower-reads-pure-go-raft",
       "url": "/blog/sub-millisecond-follower-reads-pure-go-raft",
@@ -58,7 +113,9 @@
       "linksTo": [
         "crash-safe-snapshot-publishing-and-gc"
       ],
-      "backlinks": []
+      "backlinks": [
+        "zero-copy-btree-range-splits-and-r2-seeding"
+      ]
     },
     {
       "title": "How this blog compiles into a static SEO site and portable search index",
@@ -145,6 +202,7 @@
       "backlinks": [
         "static-seo-blog-and-search-index",
         "sub-millisecond-follower-reads-pure-go-raft",
+        "zero-copy-btree-range-splits-and-r2-seeding",
         "zero-server-atlases-on-r2-and-wasm"
       ]
     },
@@ -201,8 +259,9 @@
     },
     {
       "tag": "distributed",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "zero-copy-btree-range-splits-and-r2-seeding",
         "sub-millisecond-follower-reads-pure-go-raft"
       ]
     },
@@ -230,8 +289,9 @@
     },
     {
       "tag": "performance",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "zero-copy-btree-range-splits-and-r2-seeding",
         "sub-millisecond-follower-reads-pure-go-raft"
       ]
     },
@@ -257,6 +317,13 @@
       ]
     },
     {
+      "tag": "sharding",
+      "count": 1,
+      "slugs": [
+        "zero-copy-btree-range-splits-and-r2-seeding"
+      ]
+    },
+    {
       "tag": "snapshots",
       "count": 1,
       "slugs": [
@@ -271,6 +338,13 @@
       ]
     },
     {
+      "tag": "storage",
+      "count": 1,
+      "slugs": [
+        "zero-copy-btree-range-splits-and-r2-seeding"
+      ]
+    },
+    {
       "tag": "wasm",
       "count": 1,
       "slugs": [
@@ -282,12 +356,16 @@
     "crash-safe-snapshot-publishing-and-gc": [
       "static-seo-blog-and-search-index",
       "sub-millisecond-follower-reads-pure-go-raft",
+      "zero-copy-btree-range-splits-and-r2-seeding",
       "zero-server-atlases-on-r2-and-wasm"
     ],
     "static-seo-blog-and-search-index": [
       "zero-server-atlases-on-r2-and-wasm"
     ],
-    "sub-millisecond-follower-reads-pure-go-raft": [],
+    "sub-millisecond-follower-reads-pure-go-raft": [
+      "zero-copy-btree-range-splits-and-r2-seeding"
+    ],
+    "zero-copy-btree-range-splits-and-r2-seeding": [],
     "zero-server-atlases-on-r2-and-wasm": [
       "crash-safe-snapshot-publishing-and-gc",
       "static-seo-blog-and-search-index"
