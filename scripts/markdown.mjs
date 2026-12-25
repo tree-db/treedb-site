@@ -161,7 +161,7 @@ TreeDB proves ${verificationMeta.exportedTheorems} protocol theorems in pure Lea
 - [Use cases](https://treedb.dev/use-cases.md) with example workloads and commands
 - [Storage engine](https://treedb.dev/engine.md) with a Go range scan and durability settings
 - [Object storage](https://treedb.dev/object-storage.md) with remote reads in a browser and Go
-- [Distributed TreeDB](https://treedb.dev/distributed.md) with multi-protocol Raft HA, SafeTime follower reads, O(1) SharedDB range sharding, two-speed auto-balancing, and optional S3 or R2 cold tiering
+- [Distributed TreeDB](https://treedb.dev/distributed.md) with multi-protocol Raft HA, SafeTime follower reads, O(1) SharedDB range sharding, 1-RTT distributed ACID, S3/R2 branching and cold tiering, multi-region witnesses and DR, and opt-in async active-active CRDTs
 - [JSON analytics](https://treedb.dev/analytics.md) comparing reads and disk use on ten million events
 - [Benchmarks](https://treedb.dev/benchmarks.md) with measurements, sources and test conditions
 - [ClickBench](https://treedb.dev/clickbench.md) with SQL and timings for all 43 queries
@@ -1169,7 +1169,7 @@ Single-shard writes execute in one phase through \`CommitSingleRange\`. Multi-sh
 
 **Standalone vs. library boundary:** Multi-range distributed transactions (\`hlc\`, \`txn\`, \`hlc.OpenClockSource\` for optional pure-Go AWS ClockBound v2 or Linux PTP \`adjtimex\` bounds, and distributed gateway adapters) are Go library APIs. Peer clock-offset self-fencing via \`hlc.OffsetMonitor\` requires application integration (calling \`CheckHealthy\` on the serving path). The standalone \`treedb-node\` daemon runs single-partition Raft on its wire listeners and does not expose a \`-clock-source\` CLI flag.
 
-Measured on bare-metal Linux NVMe (\`AMD Ryzen 7 9700X\`, \`8 cores / 16 threads\`, \`29 GiB\` RAM, \`Samsung SSD 990 EVO 2 TB\` NVMe; \`go1.26.0\`, \`CGO_ENABLED=0\`):
+Measured on bare-metal Linux NVMe (\`AMD Ryzen 7 9700X\`, \`8 cores / 16 threads\`, \`29 GiB\` RAM, \`Samsung SSD 990 EVO 2 TB\` NVMe; \`go1.26.0\`, \`CGO_ENABLED=0\`). In the contended flash-sale rows, *attempted txns* counts total checkout and restock attempts, *out-of-stock* counts valid reads observing \`qty == 0\`, and *retried conflict aborts* counts serialization or wound retries (\`0\` fatal errors):
 
 | Workload and durability | Latency (p50 / p99) | Throughput or path | Verification and caveats |
 | --- | --- | --- | --- |
@@ -1213,7 +1213,7 @@ ${multiRegionRows.map(row => `| **${row.scenario}** | **${row.latency}** | ${row
 
 ## Opt-in asynchronous active-active CRDTs
 
-**Consistency model boundary:** Every table and collection defaults to synchronous ACID (\`SERIALIZABLE\` or \`SNAPSHOT\`). \`ASYNC ACTIVE_ACTIVE\` is opt-in per table for AP workloads such as user profiles, shopping carts, feature flags, and distributed counters. It provides eventual bit-identical CRDT convergence with zero cross-region write coordination — never linearizable ACID or \`SSI\`.
+**Consistency model boundary:** Every table and collection defaults to synchronous ACID (\`SERIALIZABLE\` or \`SNAPSHOT\`). \`ASYNC ACTIVE_ACTIVE\` is opt-in per table for AP workloads such as user profiles, shopping carts, feature flags, and distributed counters. It provides eventual bit-identical CRDT convergence with zero cross-region write coordination — never linearizable ACID or \`SSI\`. Keep financial ledgers, \`qty=1\` inventory, and unique-email constraints on synchronous ACID.
 
 Enabling a per-table conflict policy (\`LWW_ROW\`, \`LWW_FIELD\`, or \`CRDT\`) checks schema constraints automatically and fails closed with \`gateway.ErrConflictPolicyGuardrail\` if the table declares \`FOREIGN KEY\`/\`REFERENCES\`, secondary \`UNIQUE\`, or \`CHECK\` constraints unless \`FORCE\` is supplied explicitly. Convergent join-semilattice types in \`crdt/\` and \`asyncmm/\` (\`WholeRowLWW\`, \`FieldLWWEnvelope\`, \`PNCounter\`, \`ORSet\`, and \`CompositeCRDT\`, totally ordered by \`crdt.OriginStamp{Timestamp, RegionID, NodeID}\`) ship asynchronously via loop-free origin filtering in \`asyncmm.PeerReplicationShipper\` and heal long partitions past WAL retention via 256-bucket SipHash-2-4-128 \`asyncmm.RangeMerkleTree\` diffs (\`DiffAndRepairBuckets\`).
 
@@ -1452,7 +1452,7 @@ ${harmonyLine("Dark", 3)}
 
   const llmsTxt = databaseGuide({ goGuide, moreGo, sourceGuide }).replace(
     /^- \[Distributed TreeDB:[^\n]+$/m,
-    `- [Distributed TreeDB: Raft HA, O(1) sharding, 1-RTT ACID, S3/R2 branching, multi-region DR, and opt-in CRDTs](https://treedb.dev/distributed.md) — ${distributedMeta.oneNodeSyncC64} 1-node durable Raft (${distributedMeta.oneNodeAdvantageOverNonRaft} vs. bare sync), ${distributedMeta.safeTimeReadOps} SafeTime follower reads (${distributedMeta.safeTimeReadP99} p99), ${distributedMeta.parallelCommitP50} 3-shard 1-RTT ACID (${distributedMeta.parallelCommitRatio} 1-shard), ${distributedMeta.zeroCopyClone4g} zero-copy 4.00 GiB clone, ${distributedMeta.regionalWriteP50} 3-region local writes, ${distributedMeta.drCutoverRto} 64-range S3/R2 DR cutover, 478,126.0/69,939.4 CRDT merged mut/s, and selfhosted / cloud-hot / cloud-cold / query-only modes`,
+    `- [Distributed TreeDB: Raft HA, O(1) sharding, 1-RTT ACID, S3/R2 branching, multi-region DR, and opt-in CRDTs](https://treedb.dev/distributed.md) — ${distributedMeta.oneNodeSyncC64} 1-node durable Raft (${distributedMeta.oneNodeAdvantageOverNonRaft} vs. bare sync), ${distributedMeta.safeTimeReadOps} SafeTime follower reads (${distributedMeta.safeTimeReadP99} p99), ${distributedMeta.parallelCommitP50} 3-shard 1-RTT ACID (${distributedMeta.parallelCommitRatio} 1-shard), ${distributedMeta.zeroCopyClone4g} zero-copy 4.00 GiB clone, ${distributedMeta.regionalWriteP50} 3-region local writes, ${distributedMeta.drCutoverRto} 64-range S3/R2 DR cutover, 478,126.0/69,939.4 (fsync=false/true) CRDT merged mut/s, and selfhosted / cloud-hot / cloud-cold / query-only modes`,
   );
 
   return [

@@ -82,8 +82,8 @@ export const distributedMeta = {
 export const distributedHeadlineMetrics = [
   ["38,780 ops/s", "1-node durable Raft (c=64, fsync=true) · +25.9% vs. bare sync", "#benchmarks"],
   ["42.94 ms p50", "3-shard 1-RTT ACID (1.006× 1-shard at 40 ms RTT, fsync=true)", "#transactions"],
-  ["13.26 ms", "Zero-copy 4.00 GiB clone · 0 data bytes copied (local S3Sim)", "#branching"],
-  ["4.65 ms p50", "3-region local writes (0 WAN hops, fsync=true) · 0.039 ms global reads", "#multiregion"],
+  ["13.26 ms", "Zero-copy 4.00 GiB clone · 0 data bytes copied (local S3-compatible simulator)", "#branching"],
+  ["4.65 ms p50", "3-region local writes (0 WAN hops, fsync=true) · 0.039 ms p99 global reads", "#multiregion"],
   ["478k mut/s", "Async CRDT merge (fsync=false; 69.9k fsync=true) · 1,000/1,000 converged", "#crdts"],
 ];
 
@@ -91,7 +91,7 @@ export const distributedHeadlineMetrics = [
 export const compactDistributedMetrics = [
   ["38,780 ops/s", "1-node durable Raft (c=64, fsync=true)", "/distributed#benchmarks"],
   ["42.94 ms p50", "3-shard 1-RTT ACID (1.006× 1-shard)", "/distributed#transactions"],
-  ["4.65 ms p50", "3-region local writes · 0.039 ms global reads", "/distributed#multiregion"],
+  ["4.65 ms p50", "3-region local writes · 0.039 ms p99 global reads", "/distributed#multiregion"],
   ["13.26 ms", "Zero-copy 4.00 GiB clone (0 data bytes copied)", "/distributed#branching"],
 ];
 
@@ -369,13 +369,13 @@ export const pitrQueryOnlyRows = [
   },
   {
     scenario: "OS-isolated -role=query-only worker vs. 3-node OLTP (fsync=true NVMe, 3-run median, local S3Sim)",
-    latency: "OLTP 5.04 / 9.85 → 5.09 / 8.42 ms (-14.58% p99 delta)",
+    latency: "OLTP p50/p99 5.04 / 9.85 → 5.09 / 8.42 ms (-14.58% p99 delta)",
     isolation: "0 OLTP primary RPCs · 0 Raft votes · 0 WAL bytes",
     audit: "9,742 verified distexec GROUP BY queries (9,745,250 rows scanned); delta sits within normal NVMe fsync tail variance (8.11–9.85 ms).",
   },
   {
     scenario: "Co-located single-process diagnostic (fsync=true NVMe, 3-run median, shared Go heap)",
-    latency: "OLTP 5.16 / 8.11 → 5.00 / 9.08 ms (+11.91% p99 delta)",
+    latency: "OLTP p50/p99 5.16 / 8.11 → 5.00 / 9.08 ms (+11.91% p99 delta)",
     isolation: "0 OLTP primary RPCs · 0 Raft votes · 0 WAL bytes",
     audit: "9,352 verified queries (9,353,000 rows); encoding/json.Unmarshal in ScannerPushdownExecutor drove 64.66% of ExecuteRange CPU and 62.61% (18.07 GB) heap allocs, motivating separate OS processes.",
   },
@@ -402,7 +402,7 @@ export const multiRegionRows = [
   },
   {
     scenario: "Dual-lane WAN priority mux (256.00 MiB ClassBulk MsgSnap flood, 80 ms RTT / 128 MiB/s pipe, 64 groups, fsync=true)",
-    latency: "1.17 / 2.00 ms ClassControl jitter · +1.16% OLTP p99 (81.44 → 82.38 ms)",
+    latency: "1.17 / 2.00 ms p50/p99 ClassControl jitter · +1.16% OLTP p99 (81.44 → 82.38 ms)",
     impact: "78.9 MiB/s bulk stream · 20,544 heartbeats · 0 drops · 0 elections",
     audit: "30.2× lower control tail jitter than single-lane FIFO (60.47 ms p99); 0.00 ms mutex contention inside MultiLanePeerPool and BulkPacer.",
   },
@@ -417,7 +417,7 @@ export const multiRegionRows = [
 export const asyncCrdtRows = [
   {
     mode: "Synchronous SSI 3-region Raft comparator (150 ms WAN RTT, 1 WAN hop, linearizable ACID / CP)",
-    latency: "155.89 / 157.81 ms (fsync=false) · 154.17 / 154.86 ms (fsync=true)",
+    latency: "155.89 / 157.81 ms p50/p99 (fsync=false) · 154.17 / 154.86 ms p50/p99 (fsync=true)",
     throughput: "~6.4 ops/s (single-key serialized)",
     convergence: "Zero write skew; minority partition rejects writes (CP comparator for same-key CRDT rows below).",
   },
@@ -435,7 +435,7 @@ export const asyncCrdtRows = [
   },
   {
     mode: "Inbound CRDT batch merge (250,000 mixed mutations, 32,768 keys, 512/batch, fsync=false vs. fsync=true)",
-    latency: "1.141 / 2.530 ms batch (fsync=false) · 10.281 / 14.429 ms (fsync=true)",
+    latency: "1.141 / 2.530 ms p50/p99 batch (fsync=false) · 10.281 / 14.429 ms p50/p99 (fsync=true)",
     throughput: "478,126.0 mut/s (fsync=false) · 69,939.4 mut/s (fsync=true)",
     convergence: "217,734 conflicts merged, 0 outbound WAL echoes, 100% on-disk TreeDB SHA-256 parity.",
   },

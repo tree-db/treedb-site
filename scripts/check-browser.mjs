@@ -1012,24 +1012,26 @@ try {
           await assertLayout(page, theme);
         }
         if (width === 1440) {
-          await open(page, agent + "/code-review/");
-          for (const desktopWidth of [1024, 1280, 1440]) {
-            await page.setViewportSize({ width: desktopWidth, height: 930 });
-            await assertLayout(page, theme);
-            const tableOverflow = await page.locator("main .table-wrap").evaluateAll(els =>
-              els
-                .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth)
-                .map(el => ({
-                  caption: el.querySelector("caption")?.innerText?.trim() || "untitled",
-                  clientWidth: el.clientWidth,
-                  scrollWidth: el.scrollWidth,
-                }))
-            );
-            assert.deepEqual(tableOverflow, [], `/code-review/ tables overflow at ${desktopWidth}px (${theme}): ${JSON.stringify(tableOverflow)}`);
-            const narrowHeaders = await page.locator("main thead th").evaluateAll(headers =>
-              headers.filter(th => th.offsetWidth > 0 && th.offsetWidth < 80).map(th => th.innerText.trim())
-            );
-            assert.deepEqual(narrowHeaders, [], `/code-review/ headers <80px at ${desktopWidth}px (${theme})`);
+          for (const [label, target] of [["/code-review/", agent + "/code-review/"], ["/distributed/", "/distributed/"]]) {
+            await open(page, target);
+            for (const desktopWidth of [1024, 1280, 1440]) {
+              await page.setViewportSize({ width: desktopWidth, height: 930 });
+              await assertLayout(page, theme);
+              const tableOverflow = await page.locator("main .table-wrap").evaluateAll(els =>
+                els
+                  .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth)
+                  .map(el => ({
+                    caption: el.querySelector("caption")?.innerText?.trim() || "untitled",
+                    clientWidth: el.clientWidth,
+                    scrollWidth: el.scrollWidth,
+                  }))
+              );
+              assert.deepEqual(tableOverflow, [], `${label} tables overflow at ${desktopWidth}px (${theme}): ${JSON.stringify(tableOverflow)}`);
+              const narrowHeaders = await page.locator("main thead th").evaluateAll(headers =>
+                headers.filter(th => th.offsetWidth > 0 && th.offsetWidth < 80).map(th => th.innerText.trim())
+              );
+              assert.deepEqual(narrowHeaders, [], `${label} headers <80px at ${desktopWidth}px (${theme})`);
+            }
           }
           await page.setViewportSize({ width, height: 930 });
         }
