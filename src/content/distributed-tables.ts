@@ -41,7 +41,7 @@ export const haOperationsTable: TableData = {
   columns: [
     "Operation and test condition",
     { content: "Throughput", align: "numeric" },
-    { content: "Latency (p50 / p99)", align: "numeric" },
+    { content: "Latency", align: "numeric" },
     "Verification and caveats",
   ],
   rows: haOperationsRows.map(row => [
@@ -136,7 +136,7 @@ export const nvmeReclamationTable: TableData = {
     "Dataset (80% demoted)",
     "Compacted NVMe (before to after)",
     { content: "Reclaimed (% demoted)", align: "numeric" },
-    { content: "Post-demotion maint.", align: "numeric" },
+    { content: "Post-demotion cleanup", align: "numeric" },
     "Integrity check",
   ],
   rows: nvmeReclamationRows.map(row => [

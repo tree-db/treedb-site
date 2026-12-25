@@ -87,7 +87,7 @@ export const distributedWalkthrough = [
   {
     label: "2. Shard in place",
     code: "SharedDB · SplitBarrier / MergeBarrier",
-    detail: "Thousands of contiguous [StartKey, EndKey) ranges share one ordered TreeDB B+Tree and split or merge in O(1) metadata with zero user-key copies.",
+    detail: "Thousands of contiguous [StartKey, EndKey) ranges share one ordered TreeDB B+Tree in the embedded multi-range layer and split or merge in O(1) metadata with zero user-key copies.",
   },
   {
     label: "3. Balance load",
@@ -121,14 +121,14 @@ export const deploymentModes = [
     binary: "treedb-node -mode=cloud-cold",
     logTier: "Conditional object-store CAS WAL (loglet/s3cas, zero Raft)",
     objectStore: "Opt-in S3 / R2 or filesystem snapshots",
-    bestFor: "Idle or archive tenants with HTTP 412 single-writer fencing and bounded cold WAL depth.",
+    bestFor: "Idle or archive tenants with HTTP 412 single-writer fencing; bounded cold WAL compaction requires BoundedColdWALCompactor or an embedded trigger.",
   },
   {
     mode: "query-only",
     binary: "treedb-node -role=query-only",
     logTier: "None (zero Raft quorums, zero WAL writes)",
-    objectStore: "Published S3 / R2 range snapshots + NodeColdCache",
-    bestFor: "Stateless read-offload workers isolated from primary write paths.",
+    objectStore: "Published S3 / R2 snapshots + NodeColdCache (RAM-only standalone)",
+    bestFor: "Stateless read-offload workers isolated from writes; standalone disables wire listeners and forwards HTTP /v1/kv/read via Control Plane.",
   },
 ];
 
@@ -136,26 +136,26 @@ export const haOperationsRows = [
   {
     operation: "In-epoch TransferLeader (c=32, 3-node NVMe fsync=true, 5-run median)",
     throughput: "2,500.1 w/s",
-    latency: "16.09 / 20.27 ms pause",
+    latency: "16.09 / 20.27 ms p50/p99 pause",
     notes: "11.10 ms transfer control, 8.99 ms max commit gap, 3,503/3,503 keys verified, 0 errors, Porcupine passed.",
   },
   {
-    operation: "Planned-epoch AdminDrain (c=32, 3-node NVMe fsync=true, 3-run median)",
+    operation: "Planned-epoch AdminDrain (c=32, 3-node NVMe fsync=true, 3-run median run / Run 1)",
     throughput: "2,059.5 w/s",
-    latency: "13.75 / 96.21 ms pause",
-    notes: "Uncontended runs hit 89.9–96.2 ms (successor-epoch WAL file create and fsync); loopback fsync=false hit 4.19 ms p99 and 4.11 ms total drain.",
+    latency: "13.75 / 96.21 ms p50/p99 pause",
+    notes: "Independent pause p50 median 11.44 ms; uncontended runs 89.9–96.2 ms (successor-epoch WAL create and fsync), Run 3 outlier 679.9 ms under host load; loopback fsync=false 4.19 ms p99 and 4.11 ms drain.",
   },
   {
     operation: "SafeTime follower reads (nativewire ConsistencyLeaseRead, c=32, 5-run median)",
     throughput: "298,245 r/s",
-    latency: "0.098 / 0.317 ms",
+    latency: "0.098 / 0.317 ms p50/p99",
     notes: "Client co-located on follower host; 0 leader ReadIndex RPCs, 0 staleness violations, Porcupine passed.",
   },
   {
     operation: "Cross-host mTLS 1.3 vs. plaintext (1.31 ms RTT, 1024 B MsgApp, 5-run median)",
     throughput: "3,069.4 vs. 3,062.5 msg/s",
     latency: "18.33 vs. 20.85 ms p99",
-    notes: "+2.47% median paired throughput overhead (-1.91% mean, +5.85% max, 1 handshake); loopback reference 482,616 vs. 748,767 msg/s.",
+    notes: "Within LAN variance across 5 paired runs (+2.47% median paired delta, -1.91% mean, +5.85% max, 1 handshake); loopback reference 482,616 vs. 748,767 msg/s.",
   },
 ];
 
@@ -199,34 +199,34 @@ export const multiProtocolRows = [
 
 export const shardingMetricsRows = [
   {
-    benchmark: "O(1) cascading splits & merges (128 MiB, 1->32->28, c=64, fsync=false, 5-run median)",
+    benchmark: "O(1) cascading splits & merges (128 MiB, 1→32→28 ranges, c=64, fsync=false, 5-run median)",
     measurement: "167,444 w/s · 2.07 ms split p99",
     tail: "3.39 ms p999 · 0.842 ms max commit gap · 2.13 ms AdminSplit p99",
     caveats: "Single-host NVMe (Intel Core Ultra 5 225F); 0 lost/failed writes, 177,574 ops Porcupine passed.",
   },
   {
-    benchmark: "O(1) cascading splits & merges (128 MiB, 1->32->28, c=64, fsync=true, 5-run median)",
+    benchmark: "O(1) cascading splits & merges (128 MiB, 1→32→28 ranges, c=64, fsync=true, 5-run median)",
     measurement: "44,221 w/s · 17.63 ms split p99",
     tail: "6.53 ms steady p99 · 4.47 ms merge p99 · 0.091 ms barrier apply p99",
-    caveats: "Remaining split pause is BootSplitRight initial GroupWALStore NVMe HardState fsync; 0 lost/failed, Porcupine passed.",
+    caveats: "Remaining split pause is booting the right child range (BootSplitRight) initial GroupWALStore NVMe HardState fsync; 0 lost/failed, Porcupine passed.",
   },
   {
     benchmark: "2,000-range SharedDB density (fsync=true NVMe, 5-run median)",
-    measurement: "42.71 MiB inc. RSS · 486.0 ms mount",
-    tail: "+12 open FDs (7->19) · 22 goroutines · 24.8 ns/op RangeCache.Lookup",
+    measurement: "42.71 MiB incremental RSS · 486.0 ms mount",
+    tail: "+12 open FDs (7→19) · 22 goroutines · 24.8 ns/op RangeCache.Lookup",
     caveats: "Scavenged with debug.FreeOSMemory() before baseline (56.16 MiB) and final (98.87 MiB) VmRSS; 39.86 MiB live heap, 0 write errors across 256 probed ranges.",
   },
   {
     benchmark: "Off-leader S3/R2 seeding vs. P2P TCP (256 MiB, single-host fsync=true, local S3Sim)",
     measurement: "642.3 MB/s hydrate (411.4 ms)",
     tail: "304.9 ms stage · -37.18% leader p99 delta · 0 leader bytes",
-    caveats: "Local S3Sim simulator (not live cloud R2/S3 bandwidth); 16,384/16,384 keys verified on both S3 and P2P (529.8 MB/s, +17.59% leader p99).",
+    caveats: "Local S3Sim simulator (not live cloud R2/S3 bandwidth); 16,384/16,384 keys verified on both S3 and P2P (529.8 MB/s, +17.59% leader p99 delta).",
   },
   {
-    benchmark: "Off-leader S3/R2 seeding vs. P2P TCP (256 MiB, 3-node fsync=true, local S3Sim)",
-    measurement: "343.7 MB/s hydrate vs. 5.7 MB/s P2P",
-    tail: "328.4 ms stage · 0 leader bytes · Run 1 -16.23% / Run 2 +9.65% leader p99",
-    caveats: "Local S3Sim co-hosted with follower and joiner on Node 2 NVMe (16,384/16,384 verified); P2P raised leader p99 +388% to +436% (351–361 w/s, 112.5–114.7 ms p99).",
+    benchmark: "Off-leader S3/R2 seeding vs. P2P TCP (256 MiB, 3-node fsync=true, local S3Sim, 3 fresh clusters)",
+    measurement: "343.7 MB/s median hydrate vs. 5.7 MB/s P2P",
+    tail: "328.4 ms median stage · 0 leader bytes · Run 1 -16.23% / Run 2 +9.65% leader p99 delta",
+    caveats: "3-run medians across 3 fresh clusters (Run 1 & Run 2 uncontended; Run 3 hit host contention); local S3Sim co-hosted with follower and joiner on Node 2 NVMe (16,384/16,384 verified); P2P raised leader p99 +388% to +436% (351–361 w/s, 112.5–114.7 ms p99).",
   },
   {
     benchmark: "3-node 24-range sharded throughput ([8, 8, 8] primaries, c=64, fsync=true, 5-run median)",
@@ -239,21 +239,21 @@ export const shardingMetricsRows = [
 export const balancerResultsRows = [
   {
     scenario: "Fast hotspot mitigation (18 RF=3 ranges, c=64, fsync=true NVMe, 3-run median)",
-    convergence: "p99 1,321.21 -> 125.89 ms (10.50×) · p50 663.65 -> 53.39 ms",
+    convergence: "p99 1,321.21 → 125.89 ms (10.50×) · p50 663.65 → 53.39 ms",
     moves: "5 lease transfers (1 cycle) · 0 replica bytes copied · 0 streams",
-    integrity: "Single-host 3-node model (perNodeCap=2, 1.08× open-loop Zipfian); QPS [2,610, 0, 0] -> [1,058, 1,136, 988]; 7,753 writes verified, 0 oscillations.",
+    integrity: "Single-host 3-node model limiting each co-located node to 2 concurrent ops (perNodeCap=2, 1.08× open-loop Zipfian); QPS [2,610, 0, 0] → [1,058, 1,136, 988]; 7,753 writes verified, 0 oscillations.",
   },
   {
     scenario: "Fast hotspot mitigation (18 RF=3 ranges, c=64, fsync=false, 3-run median)",
-    convergence: "p99 507.67 -> 10.31 ms (49.24×) · p50 198.07 -> 0.08 ms",
+    convergence: "p99 507.67 → 10.31 ms (49.24×) · p50 198.07 → 0.08 ms",
     moves: "5 lease transfers (1 cycle) · 0 replica bytes copied · 0 streams",
-    integrity: "Single-host 3-node model (perNodeCap=2, 1.08× open-loop Zipfian); QPS [58,876, 0, 0] -> [20,955, 22,971, 19,953]; 156,186 writes verified, 0 oscillations.",
+    integrity: "Single-host 3-node model limiting each co-located node to 2 concurrent ops (perNodeCap=2, 1.08× open-loop Zipfian); QPS [58,876, 0, 0] → [20,955, 22,971, 19,953]; 156,186 writes verified, 0 oscillations.",
   },
   {
-    scenario: "Online 3->5 scale-out + live Hot↔Cold (60 RF=3 + 1 tiering range, fsync=true, 3-run median)",
-    convergence: "Byte skew 100.0% -> 8.33% · QPS skew 100.0% -> 0.00%",
+    scenario: "Online 3→5 scale-out + live Hot↔Cold (60 RF=3 + 1 tiering range, fsync=true, 3-run median)",
+    convergence: "Byte skew 100.0% → 8.33% · QPS skew 100.0% → 0.00%",
     moves: "66 replica moves (66 streams) + 21 lease transfers across 18 cycles",
-    integrity: "0 soak moves / 0 oscillations across 30 × 10s = 300s simulated virtual-clock soak (2.41 s wall-clock, 2.39% live EWMA QPS skew); 1 Hot↔Cold trip; 13,525 ops Porcupine passed.",
+    integrity: "0 soak moves / 0 oscillations across 30 × 10s = 300s simulated virtual-clock soak (2.41 s wall-clock, 2.39% live EWMA QPS skew); 1 live Hot↔Cold cycle; 13,525 ops Porcupine passed.",
   },
 ];
 
@@ -284,14 +284,14 @@ export const coldMountRows = [
 export const nvmeReclamationRows = [
   {
     dataset: "256.9 MiB (8/10 ranges demoted, 3-run median, fsync=true)",
-    beforeAfter: "261.93 -> 56.05 MiB",
+    beforeAfter: "261.93 → 56.05 MiB",
     reclaimed: "205.88 MiB (98.25%)",
     maintenance: "282.6 ms",
     verification: "0 cold keys left in SharedDB, 0 errors.",
   },
   {
     dataset: "4.00 GiB (4,099.6 MiB, 16/20 demoted, single run, fsync=true)",
-    beforeAfter: "4,109.27 -> 825.45 MiB",
+    beforeAfter: "4,109.27 → 825.45 MiB",
     reclaimed: "3,283.82 MiB (99.89%)",
     maintenance: "232.2 ms",
     verification: "0 cold keys left; 1,095/1,095 hot & 512/512 cold keys verified, 0 errors.",
@@ -322,7 +322,7 @@ export const raftFeatures = [
   {
     area: "Written-extent WAL & RWF_DSYNC",
     components: "DiskWALStore, GroupWALStore, wal_sync_linux.go",
-    details: "Geometric chunked zero-fill (256 KiB -> 1 MiB -> 4 MiB -> maxSeg) avoids ext4 unwritten-extent stalls, fuses synced writes into Linux pwritev2(RWF_DSYNC), encodes single-buffer frames, and preserves physical-EOF torn-tail recovery.",
+    details: "Geometric chunked zero-fill (256 KiB → 1 MiB → 4 MiB → maxSeg) avoids ext4 unwritten-extent stalls, fuses synced writes into Linux pwritev2(RWF_DSYNC), encodes single-buffer frames, and preserves physical-EOF torn-tail recovery.",
   },
   {
     area: "Optional S3/R2 cold tiering & cache",
@@ -349,7 +349,7 @@ export const scopeBoundaryRows = [
   },
   {
     area: "Object storage & cold tiering",
-    included: "Opt-in -objstore (s3://, r2://, file:///) with mode 0600 -config credentials, per-range Hot↔Cold auto-tiering, bounded s3cas WAL depth, NodeColdCache RAM and NVMe caching, and stateless -role=query-only workers.",
+    included: "Opt-in -objstore (s3://, r2://, file:///) with mode 0600 -config credentials, cloud-cold s3cas logs, and standalone query-only read isolation; per-range auto-tiering, bounded cold WAL compaction triggers, RangeCache query-only plans, and NVMe ColdCacheConfig.DiskDir run in the embedded multi-range layer.",
     excluded: "Point-in-time recovery (PITR) branches and zero-copy database cloning.",
   },
 ];
@@ -431,56 +431,56 @@ export const walBenchCompactRows = [
 
 export const controlCompactRows = [
   {
-    layer: "bare-non-raft-relaxed (zero-fsync TreeDB)",
+    layer: "Bare TreeDB, no Raft (relaxed, zero fsync)",
     c1: "62,739 (0.015 ms)",
     c16: "353,060 (0.038 ms)",
     c64: "481,672 (0.078 ms)",
     takeaway: "Local HTTP + TreeDB memory/WAL upper bound without fsync.",
   },
   {
-    layer: "noop-raft-1node-mem (zero disk)",
+    layer: "No-op Raft, 1 node (in-memory WAL)",
     c1: "47,640 (0.020 ms)",
     c16: "220,150 (0.069 ms)",
     c64: "291,593 (0.194 ms)",
     takeaway: "3.43× lift over pre-batching (84.9k); 268,437 ops/s linearizable read at c=16.",
   },
   {
-    layer: "noop-raft-1node-disknosync",
+    layer: "No-op Raft, 1 node (disk WAL, no fsync)",
     c1: "43,965 (0.022 ms)",
     c16: "205,143 (0.074 ms)",
     c64: "285,489 (0.202 ms)",
     takeaway: "Adds single-buffer DiskWAL encode + page-cache pwrite; 271,987 ops/s linearizable read.",
   },
   {
-    layer: "bare-non-raft-sync (TreeDB SetSync)",
+    layer: "Bare TreeDB, no Raft (SetSync NVMe)",
     c1: "1,369 (0.726 ms)",
     c16: "8,742 (1.727 ms)",
     c64: "30,758 (1.786 ms)",
     takeaway: "Single-node NVMe fdatasync floor (0.726 ms on AMD Ryzen 7 9700X).",
   },
   {
-    layer: "noop-raft-1node-disksync (RWF_DSYNC)",
+    layer: "No-op Raft, 1 node (RWF_DSYNC disk WAL)",
     c1: "1,366 (0.722 ms)",
     c16: "10,843 (1.453 ms)",
     c64: "39,563 (1.584 ms)",
     takeaway: "3.92× lift over fallocate WAL (10.1k); group-commits 64 writers into 1 RWF_DSYNC; 273,633 ops/s read.",
   },
   {
-    layer: "treedb-node-1node (full durable Raft)",
+    layer: "Full treedb-node, 1 node (durable Raft)",
     c1: "1,308 (0.752 ms)",
     c16: "10,743 (1.453 ms)",
     c64: "38,617 (1.567 ms)",
     takeaway: "97.6% of synced no-op Raft (2.4% delta) and +25.6% over bare sync (+25.9% in matrix); 217,893 ops/s read.",
   },
   {
-    layer: "noop-raft-2node (Nodes 1+3, disksync)",
+    layer: "No-op Raft, 2 nodes (Nodes 1+3, synced disk WAL)",
     c1: "170 (3.38 ms)",
     c16: "1,927 (7.42 ms)",
     c64: "5,180 (11.48 ms)",
     takeaway: "Only 0.16 ms (1.5%) WAL sync delta above in-memory 2-node Raft (5,259 ops/s) over shared Wi-Fi.",
   },
   {
-    layer: "noop-raft-3node (disksync)",
+    layer: "No-op Raft, 3 nodes (synced disk WAL)",
     c1: "156 (5.65 ms)",
     c16: "1,402 (10.32 ms)",
     c64: "3,053 (19.88 ms)",
@@ -662,7 +662,7 @@ export const controlDecompositionRows = [
     takeaway: "97.6% of noop-raft-1node-disksync (2.4% lower c=64 write throughput); beats bare non-Raft sync by +25.6% (+25.9% in the 4s matrix).",
   },
   {
-    layer: "tcp-ping Nodes 1->3 (raw TCP control)",
+    layer: "tcp-ping Nodes 1→3 (raw TCP control)",
     c1: "11.3 (99.70 ms)",
     c16: "172 (100.00 ms)",
     c64: "4,652 (11.51 ms)",
@@ -686,7 +686,7 @@ export const controlDecompositionRows = [
     takeaway: "Only 0.16 ms (1.5%) WAL sync delta above in-memory Raft.",
   },
   {
-    layer: "tcp-ping Nodes 1->2 (raw TCP control)",
+    layer: "tcp-ping Nodes 1→2 (raw TCP control)",
     c1: "47.8 (20.00 ms)",
     c16: "768 (20.00 ms)",
     c64: "7,347 (7.63 ms)",
@@ -756,7 +756,7 @@ export const distributedCommands = {
     "  -native-addr=127.0.0.1:9103 -pg-addr=127.0.0.1:5433 -mongo-addr=127.0.0.1:27013 \\",
     '  -peers="$PEERS" -peer-http-addrs="$PEER_HTTP" &',
     "",
-    "# Wait for node 1 readiness, then write and read back over HTTP",
+    "# Wait for node 1 readiness, then write to primary (PUT /kv/{key} targets node 1 directly)",
     "for i in $(seq 1 20); do",
     "  curl -sf http://127.0.0.1:8081/healthz >/dev/null && break",
     "  sleep 0.5",

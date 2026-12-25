@@ -10,6 +10,7 @@ import {
   distributedCommands,
   distributedLinks,
   distributedMeta,
+  distributedWalkthrough,
   haOperationsRows,
   multiProtocolRows,
   nvmeReclamationRows,
@@ -75,14 +76,23 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     "CGO_ENABLED=0",
     "ConfChangeV2",
     "go-dst-kit",
-    // Multi-protocol HA, SafeTime, mTLS
+    // Multi-protocol HA, SafeTime, mTLS, static drain & https:// forwarding
     "nativewire",
     "pgwire",
     "mongo_gateway",
     "TransferLeader",
+    "POST /v1/admin/transfer-leader",
     "20.27 ms",
     "AdminDrain",
+    "POST /v1/admin/drain",
+    "target_node_addr",
+    "target_addr_by_partition",
+    "peer_http_addrs",
+    "ControlPlaneURL",
+    "https://",
+    "SIGHUP",
     "96.21 ms",
+    "11.44 ms",
     "SafeTime",
     "298,245 r/s",
     "0.317 ms",
@@ -103,7 +113,7 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     "642.3 MB/s",
     "343.7 MB/s",
     "0.79×",
-    // Two-speed Auto-Balancer
+    // Two-speed Auto-Balancer & standalone vs embedded caveats
     "perNodeCap",
     "1.08×",
     "10.50×",
@@ -112,10 +122,16 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     "0.00%",
     "300s",
     "2.41 s",
-    // Opt-in S3/R2 Cold Tiering & NVMe Reclamation
+    "PlanReconcile",
+    "LeaseTransferExecutor",
+    "ReplicaLearnerMover",
+    // Opt-in S3/R2 Cold Tiering, NVMe Reclamation & standalone caveats
     "-objstore",
     "0600",
     "NodeColdCache",
+    "BoundedColdWALCompactor",
+    "QueryOnlyHostManager",
+    "ColdCacheConfig.DiskDir",
     "meta.tar.zst",
     "65.44 ms",
     "81.44 ms",
@@ -126,6 +142,7 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     "3,283.82 MiB",
     "99.89%",
     "232.2 ms",
+    "21.07 ms",
     "query-only",
     // Blog cross-links
     "/blog/sub-millisecond-follower-reads-pure-go-raft",
@@ -150,6 +167,11 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     assert.doesNotMatch(body, /\bhost(?:111|171|185)\b|111[+↔→>-]+(?:171|185)/i, `${label} leaked private hostname`);
     assert.doesNotMatch(body, /\bM[1-6]-G\d+\b|\bADR\s*09\b|\bWave\s+[0-3]\b|\bRP-[78]\b|#140\b/i, `${label} leaked internal sprint/gate/issue label`);
     assert.doesNotMatch(body, /\b(?:honest|strictly|deterministic|deterministically)\b/i, `${label} contains performative honesty/rigor label`);
+  }
+
+  for (const step of distributedWalkthrough) {
+    assert.ok(html.includes(step.detail), `distributed/index.html missing walkthrough detail: ${step.label}`);
+    assert.ok(md.includes(step.detail), `distributed.md missing walkthrough detail: ${step.label}`);
   }
 
   for (const row of deploymentModes) {
