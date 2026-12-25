@@ -7,7 +7,7 @@
       "url": "/blog/multi-region-active-active-wal-witnesses-and-r2-dr",
       "date": "2026-12-25T18:00:00Z",
       "author": "TreeDB Engineering",
-      "summary": "How TreeDB delivers 4.65 ms local active-active writes across three emulated WAN regions (80/150/170 ms RTT), 0.008 to 0.039 ms p99 global learner reads, 89.0% witness disk savings with 0 TreeDB directories during a full-region blackout and Jepsen Elle audit, dual-lane WAN muxing under a 256 MiB snapshot flood with 0 spurious elections, and 3.080 s S3/R2 DR cutover across 64 ranges on a local S3 simulator.",
+      "summary": "How TreeDB combines geo-pinned ranges (4.65 ms p50 writes), Raft learners (0.008–0.039 ms p99 reads), WAL-only witnesses (89.0% less disk, 0 TreeDB dirs), WAN muxing, and 3.080 s S3/R2 DR cutover. Measured over an emulated WAN (80/150/170 ms RTT) and local S3 simulator.",
       "excerpt": "Running a strongly consistent database across North America, Europe, and Asia usually forces engineers to pick which operational tax they are willing to pay. Putting Raft voters across three oceans pushes every write…",
       "tags": [
         "distributed",
@@ -16,7 +16,7 @@
         "reliability"
       ],
       "canonical": "https://treedb.dev/blog/multi-region-active-active-wal-witnesses-and-r2-dr",
-      "wordCount": 2209,
+      "wordCount": 2306,
       "readingTimeMinutes": 11,
       "headings": [
         {

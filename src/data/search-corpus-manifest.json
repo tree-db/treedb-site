@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1934,
   "bytes": {
-    "documentsJsonl": 4019359,
+    "documentsJsonl": 4019303,
     "searchConfigJson": 8966
   },
   "sha256": {
-    "documentsJsonl": "142bf9dca28b569920f5d03fd1339baca1ba997240ac4fd9559bf453542a379d",
+    "documentsJsonl": "584b69e5d49ae62d641b573f278ad115347b2511a13cfc16767826b7ece901a8",
     "searchConfigJson": "b60362f90b767e997644bc7d8fd1cba319cf15e256c8411a9992ad782f022d17"
   },
   "countsBySection": {
@@ -45,7 +45,7 @@
     },
     {
       "path": "src/blog/posts/multi-region-active-active-wal-witnesses-and-r2-dr.md",
-      "sha256": "2ab68454ad2771f3eb454e33b97cc7e4a9e1b08c10d725507be5ecfcdfcb5c87"
+      "sha256": "9cd16468011642be045e348cb864653d1f02690c884855db12380d347b3bd8e3"
     },
     {
       "path": "src/blog/posts/one-rtt-distributed-transactions-and-s3-branching.md",
@@ -69,7 +69,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "d6df4e5522fbb7cfd6d328444a447c6f1926568b02265d6eb29cd4e9685a0dd9"
+      "sha256": "660852e3d0e9908d36df07d59ead8b926f6ccfb483e1ffe5297a1ee39e61f282"
     },
     {
       "path": "src/data/docs-routes.json",
