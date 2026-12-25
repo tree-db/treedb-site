@@ -1,15 +1,21 @@
 import type { TableData } from "../data/table";
 import {
-  controlDecompositionRows,
+  balancerResultsRows,
+  coldMountRows,
+  controlCompactRows,
   deploymentModes,
   distributedMeta,
-  optimizationWaves,
+  haOperationsRows,
+  multiProtocolRows,
+  nvmeReclamationRows,
   raftFeatures,
-  waveMatrixRows,
+  scopeBoundaryRows,
+  shardingMetricsRows,
+  walBenchCompactRows,
 } from "../data/distributed.mjs";
 
 export const deploymentModesTable: TableData = {
-  caption: "Three treedb-distributed deployment modes and durability tiers",
+  caption: "Four treedb-distributed deployment modes across bare metal and optional object storage",
   stickyFirst: false,
   variant: "standard",
   columns: [
@@ -28,8 +34,122 @@ export const deploymentModesTable: TableData = {
   ]),
 };
 
+export const haOperationsTable: TableData = {
+  caption: "3-node bare-metal NVMe failover, SafeTime follower reads, and cross-host mTLS 1.3 overhead",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Operation and test condition",
+    { content: "Throughput", align: "numeric" },
+    { content: "Latency (p50 / p99)", align: "numeric" },
+    "Verification and caveats",
+  ],
+  rows: haOperationsRows.map(row => [
+    [["strong", row.operation]],
+    row.throughput,
+    row.latency,
+    row.notes,
+  ]),
+};
+
+export const multiProtocolTable: TableData = {
+  caption: "Multi-protocol 3-node bare-metal write and read performance (c=32, NVMe fsync=true, 5-run median)",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Protocol",
+    "Topology",
+    { content: "Write rate", align: "numeric" },
+    "Write and read latency (p50 / p99)",
+    { content: "Server allocs", align: "numeric" },
+  ],
+  rows: multiProtocolRows.map(row => [
+    [["code", row.protocol]],
+    row.topology,
+    [["strong", row.writeOps]],
+    row.latency,
+    row.allocs,
+  ]),
+};
+
+export const shardingMetricsTable: TableData = {
+  caption: "Dynamic range splits, 2,000-range SharedDB density, off-leader S3Sim seeding, and 3-node sharding",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Benchmark and configuration",
+    "Key measurement",
+    "Tail and resource overhead",
+    "Conditions and caveats",
+  ],
+  rows: shardingMetricsRows.map(row => [
+    [["strong", row.benchmark]],
+    [["strong", row.measurement]],
+    row.tail,
+    row.caveats,
+  ]),
+};
+
+export const balancerResultsTable: TableData = {
+  caption: "Two-speed auto-balancer hotspot mitigation and 3-to-5 scale-out convergence (3-run medians)",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Scenario and durability",
+    "Latency or skew convergence",
+    "Moves and data copied",
+    "Soak and integrity verification",
+  ],
+  rows: balancerResultsRows.map(row => [
+    [["strong", row.scenario]],
+    [["strong", row.convergence]],
+    row.moves,
+    row.integrity,
+  ]),
+};
+
+export const coldMountTable: TableData = {
+  caption: "Lazy cold mount scaling and NodeColdCache speedup against local S3Sim (4 ms PUT / 2 ms GET)",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Dataset (per-range size)",
+    { content: "Mount full GETs", align: "numeric" },
+    { content: "Mount + 1st read p99", align: "numeric" },
+    "Warm RAM p50",
+    "Warm NVMe disk p50",
+  ],
+  rows: coldMountRows.map(row => [
+    [["strong", row.dataset]],
+    row.fullGets,
+    [["strong", row.mountRead]],
+    row.warmRam,
+    row.warmDisk,
+  ]),
+};
+
+export const nvmeReclamationTable: TableData = {
+  caption: "Physical NVMe reclamation after 80% cold demotion from compacted steady state (stat.Blocks*512)",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Dataset (80% demoted)",
+    "Compacted NVMe (before to after)",
+    { content: "Reclaimed (% demoted)", align: "numeric" },
+    { content: "Post-demotion maint.", align: "numeric" },
+    "Integrity check",
+  ],
+  rows: nvmeReclamationRows.map(row => [
+    [["strong", row.dataset]],
+    row.beforeAfter,
+    [["strong", row.reclaimed]],
+    row.maintenance,
+    row.verification,
+  ]),
+};
+
 export const raftFeaturesTable: TableData = {
-  caption: "Supported Raft consensus, storage, and cluster operations in treedb-distributed",
+  caption: "Implemented distributed consensus, multi-protocol, sharding, balancing, and tiering capabilities",
   stickyFirst: false,
   variant: "standard",
   columns: [
@@ -44,60 +164,58 @@ export const raftFeaturesTable: TableData = {
   ]),
 };
 
-export const waveMatrixTable: TableData = {
-  caption: "Bare-metal Raft throughput and median latency across Waves 0, 2, and 3 (0 errors across all 52 runs)",
+export const scopeBoundaryTable: TableData = {
+  caption: "Current distributed TreeDB scope and excluded multi-region or cross-range capabilities",
+  stickyFirst: false,
+  variant: "standard",
+  columns: [
+    "Area",
+    "Included today",
+    "Outside current scope",
+  ],
+  rows: scopeBoundaryRows.map(row => [
+    [["strong", row.area]],
+    row.included,
+    row.excluded,
+  ]),
+};
+
+export const walBenchCompactTable: TableData = {
+  caption: `Bare-metal Raft WAL throughput and median latency across three baselines (main@${distributedMeta.revision}, 52 runs, 0 errors)`,
   stickyFirst: false,
   variant: "standard",
   columns: [
     "Topology and workload",
-    { content: `Wave 0 (${distributedMeta.baselineRevision})`, align: "numeric" },
-    { content: `Wave 2 (${distributedMeta.wave2Revision})`, align: "numeric" },
-    { content: `Wave 3 (${distributedMeta.revision})`, align: "numeric" },
-    { content: "W3 / W2", align: "numeric" },
-    { content: "W3 / W0", align: "numeric" },
+    { content: `Initial (${distributedMeta.baselineRevision})`, align: "numeric" },
+    { content: `Relaxed WAL (${distributedMeta.wave2Revision})`, align: "numeric" },
+    { content: `RWF_DSYNC (${distributedMeta.revision})`, align: "numeric" },
+    { content: "Gain vs. initial", align: "numeric" },
   ],
-  rows: waveMatrixRows.map(row => [
+  rows: walBenchCompactRows.map(row => [
     [["strong", row.workload]],
-    row.w0,
-    row.w2,
-    [["strong", row.w3]],
-    row.w3w2,
-    [["strong", row.w3w0]],
+    row.initial,
+    row.relaxed,
+    [["strong", row.current]],
+    [["strong", row.gain]],
   ]),
 };
 
-export const controlDecompositionTable: TableData = {
-  caption: "Wave 3 control-layer decomposition from bare non-Raft and raw TCP to full treedb-node (55 control runs, 0 errors)",
+export const controlCompactTable: TableData = {
+  caption: "Control-layer decomposition from bare non-Raft and no-op Raft to full treedb-node (55 control runs, 0 errors)",
   stickyFirst: false,
   variant: "standard",
   columns: [
-    "Control or full stack layer",
+    "Control or stack layer",
     { content: "256 B c=1", align: "numeric" },
     { content: "256 B c=16", align: "numeric" },
     { content: "256 B c=64", align: "numeric" },
-    { content: "Linearizable read c=16", align: "numeric" },
     "What this layer isolates",
   ],
-  rows: controlDecompositionRows.map(row => [
+  rows: controlCompactRows.map(row => [
     [["strong", row.layer]],
     row.c1,
     row.c16,
     [["strong", row.c64]],
-    row.lin16,
     row.takeaway,
-  ]),
-};
-
-export const optimizationWavesTable: TableData = {
-  caption: "Three Raft performance engineering waves in treedb-distributed",
-  stickyFirst: false,
-  variant: "standard",
-  columns: [
-    "Wave",
-    "Key architectural changes landed on main",
-  ],
-  rows: optimizationWaves.map(row => [
-    [["link", row.href, row.wave, "external"]],
-    row.changes,
   ]),
 };
