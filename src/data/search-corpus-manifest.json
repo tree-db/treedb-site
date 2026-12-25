@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1935,
   "bytes": {
-    "documentsJsonl": 4062660,
+    "documentsJsonl": 4063125,
     "searchConfigJson": 9111
   },
   "sha256": {
-    "documentsJsonl": "10efbd71a390b154b315bf79af14dd25132f93064091d4fe7522cdabf86ab971",
+    "documentsJsonl": "96db67d67d5daa5c465699240f1c548caf1f6cc906bdc29b531596248da0c6ee",
     "searchConfigJson": "89803da615435eeeded3614b570884b1e3519ba0fd87c245fe01b28d1d1ec565"
   },
   "countsBySection": {
@@ -45,7 +45,7 @@
     },
     {
       "path": "src/blog/posts/mixing-strict-serializable-raft-and-field-level-crdts.md",
-      "sha256": "69a77d1a71d63ad27f9b84955697977df4d45ac4f2e22e8e1eb824e974d8a9d6"
+      "sha256": "bc431668a3b5ce2582efc86a752f7c93778ebc882eea2d87fa487dd122388b45"
     },
     {
       "path": "src/blog/posts/multi-region-active-active-wal-witnesses-and-r2-dr.md",
@@ -73,7 +73,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "968dce0f253b24b034175d70427ca5417f9bf7c5e3f3ae318aa48b23dea6f6eb"
+      "sha256": "f6280bfb7a6882493864791ef7e281545bcb3f557dbcbe6ad7c0abe90adf6932"
     },
     {
       "path": "src/data/docs-routes.json",

@@ -16,7 +16,7 @@
         "multi-region"
       ],
       "canonical": "https://treedb.dev/blog/mixing-strict-serializable-raft-and-field-level-crdts",
-      "wordCount": 2986,
+      "wordCount": 3034,
       "readingTimeMinutes": 14,
       "headings": [
         {
