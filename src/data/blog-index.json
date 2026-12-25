@@ -2,6 +2,79 @@
   "version": 1,
   "posts": [
     {
+      "title": "Mixing strict serializable Raft and field-level CRDTs in one database",
+      "slug": "mixing-strict-serializable-raft-and-field-level-crdts",
+      "url": "/blog/mixing-strict-serializable-raft-and-field-level-crdts",
+      "date": "2026-12-25T19:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How TreeDB keeps strict serializable Raft for financial and inventory invariants while offering opt-in field-level CRDT tables (0.124–0.160 ms p99 local commits at 150 ms emulated WAN RTT, 478,126/s relaxed and 69,939/s durable inbound merges, 1,000/1,000 split-brain convergence, and 96.84% sparse Range Merkle bandwidth savings) in one pure-Go engine.",
+      "excerpt": "Most global applications run two fundamentally incompatible workloads inside the same product. Checkout inventory (qty = 1), wallet ledgers, and unique account usernames cannot tolerate concurrent conflicting writes in…",
+      "tags": [
+        "distributed",
+        "crdt",
+        "consistency",
+        "multi-region"
+      ],
+      "canonical": "https://treedb.dev/blog/mixing-strict-serializable-raft-and-field-level-crdts",
+      "wordCount": 2986,
+      "readingTimeMinutes": 14,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Separating ACID invariants from eventual CRDT tables",
+          "id": "separating-acid-invariants-from-eventual-crdt-tables"
+        },
+        {
+          "depth": 2,
+          "text": "Join-semilattice CRDTs and field-level merges without row clobbering",
+          "id": "join-semilattice-crdts-and-field-level-merges-without-row-clobbering"
+        },
+        {
+          "depth": 2,
+          "text": "Loop-free cross-region shipping and 256-bucket Range Merkle repair",
+          "id": "loop-free-cross-region-shipping-and-256-bucket-range-merkle-repair"
+        },
+        {
+          "depth": 2,
+          "text": "Bare-metal latency, merge throughput, and split-brain benchmarks",
+          "id": "bare-metal-latency-merge-throughput-and-split-brain-benchmarks"
+        },
+        {
+          "depth": 3,
+          "text": "Same-key local commits across three 150 ms-RTT regions vs serializable Raft",
+          "id": "same-key-local-commits-across-three-150-ms-rtt-regions-vs-serializable-raft"
+        },
+        {
+          "depth": 3,
+          "text": "Inbound remote CRDT merge throughput into on-disk TreeDB",
+          "id": "inbound-remote-crdt-merge-throughput-into-on-disk-treedb"
+        },
+        {
+          "depth": 3,
+          "text": "1,000-seed split-brain convergence and 250,000-key Range Merkle heal",
+          "id": "1000-seed-split-brain-convergence-and-250000-key-range-merkle-heal"
+        },
+        {
+          "depth": 2,
+          "text": "Current limits and next optimizations",
+          "id": "current-limits-and-next-optimizations"
+        },
+        {
+          "depth": 2,
+          "text": "Related notes",
+          "id": "related-notes"
+        }
+      ],
+      "linksTo": [
+        "multi-region-active-active-wal-witnesses-and-r2-dr",
+        "one-rtt-distributed-transactions-and-s3-branching",
+        "sub-millisecond-follower-reads-pure-go-raft",
+        "zero-copy-btree-range-splits-and-r2-seeding"
+      ],
+      "backlinks": [],
+      "sourceFile": "mixing-strict-serializable-raft-and-field-level-crdts.md"
+    },
+    {
       "title": "Multi-region active-active without the 3× compute tax: geo-pinned ranges, WAL-only witnesses, WAN muxing, and R2 DR",
       "slug": "multi-region-active-active-wal-witnesses-and-r2-dr",
       "url": "/blog/multi-region-active-active-wal-witnesses-and-r2-dr",
@@ -60,7 +133,9 @@
         "sub-millisecond-follower-reads-pure-go-raft",
         "zero-copy-btree-range-splits-and-r2-seeding"
       ],
-      "backlinks": [],
+      "backlinks": [
+        "mixing-strict-serializable-raft-and-field-level-crdts"
+      ],
       "sourceFile": "multi-region-active-active-wal-witnesses-and-r2-dr.md"
     },
     {
@@ -122,6 +197,7 @@
         "zero-copy-btree-range-splits-and-r2-seeding"
       ],
       "backlinks": [
+        "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr"
       ],
       "sourceFile": "one-rtt-distributed-transactions-and-s3-branching.md"
@@ -180,6 +256,7 @@
         "sub-millisecond-follower-reads-pure-go-raft"
       ],
       "backlinks": [
+        "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr",
         "one-rtt-distributed-transactions-and-s3-branching"
       ],
@@ -243,6 +320,7 @@
         "crash-safe-snapshot-publishing-and-gc"
       ],
       "backlinks": [
+        "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr",
         "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding"
@@ -393,9 +471,24 @@
       ]
     },
     {
-      "tag": "distributed",
-      "count": 4,
+      "tag": "consistency",
+      "count": 1,
       "slugs": [
+        "mixing-strict-serializable-raft-and-field-level-crdts"
+      ]
+    },
+    {
+      "tag": "crdt",
+      "count": 1,
+      "slugs": [
+        "mixing-strict-serializable-raft-and-field-level-crdts"
+      ]
+    },
+    {
+      "tag": "distributed",
+      "count": 5,
+      "slugs": [
+        "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr",
         "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding",
@@ -418,8 +511,9 @@
     },
     {
       "tag": "multi-region",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr"
       ]
     },
@@ -526,19 +620,25 @@
       "zero-copy-btree-range-splits-and-r2-seeding",
       "zero-server-atlases-on-r2-and-wasm"
     ],
-    "multi-region-active-active-wal-witnesses-and-r2-dr": [],
+    "mixing-strict-serializable-raft-and-field-level-crdts": [],
+    "multi-region-active-active-wal-witnesses-and-r2-dr": [
+      "mixing-strict-serializable-raft-and-field-level-crdts"
+    ],
     "one-rtt-distributed-transactions-and-s3-branching": [
+      "mixing-strict-serializable-raft-and-field-level-crdts",
       "multi-region-active-active-wal-witnesses-and-r2-dr"
     ],
     "static-seo-blog-and-search-index": [
       "zero-server-atlases-on-r2-and-wasm"
     ],
     "sub-millisecond-follower-reads-pure-go-raft": [
+      "mixing-strict-serializable-raft-and-field-level-crdts",
       "multi-region-active-active-wal-witnesses-and-r2-dr",
       "one-rtt-distributed-transactions-and-s3-branching",
       "zero-copy-btree-range-splits-and-r2-seeding"
     ],
     "zero-copy-btree-range-splits-and-r2-seeding": [
+      "mixing-strict-serializable-raft-and-field-level-crdts",
       "multi-region-active-active-wal-witnesses-and-r2-dr",
       "one-rtt-distributed-transactions-and-s3-branching"
     ],

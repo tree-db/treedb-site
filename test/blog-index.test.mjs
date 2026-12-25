@@ -66,10 +66,11 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   assert.equal(diskPublic, JSON.stringify(searchIndex, null, 2) + "\n");
 
   assert.equal(siteIndex.version, 1);
-  assert.equal(siteIndex.posts.length, 7);
+  assert.equal(siteIndex.posts.length, 8);
   assert.deepEqual(
     siteIndex.posts.map(p => p.slug),
     [
+      "mixing-strict-serializable-raft-and-field-level-crdts",
       "multi-region-active-active-wal-witnesses-and-r2-dr",
       "one-rtt-distributed-transactions-and-s3-branching",
       "zero-copy-btree-range-splits-and-r2-seeding",
@@ -78,6 +79,29 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
       "crash-safe-snapshot-publishing-and-gc",
       "zero-server-atlases-on-r2-and-wasm",
     ],
+  );
+
+  const crdtsPost = siteIndex.posts.find(
+    p => p.slug === "mixing-strict-serializable-raft-and-field-level-crdts",
+  );
+  assert.ok(crdtsPost, "expected mixing-strict-serializable-raft-and-field-level-crdts post");
+  assert.equal(crdtsPost.author, "TreeDB Engineering");
+  assert.deepEqual(crdtsPost.tags, ["distributed", "crdt", "consistency", "multi-region"]);
+  assert.ok(
+    crdtsPost.linksTo.includes("sub-millisecond-follower-reads-pure-go-raft"),
+    "expected internal link to sub-millisecond-follower-reads-pure-go-raft",
+  );
+  assert.ok(
+    crdtsPost.linksTo.includes("zero-copy-btree-range-splits-and-r2-seeding"),
+    "expected internal link to zero-copy-btree-range-splits-and-r2-seeding",
+  );
+  assert.ok(
+    crdtsPost.linksTo.includes("one-rtt-distributed-transactions-and-s3-branching"),
+    "expected internal link to one-rtt-distributed-transactions-and-s3-branching",
+  );
+  assert.ok(
+    crdtsPost.linksTo.includes("multi-region-active-active-wal-witnesses-and-r2-dr"),
+    "expected internal link to multi-region-active-active-wal-witnesses-and-r2-dr",
   );
 
   const multiRegionPost = siteIndex.posts.find(
@@ -149,14 +173,20 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
     assert.ok(post.headings.length >= 2, post.slug);
   }
 
+  assert.deepEqual(siteIndex.backlinks["multi-region-active-active-wal-witnesses-and-r2-dr"], [
+    "mixing-strict-serializable-raft-and-field-level-crdts",
+  ]);
   assert.deepEqual(siteIndex.backlinks["one-rtt-distributed-transactions-and-s3-branching"], [
+    "mixing-strict-serializable-raft-and-field-level-crdts",
     "multi-region-active-active-wal-witnesses-and-r2-dr",
   ]);
   assert.deepEqual(siteIndex.backlinks["zero-copy-btree-range-splits-and-r2-seeding"], [
+    "mixing-strict-serializable-raft-and-field-level-crdts",
     "multi-region-active-active-wal-witnesses-and-r2-dr",
     "one-rtt-distributed-transactions-and-s3-branching",
   ]);
   assert.deepEqual(siteIndex.backlinks["sub-millisecond-follower-reads-pure-go-raft"], [
+    "mixing-strict-serializable-raft-and-field-level-crdts",
     "multi-region-active-active-wal-witnesses-and-r2-dr",
     "one-rtt-distributed-transactions-and-s3-branching",
     "zero-copy-btree-range-splits-and-r2-seeding",

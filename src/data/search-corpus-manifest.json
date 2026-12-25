@@ -3,18 +3,18 @@
   "corpus": "treedb-dev",
   "siteUrl": "https://treedb.dev",
   "corpusPrefix": "treedb-dev",
-  "documentCount": 1934,
+  "documentCount": 1935,
   "bytes": {
-    "documentsJsonl": 4035108,
-    "searchConfigJson": 8966
+    "documentsJsonl": 4062660,
+    "searchConfigJson": 9111
   },
   "sha256": {
-    "documentsJsonl": "f4883a75eb849ebd40f87cf1dfd54b2b8fd9ed5828018de2aa2c3eaf7cda639c",
-    "searchConfigJson": "b60362f90b767e997644bc7d8fd1cba319cf15e256c8411a9992ad782f022d17"
+    "documentsJsonl": "10efbd71a390b154b315bf79af14dd25132f93064091d4fe7522cdabf86ab971",
+    "searchConfigJson": "89803da615435eeeded3614b570884b1e3519ba0fd87c245fe01b28d1d1ec565"
   },
   "countsBySection": {
     "api": 1905,
-    "blog": 7,
+    "blog": 8,
     "docs": 1,
     "guides": 14,
     "product": 7
@@ -23,7 +23,7 @@
     "api-func": 328,
     "api-package": 21,
     "api-type": 1556,
-    "blog-post": 7,
+    "blog-post": 8,
     "docs-index": 1,
     "guide": 14,
     "product-page": 7
@@ -35,13 +35,17 @@
     "apiFuncs": 328,
     "apiTypes": 1556,
     "guides": 14,
-    "blogPosts": 7,
+    "blogPosts": 8,
     "productPages": 7
   },
   "sourceFiles": [
     {
       "path": "src/blog/posts/crash-safe-snapshot-publishing-and-gc.md",
       "sha256": "3231d92d3b25b719c81baeabab0be9b8fcb08d93999eb58f4c06a17b04dc061b"
+    },
+    {
+      "path": "src/blog/posts/mixing-strict-serializable-raft-and-field-level-crdts.md",
+      "sha256": "69a77d1a71d63ad27f9b84955697977df4d45ac4f2e22e8e1eb824e974d8a9d6"
     },
     {
       "path": "src/blog/posts/multi-region-active-active-wal-witnesses-and-r2-dr.md",
@@ -69,7 +73,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "6072a8c721edc02f0bbbacdeb4aca5b1643b3cf6d85c780de510c3f9c5556e91"
+      "sha256": "968dce0f253b24b034175d70427ca5417f9bf7c5e3f3ae318aa48b23dea6f6eb"
     },
     {
       "path": "src/data/docs-routes.json",
