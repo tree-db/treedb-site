@@ -66,15 +66,31 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   assert.equal(diskPublic, JSON.stringify(searchIndex, null, 2) + "\n");
 
   assert.equal(siteIndex.version, 1);
-  assert.equal(siteIndex.posts.length, 4);
+  assert.equal(siteIndex.posts.length, 5);
   assert.deepEqual(
     siteIndex.posts.map(p => p.slug),
     [
+      "zero-copy-btree-range-splits-and-r2-seeding",
       "sub-millisecond-follower-reads-pure-go-raft",
       "static-seo-blog-and-search-index",
       "crash-safe-snapshot-publishing-and-gc",
       "zero-server-atlases-on-r2-and-wasm",
     ],
+  );
+
+  const splitsPost = siteIndex.posts.find(
+    p => p.slug === "zero-copy-btree-range-splits-and-r2-seeding",
+  );
+  assert.ok(splitsPost, "expected zero-copy-btree-range-splits-and-r2-seeding post");
+  assert.equal(splitsPost.author, "TreeDB Engineering");
+  assert.deepEqual(splitsPost.tags, ["distributed", "sharding", "storage", "performance"]);
+  assert.ok(
+    splitsPost.linksTo.includes("sub-millisecond-follower-reads-pure-go-raft"),
+    "expected internal link to sub-millisecond-follower-reads-pure-go-raft",
+  );
+  assert.ok(
+    splitsPost.linksTo.includes("crash-safe-snapshot-publishing-and-gc"),
+    "expected internal link to crash-safe-snapshot-publishing-and-gc",
   );
 
   const raftPost = siteIndex.posts.find(
@@ -97,6 +113,9 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
     assert.ok(post.headings.length >= 2, post.slug);
   }
 
+  assert.deepEqual(siteIndex.backlinks["sub-millisecond-follower-reads-pure-go-raft"], [
+    "zero-copy-btree-range-splits-and-r2-seeding",
+  ]);
   assert.deepEqual(siteIndex.backlinks["zero-server-atlases-on-r2-and-wasm"], [
     "crash-safe-snapshot-publishing-and-gc",
     "static-seo-blog-and-search-index",
@@ -104,6 +123,7 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   assert.deepEqual(siteIndex.backlinks["crash-safe-snapshot-publishing-and-gc"], [
     "static-seo-blog-and-search-index",
     "sub-millisecond-follower-reads-pure-go-raft",
+    "zero-copy-btree-range-splits-and-r2-seeding",
     "zero-server-atlases-on-r2-and-wasm",
   ]);
   assert.deepEqual(siteIndex.backlinks["static-seo-blog-and-search-index"], [
