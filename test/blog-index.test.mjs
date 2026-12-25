@@ -66,16 +66,32 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   assert.equal(diskPublic, JSON.stringify(searchIndex, null, 2) + "\n");
 
   assert.equal(siteIndex.version, 1);
-  assert.equal(siteIndex.posts.length, 5);
+  assert.equal(siteIndex.posts.length, 6);
   assert.deepEqual(
     siteIndex.posts.map(p => p.slug),
     [
+      "one-rtt-distributed-transactions-and-s3-branching",
       "zero-copy-btree-range-splits-and-r2-seeding",
       "sub-millisecond-follower-reads-pure-go-raft",
       "static-seo-blog-and-search-index",
       "crash-safe-snapshot-publishing-and-gc",
       "zero-server-atlases-on-r2-and-wasm",
     ],
+  );
+
+  const txnsPost = siteIndex.posts.find(
+    p => p.slug === "one-rtt-distributed-transactions-and-s3-branching",
+  );
+  assert.ok(txnsPost, "expected one-rtt-distributed-transactions-and-s3-branching post");
+  assert.equal(txnsPost.author, "TreeDB Engineering");
+  assert.deepEqual(txnsPost.tags, ["distributed", "transactions", "storage", "performance"]);
+  assert.ok(
+    txnsPost.linksTo.includes("sub-millisecond-follower-reads-pure-go-raft"),
+    "expected internal link to sub-millisecond-follower-reads-pure-go-raft",
+  );
+  assert.ok(
+    txnsPost.linksTo.includes("zero-copy-btree-range-splits-and-r2-seeding"),
+    "expected internal link to zero-copy-btree-range-splits-and-r2-seeding",
   );
 
   const splitsPost = siteIndex.posts.find(
@@ -113,7 +129,11 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
     assert.ok(post.headings.length >= 2, post.slug);
   }
 
+  assert.deepEqual(siteIndex.backlinks["zero-copy-btree-range-splits-and-r2-seeding"], [
+    "one-rtt-distributed-transactions-and-s3-branching",
+  ]);
   assert.deepEqual(siteIndex.backlinks["sub-millisecond-follower-reads-pure-go-raft"], [
+    "one-rtt-distributed-transactions-and-s3-branching",
     "zero-copy-btree-range-splits-and-r2-seeding",
   ]);
   assert.deepEqual(siteIndex.backlinks["zero-server-atlases-on-r2-and-wasm"], [

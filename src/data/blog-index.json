@@ -2,6 +2,67 @@
   "version": 1,
   "posts": [
     {
+      "title": "One-RTT distributed transactions and zero-copy S3/R2 branching",
+      "slug": "one-rtt-distributed-transactions-and-s3-branching",
+      "url": "/blog/one-rtt-distributed-transactions-and-s3-branching",
+      "date": "2026-12-25T16:30:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How TreeDB commits cross-shard transactions in 1 RTT (42.94 ms vs 85.36 ms 2PC under 40 ms injected RTT), runs 100,000 contended qty=1 flash-sale transactions with 0 Jepsen Elle anomalies, clones 4.00 GiB across 16 ranges in 13.26 ms on a local S3 simulator, and isolates OLAP GROUP BY scans on stateless query-only workers.",
+      "excerpt": "When Alice in New York and Bob in Tokyo click \"Buy\" on the last remaining item (qty = 1) at nearly the same instant, a sharded database has to coordinate an inventory row, a buyer wallet, and a seller ledger across…",
+      "tags": [
+        "distributed",
+        "transactions",
+        "storage",
+        "performance"
+      ],
+      "canonical": "https://treedb.dev/blog/one-rtt-distributed-transactions-and-s3-branching",
+      "wordCount": 2690,
+      "readingTimeMinutes": 13,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Resolving a cross-region qty=1 flash sale in one round-trip",
+          "id": "resolving-a-cross-region-qty1-flash-sale-in-one-round-trip"
+        },
+        {
+          "depth": 2,
+          "text": "One-RTT latency, 100,000 flash-sale transactions, and Jepsen Elle",
+          "id": "one-rtt-latency-100000-flash-sale-transactions-and-jepsen-elle"
+        },
+        {
+          "depth": 2,
+          "text": "Choosing between SERIALIZABLE and SNAPSHOT ISOLATION",
+          "id": "choosing-between-serializable-and-snapshot-isolation"
+        },
+        {
+          "depth": 2,
+          "text": "Zero-copy CLONE DATABASE and multi-root garbage collection",
+          "id": "zero-copy-clone-database-and-multi-root-garbage-collection"
+        },
+        {
+          "depth": 2,
+          "text": "Isolating OLAP scans with stateless query-only workers",
+          "id": "isolating-olap-scans-with-stateless-query-only-workers"
+        },
+        {
+          "depth": 2,
+          "text": "Current limits and next optimizations",
+          "id": "current-limits-and-next-optimizations"
+        },
+        {
+          "depth": 2,
+          "text": "Related notes",
+          "id": "related-notes"
+        }
+      ],
+      "linksTo": [
+        "sub-millisecond-follower-reads-pure-go-raft",
+        "zero-copy-btree-range-splits-and-r2-seeding"
+      ],
+      "backlinks": [],
+      "sourceFile": "one-rtt-distributed-transactions-and-s3-branching.md"
+    },
+    {
       "title": "Zero-copy B+Tree range splits and off-leader rebalancing with Cloudflare R2 and S3",
       "slug": "zero-copy-btree-range-splits-and-r2-seeding",
       "url": "/blog/zero-copy-btree-range-splits-and-r2-seeding",
@@ -54,7 +115,9 @@
         "crash-safe-snapshot-publishing-and-gc",
         "sub-millisecond-follower-reads-pure-go-raft"
       ],
-      "backlinks": [],
+      "backlinks": [
+        "one-rtt-distributed-transactions-and-s3-branching"
+      ],
       "sourceFile": "zero-copy-btree-range-splits-and-r2-seeding.md"
     },
     {
@@ -115,6 +178,7 @@
         "crash-safe-snapshot-publishing-and-gc"
       ],
       "backlinks": [
+        "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding"
       ],
       "sourceFile": "sub-millisecond-follower-reads-pure-go-raft.md"
@@ -264,8 +328,9 @@
     },
     {
       "tag": "distributed",
-      "count": 2,
+      "count": 3,
       "slugs": [
+        "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding",
         "sub-millisecond-follower-reads-pure-go-raft"
       ]
@@ -294,8 +359,9 @@
     },
     {
       "tag": "performance",
-      "count": 2,
+      "count": 3,
       "slugs": [
+        "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding",
         "sub-millisecond-follower-reads-pure-go-raft"
       ]
@@ -344,9 +410,17 @@
     },
     {
       "tag": "storage",
+      "count": 2,
+      "slugs": [
+        "one-rtt-distributed-transactions-and-s3-branching",
+        "zero-copy-btree-range-splits-and-r2-seeding"
+      ]
+    },
+    {
+      "tag": "transactions",
       "count": 1,
       "slugs": [
-        "zero-copy-btree-range-splits-and-r2-seeding"
+        "one-rtt-distributed-transactions-and-s3-branching"
       ]
     },
     {
@@ -364,13 +438,17 @@
       "zero-copy-btree-range-splits-and-r2-seeding",
       "zero-server-atlases-on-r2-and-wasm"
     ],
+    "one-rtt-distributed-transactions-and-s3-branching": [],
     "static-seo-blog-and-search-index": [
       "zero-server-atlases-on-r2-and-wasm"
     ],
     "sub-millisecond-follower-reads-pure-go-raft": [
+      "one-rtt-distributed-transactions-and-s3-branching",
       "zero-copy-btree-range-splits-and-r2-seeding"
     ],
-    "zero-copy-btree-range-splits-and-r2-seeding": [],
+    "zero-copy-btree-range-splits-and-r2-seeding": [
+      "one-rtt-distributed-transactions-and-s3-branching"
+    ],
     "zero-server-atlases-on-r2-and-wasm": [
       "crash-safe-snapshot-publishing-and-gc",
       "static-seo-blog-and-search-index"
