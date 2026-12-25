@@ -151,6 +151,8 @@ treedb-controlplane dr-recover \
   -primary-timeout 2s -concurrency 16
 ```
 
+Security note: because shell-expanded `-s3-secret-key` and `-dr-s3-secret-key` flag values appear in the process argument list (`ps` and `/proc/<pid>/cmdline`) while `dr-recover` runs, execute this command only on a dedicated or isolated recovery host where untrusted local users cannot inspect process arguments. Loading object-store credentials from a `0600` credentials file or stdin instead of CLI flags is planned as an upstream CLI enhancement.
+
 To measure full-scale cutover speed and cross-shard accounting invariants, we seeded `64` ranges (`256` bank accounts, `4` accounts per range, `$1,000` initial balance each) across two local TCP `S3Sim` servers (`4.0 ms` PUT / `2.0 ms` GET, not live cloud S3/R2) and shipped cross-shard committed transfers (both resolved and half-resolved intents) alongside uncommitted pending intents. After advancing all `64` ranges to `T_safe`, we injected an asymmetric post-frontier debit (`> T_safe`) on `r000` alone to simulate shipping lag, blackholed the primary `S3Sim` to return HTTP `503` for all requests, and ran `dr.ExecuteDRRecover` (5-run median):
 
 - **Cutover RTO and completeness:** Recovered all **`64 / 64` ranges** and replayed **`64` WAL segments** in **`3,080.38 ms` (`3.080 s`)**, `3.25×` faster than a `10.0 s` RTO target, with `1` `FailoverBackend` circuit trip and `256` fallback reads.
