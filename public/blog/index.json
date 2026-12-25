@@ -2,12 +2,12 @@
   "version": 1,
   "posts": [
     {
-      "title": "Zero-copy B+Tree range splits and zero-leader-tax rebalancing with Cloudflare R2 and S3",
+      "title": "Zero-copy B+Tree range splits and off-leader rebalancing with Cloudflare R2 and S3",
       "slug": "zero-copy-btree-range-splits-and-r2-seeding",
       "url": "/blog/zero-copy-btree-range-splits-and-r2-seeding",
       "date": "2026-12-25T14:00:00Z",
       "author": "TreeDB Engineering",
-      "summary": "How TreeDB packs 2,000 ranges into one SharedDB in 42.71 MiB incremental RSS, splits 128 MiB ranges with zero user-key copies, and hydrates joining replicas off-leader via R2 or S3 at 343.7 MB/s (3-host) to 642.3 MB/s (single-host).",
+      "summary": "How TreeDB packs 2,000 ranges into one shared TreeDB instance (SharedDB) in 42.71 MiB incremental RSS, splits 128 MiB ranges with zero user-key copies, and hydrates joining replicas off-leader through the R2/S3 snapshot pipeline at 343.7 MB/s (3-host) to 642.3 MB/s (single-host) against a local S3 simulator.",
       "excerpt": "Scaling a distributed key-value or SQL database across hundreds or thousands of shards per node usually forces a painful storage tradeoff. Running a separate embedded storage engine for every shard multiplies open file…",
       "tags": [
         "distributed",
@@ -16,8 +16,8 @@
         "performance"
       ],
       "canonical": "https://treedb.dev/blog/zero-copy-btree-range-splits-and-r2-seeding",
-      "wordCount": 2334,
-      "readingTimeMinutes": 11,
+      "wordCount": 2751,
+      "readingTimeMinutes": 13,
       "headings": [
         {
           "depth": 2,
@@ -31,8 +31,8 @@
         },
         {
           "depth": 2,
-          "text": "Zero-S3 P2P rebalancing vs opt-in off-leader R2 and S3 hydration",
-          "id": "zero-s3-p2p-rebalancing-vs-opt-in-off-leader-r2-and-s3-hydration"
+          "text": "Direct P2P TCP rebalancing vs opt-in off-leader R2 and S3 hydration",
+          "id": "direct-p2p-tcp-rebalancing-vs-opt-in-off-leader-r2-and-s3-hydration"
         },
         {
           "depth": 2,

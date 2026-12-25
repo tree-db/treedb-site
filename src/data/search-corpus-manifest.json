@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1932,
   "bytes": {
-    "documentsJsonl": 3946350,
+    "documentsJsonl": 3950317,
     "searchConfigJson": 8736
   },
   "sha256": {
-    "documentsJsonl": "b63a6cf75567ad69e408cb91c370a4e3dfd958321ad19f1545bce8bdcf1fcb9a",
+    "documentsJsonl": "459261ce0f881332ff48e71c0d3ee277900e9d10e8a7395ecb43c13f87b29864",
     "searchConfigJson": "44248a110c277ec8d3ce04a5e14151308481ea970337ea4467e3eb117fce533d"
   },
   "countsBySection": {
@@ -53,7 +53,7 @@
     },
     {
       "path": "src/blog/posts/zero-copy-btree-range-splits-and-r2-seeding.md",
-      "sha256": "5003e8b768306505b3612ec490a9a8f0e661690c11535d242b8e69b9decbad71"
+      "sha256": "3b30f67eee221b5b64f72672f805903d1e2bc305c45eee82f27a81697093d041"
     },
     {
       "path": "src/blog/posts/zero-server-atlases-on-r2-and-wasm.md",
@@ -61,7 +61,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "9bd4096d2aac49c1da4e662c7a4bea6ef16842a591ace9e124c1057f0efadcae"
+      "sha256": "47779c648dea4523c4c0cbaeada01ee44b260cd677fd688419c86db5a32ff407"
     },
     {
       "path": "src/data/docs-routes.json",
