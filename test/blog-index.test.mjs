@@ -66,14 +66,26 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   assert.equal(diskPublic, JSON.stringify(searchIndex, null, 2) + "\n");
 
   assert.equal(siteIndex.version, 1);
-  assert.equal(siteIndex.posts.length, 3);
+  assert.equal(siteIndex.posts.length, 4);
   assert.deepEqual(
     siteIndex.posts.map(p => p.slug),
     [
+      "sub-millisecond-follower-reads-pure-go-raft",
       "static-seo-blog-and-search-index",
       "crash-safe-snapshot-publishing-and-gc",
       "zero-server-atlases-on-r2-and-wasm",
     ],
+  );
+
+  const raftPost = siteIndex.posts.find(
+    p => p.slug === "sub-millisecond-follower-reads-pure-go-raft",
+  );
+  assert.ok(raftPost, "expected sub-millisecond-follower-reads-pure-go-raft post");
+  assert.equal(raftPost.author, "TreeDB Engineering");
+  assert.deepEqual(raftPost.tags, ["distributed", "raft", "consensus", "performance"]);
+  assert.ok(
+    raftPost.linksTo.includes("crash-safe-snapshot-publishing-and-gc"),
+    "expected internal link to crash-safe-snapshot-publishing-and-gc",
   );
 
   for (const post of searchIndex.posts) {
@@ -91,6 +103,7 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   ]);
   assert.deepEqual(siteIndex.backlinks["crash-safe-snapshot-publishing-and-gc"], [
     "static-seo-blog-and-search-index",
+    "sub-millisecond-follower-reads-pure-go-raft",
     "zero-server-atlases-on-r2-and-wasm",
   ]);
   assert.deepEqual(siteIndex.backlinks["static-seo-blog-and-search-index"], [

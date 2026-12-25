@@ -2,6 +2,66 @@
   "version": 1,
   "posts": [
     {
+      "title": "Sub-millisecond follower reads and fast leadership handoff in pure-Go disaggregated Raft",
+      "slug": "sub-millisecond-follower-reads-pure-go-raft",
+      "url": "/blog/sub-millisecond-follower-reads-pure-go-raft",
+      "date": "2026-12-25",
+      "author": "TreeDB Engineering",
+      "summary": "How TreeDB builds a pure-Go disaggregated Raft WAL layer with written-extent RWF_DSYNC batching, 20.3 ms leadership transfer, 298k/s SafeTime follower reads, and one multi-protocol router.",
+      "excerpt": "Replicating a database by running three full copies of an embedded storage engine behind Raft carries three recurring operational costs. Every write runs B+Tree indexing and compaction on every voter instead of once,…",
+      "tags": [
+        "distributed",
+        "raft",
+        "consensus",
+        "performance"
+      ],
+      "canonical": "https://treedb.dev/blog/sub-millisecond-follower-reads-pure-go-raft",
+      "wordCount": 2612,
+      "readingTimeMinutes": 12,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Disaggregated WAL-only Raft in pure Go",
+          "id": "disaggregated-wal-only-raft-in-pure-go"
+        },
+        {
+          "depth": 2,
+          "text": "Written-extent RWF_DSYNC WAL and fire-and-forget proposal batching",
+          "id": "written-extent-rwfdsync-wal-and-fire-and-forget-proposal-batching"
+        },
+        {
+          "depth": 2,
+          "text": "Graceful leadership transfer, non-voting learners, and persistent mTLS",
+          "id": "graceful-leadership-transfer-non-voting-learners-and-persistent-mtls"
+        },
+        {
+          "depth": 2,
+          "text": "Serving 298k local follower reads per second with SafeTime",
+          "id": "serving-298k-local-follower-reads-per-second-with-safetime"
+        },
+        {
+          "depth": 2,
+          "text": "One distributed router for nativewire, pgwire, and mongo_gateway",
+          "id": "one-distributed-router-for-nativewire-pgwire-and-mongogateway"
+        },
+        {
+          "depth": 2,
+          "text": "Current limits and open work",
+          "id": "current-limits-and-open-work"
+        },
+        {
+          "depth": 2,
+          "text": "Related notes",
+          "id": "related-notes"
+        }
+      ],
+      "linksTo": [
+        "crash-safe-snapshot-publishing-and-gc"
+      ],
+      "backlinks": [],
+      "sourceFile": "sub-millisecond-follower-reads-pure-go-raft.md"
+    },
+    {
       "title": "How this blog compiles into a static SEO site and portable search index",
       "slug": "static-seo-blog-and-search-index",
       "url": "/blog/static-seo-blog-and-search-index",
@@ -86,6 +146,7 @@
       ],
       "backlinks": [
         "static-seo-blog-and-search-index",
+        "sub-millisecond-follower-reads-pure-go-raft",
         "zero-server-atlases-on-r2-and-wasm"
       ],
       "sourceFile": "crash-safe-snapshot-publishing-and-gc.md"
@@ -136,6 +197,20 @@
   ],
   "tags": [
     {
+      "tag": "consensus",
+      "count": 1,
+      "slugs": [
+        "sub-millisecond-follower-reads-pure-go-raft"
+      ]
+    },
+    {
+      "tag": "distributed",
+      "count": 1,
+      "slugs": [
+        "sub-millisecond-follower-reads-pure-go-raft"
+      ]
+    },
+    {
       "tag": "garbage-collection",
       "count": 1,
       "slugs": [
@@ -155,6 +230,20 @@
       "slugs": [
         "crash-safe-snapshot-publishing-and-gc",
         "zero-server-atlases-on-r2-and-wasm"
+      ]
+    },
+    {
+      "tag": "performance",
+      "count": 1,
+      "slugs": [
+        "sub-millisecond-follower-reads-pure-go-raft"
+      ]
+    },
+    {
+      "tag": "raft",
+      "count": 1,
+      "slugs": [
+        "sub-millisecond-follower-reads-pure-go-raft"
       ]
     },
     {
@@ -196,11 +285,13 @@
   "backlinks": {
     "crash-safe-snapshot-publishing-and-gc": [
       "static-seo-blog-and-search-index",
+      "sub-millisecond-follower-reads-pure-go-raft",
       "zero-server-atlases-on-r2-and-wasm"
     ],
     "static-seo-blog-and-search-index": [
       "zero-server-atlases-on-r2-and-wasm"
     ],
+    "sub-millisecond-follower-reads-pure-go-raft": [],
     "zero-server-atlases-on-r2-and-wasm": [
       "crash-safe-snapshot-publishing-and-gc",
       "static-seo-blog-and-search-index"
