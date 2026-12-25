@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1933,
   "bytes": {
-    "documentsJsonl": 3990248,
+    "documentsJsonl": 3991824,
     "searchConfigJson": 8813
   },
   "sha256": {
-    "documentsJsonl": "fc25cc5abe86d09504746229b0ecd3cc0c03194575ec233924b49a626071e14c",
+    "documentsJsonl": "8db759f9835c9b700258bdebecd072aabb43a6bf43ce8aca9f26578705abf9c9",
     "searchConfigJson": "11b87a5f9ee0305aecf2419b3e5c57f4164cc8956ad8be3e6f5f7d7db65752bc"
   },
   "countsBySection": {
@@ -45,7 +45,7 @@
     },
     {
       "path": "src/blog/posts/one-rtt-distributed-transactions-and-s3-branching.md",
-      "sha256": "6bef6f0b443133b0d6093418d8ccd087c45fab23a558a364525ac795894d56f7"
+      "sha256": "33c4500d79c8791e93695173aa7383393c3559b51d0e2f65ef9df6154088037f"
     },
     {
       "path": "src/blog/posts/static-seo-blog-and-search-index.md",
@@ -65,7 +65,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "4680c4deaf463e11b0d94acb8f5c3bcca17050b3c59150ead189055f4a722de2"
+      "sha256": "1776b68bca1c90ef3f63fba780dbc4ad4d8e67f0361acd2dc52bfc090ef62747"
     },
     {
       "path": "src/data/docs-routes.json",

@@ -7,7 +7,7 @@
       "url": "/blog/one-rtt-distributed-transactions-and-s3-branching",
       "date": "2026-12-25T16:30:00Z",
       "author": "TreeDB Engineering",
-      "summary": "How TreeDB commits cross-shard transactions in 1 RTT (42.94 ms vs 85.36 ms 2PC under 40 ms injected RTT), runs 100,000 contended qty=1 flash-sale transactions with 0 Jepsen Elle anomalies, clones 4.00 GiB across 16 ranges in 13.26 ms on a local S3 simulator, and isolates OLAP GROUP BY scans on stateless query-only workers.",
+      "summary": "How TreeDB commits cross-shard transactions in 1 RTT (42.94 ms vs 85.36 ms 2PC under 40 ms injected RTT), runs 100,000 contended qty=1 flash-sale transactions with 0 double-sells or balance leaks, passes Jepsen Elle strict-serializability checks under live faults with 0 anomalies, clones 4.00 GiB across 16 ranges in 13.26 ms on a local S3 simulator, and isolates OLAP GROUP BY scans on stateless query-only workers.",
       "excerpt": "When Alice in New York and Bob in Tokyo click \"Buy\" on the last remaining item (qty = 1) at nearly the same instant, a sharded database has to coordinate an inventory row, a buyer wallet, and a seller ledger across…",
       "tags": [
         "distributed",
@@ -16,8 +16,8 @@
         "performance"
       ],
       "canonical": "https://treedb.dev/blog/one-rtt-distributed-transactions-and-s3-branching",
-      "wordCount": 2690,
-      "readingTimeMinutes": 13,
+      "wordCount": 3283,
+      "readingTimeMinutes": 15,
       "headings": [
         {
           "depth": 2,
