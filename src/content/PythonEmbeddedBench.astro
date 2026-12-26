@@ -129,12 +129,13 @@ import {
   and releases oversized spill buffers after merges.
 </p>
 <p>
-  Re-running TreeDB alone in the same ClickBench harness on the same host cuts 10M-row fresh-process Arrow export
-  <code>4.98×</code> to <strong>{evidence.arrow10mColdMain}</strong> (faster than persistent DuckDB’s <code>0.073 s</code>) and
-  trims compaction peak RSS by <strong>48.6%</strong> (<code>-4.11 GiB</code>, trading <code>1.24 s</code> of extra compaction
-  wall time) while finishing all 43 warm queries in <code>{evidence.queryTotal10mMain}</code> inside
-  <code>{evidence.compactedDisk10mMain}</code> <code>WAL-excl</code> disk. DuckDB parity was not re-checked in this
-  TreeDB-only rerun (it was verified in the full 4-engine <code>v0.1.25</code> baseline above).
+  Re-running TreeDB alone in the same ClickBench harness on the same host cuts 1M-row fresh-process Arrow export from the
+  10M-row table <code>4.98×</code> to <strong>{evidence.arrow10mColdMain}</strong> (faster than persistent DuckDB’s
+  <code>0.073 s</code>) and trims compaction peak RSS by <strong>48.6%</strong> (<code>-4.11 GiB</code>, trading
+  <code>1.24 s</code> of extra compaction wall time) while finishing all 43 warm queries in
+  <code>{evidence.queryTotal10mMain}</code> inside <code>{evidence.compactedDisk10mMain}</code> <code>WAL-excl</code> disk.
+  DuckDB parity was not re-checked in this TreeDB-only rerun (it was verified in the full 4-engine <code>v0.1.25</code>
+  baseline above).
 </p>
 <DataTable table={pythonMainClickBenchUpdateTable} mobileHeadings />
 
