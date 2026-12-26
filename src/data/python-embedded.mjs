@@ -1,14 +1,16 @@
 /** @typedef {import("./table.ts").TableContent} TableContent */
 /** @typedef {import("./table.ts").TableData} TableData */
 
+const FROZEN_RESULTS_BASE = "https://github.com/tree-db/treedb-bench/blob/5cfee9f2cbda61fba640d80bf16090ec4e4c2a19/benchmarks/python_embedded/results";
+
 export const pythonEmbeddedSource = {
-  harness: "https://github.com/tree-db/treedb-bench/tree/main/benchmarks/python_embedded",
-  cb10mReport: "https://github.com/tree-db/treedb-bench/blob/main/benchmarks/python_embedded/results/host171_2026-12-26_cb-10m/report.md",
-  cb10mPayload: "https://github.com/tree-db/treedb-bench/blob/main/benchmarks/python_embedded/results/host171_2026-12-26_cb-10m/site_payload.json",
-  cb10mMem4gReport: "https://github.com/tree-db/treedb-bench/blob/main/benchmarks/python_embedded/results/host171_2026-12-26_cb-10m_mem4g_gomemlimit/report.md",
-  cb1mReport: "https://github.com/tree-db/treedb-bench/blob/main/benchmarks/python_embedded/results/host171_2026-12-26_cb-1m/report.md",
-  cb1mMem4gReport: "https://github.com/tree-db/treedb-bench/blob/main/benchmarks/python_embedded/results/host171_2026-12-26_cb-1m_mem4g/report.md",
-  cb1mSqliteReport: "https://github.com/tree-db/treedb-bench/blob/main/benchmarks/python_embedded/results/host171_2026-12-26_cb-1m_sqlite/report.md",
+  harness: "https://github.com/tree-db/treedb-bench/tree/e8e5d92d4d0f087542c1e1fa84dcae149fb9eb2f/benchmarks/python_embedded",
+  cb10mReport: `${FROZEN_RESULTS_BASE}/host171_2026-12-26_cb-10m/report.md`,
+  cb10mPayload: `${FROZEN_RESULTS_BASE}/host171_2026-12-26_cb-10m/site_payload.json`,
+  cb10mMem4gReport: `${FROZEN_RESULTS_BASE}/host171_2026-12-26_cb-10m_mem4g_gomemlimit/report.md`,
+  cb1mReport: `${FROZEN_RESULTS_BASE}/host171_2026-12-26_cb-1m/report.md`,
+  cb1mMem4gReport: `${FROZEN_RESULTS_BASE}/host171_2026-12-26_cb-1m_mem4g/report.md`,
+  cb1mSqliteReport: `${FROZEN_RESULTS_BASE}/host171_2026-12-26_cb-1m_sqlite/report.md`,
   bindingsRepo: "https://github.com/tree-db/treedb-integrations/tree/main/python/treedb",
 };
 
@@ -209,14 +211,14 @@ export const python1mTable = {
 };
 
 export const pythonEmbeddedReproduction = `git clone https://github.com/tree-db/treedb-bench.git
-cd treedb-bench && git checkout ${pythonEmbeddedEvidence.benchCommit}
+git -C treedb-bench checkout ${pythonEmbeddedEvidence.benchCommit}
 
-# Build the Go-native reference binary (optional, needed for --stages 4c):
-go build -trimpath -o ./clickbench_treedb ./cmd/clickbench_treedb
+# Build the Go-native reference binary outside the repo so the checkout stays clean:
+go -C treedb-bench build -trimpath -o ../clickbench_treedb ./cmd/clickbench_treedb
 
 # With treedb-embedded built from tree-db/treedb-integrations@${pythonEmbeddedEvidence.integrationsCommit}
 # (against published treedb.dev ${pythonEmbeddedEvidence.treedbVersion}), run all 43 ClickBench queries:
-python -E -s benchmarks/python_embedded/runner.py \\
+python -E -s treedb-bench/benchmarks/python_embedded/runner.py \\
   --tier cb-10m \\
   --engines duckdb,duckdb:parquet_view,polars,treedb \\
   --stages 1,2,3a,3b,4b,4c \\
@@ -227,7 +229,7 @@ python -E -s benchmarks/python_embedded/runner.py \\
 
 # Hard 4 GiB cgroup v2 cap (MemorySwapMax=0) reusing the ingested and compacted store above:
 mkdir -p ./out/cb-10m-mem4g && ln -sfn "$(pwd)/out/cb-10m/work" ./out/cb-10m-mem4g/work
-GOMEMLIMIT=2800MiB python -E -s benchmarks/python_embedded/runner.py \\
+GOMEMLIMIT=2800MiB python -E -s treedb-bench/benchmarks/python_embedded/runner.py \\
   --tier cb-10m --engines duckdb,polars,treedb --stages 3a \\
   --queries all --tries 3 --drop-caches auto \\
   --memory-limit-gb 4 --require-memory-limit \\
