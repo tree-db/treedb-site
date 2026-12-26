@@ -3,18 +3,18 @@
   "corpus": "treedb-dev",
   "siteUrl": "https://treedb.dev",
   "corpusPrefix": "treedb-dev",
-  "documentCount": 1939,
+  "documentCount": 1942,
   "bytes": {
-    "documentsJsonl": 4124422,
-    "searchConfigJson": 9472
+    "documentsJsonl": 4170447,
+    "searchConfigJson": 10125
   },
   "sha256": {
-    "documentsJsonl": "d9d8cc5bef7ddca2e7701695789419c40657530d7df20fd813105f11e0fdc230",
-    "searchConfigJson": "85d3b1b5c4ebeaf9965c2a43af9a4d2fd9309d06bfd89f839b63b09746aa6ab7"
+    "documentsJsonl": "85f8b43a7b02c8b87ac71678c81172494bc3bab77c5bfcd1d8688283dfa4e61c",
+    "searchConfigJson": "524671df3746bf65ab4d2402c38c7f131f500f95a91131a18ed2c9ede5249e75"
   },
   "countsBySection": {
     "api": 1905,
-    "blog": 12,
+    "blog": 15,
     "docs": 1,
     "guides": 14,
     "product": 7
@@ -23,7 +23,7 @@
     "api-func": 328,
     "api-package": 21,
     "api-type": 1556,
-    "blog-post": 12,
+    "blog-post": 15,
     "docs-index": 1,
     "guide": 14,
     "product-page": 7
@@ -35,13 +35,25 @@
     "apiFuncs": 328,
     "apiTypes": 1556,
     "guides": 14,
-    "blogPosts": 12,
+    "blogPosts": 15,
     "productPages": 7
   },
   "sourceFiles": [
     {
+      "path": "src/blog/posts/benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench.md",
+      "sha256": "f2ef21bcebb3eb7ae4b2c47fccbc569d1bde5cb39798afa7e2502dc898cde0e9"
+    },
+    {
       "path": "src/blog/posts/crash-safe-snapshot-publishing-and-gc.md",
       "sha256": "3231d92d3b25b719c81baeabab0be9b8fcb08d93999eb58f4c06a17b04dc061b"
+    },
+    {
+      "path": "src/blog/posts/cutting-python-arrow-export-5x-and-compaction-rss-in-half.md",
+      "sha256": "5e71263f533b8bb5ead49808f079799f273f7c4827bf9351821b691be821981d"
+    },
+    {
+      "path": "src/blog/posts/embedding-treedb-in-rust-and-python-via-go-c-shared.md",
+      "sha256": "2bfc9b49c803cad3e53731cc102162639f1cb42654ac7125615c6d4b87c8ebed"
     },
     {
       "path": "src/blog/posts/mixing-strict-serializable-raft-and-field-level-crdts.md",
@@ -89,7 +101,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "32d6e0e4381d3317da1f06123ada4fa57a37b44fd3442a435e9a0f783f881de4"
+      "sha256": "a08e42b8c5d8fb2230bf5fa40b279befdc95b96b057b4562df0626200f4d0752"
     },
     {
       "path": "src/data/docs-routes.json",

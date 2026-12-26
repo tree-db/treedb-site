@@ -7,6 +7,40 @@ import { filterAndRankPosts } from "../src/blog/search.ts";
 
 const blogIndex = JSON.parse(fs.readFileSync(path.resolve("src/data/blog-index.json"), "utf8"));
 
+test("renderMarkdown renders GFM pipe tables semantically with alignment and escaped pipes", () => {
+  const md = [
+    "Intro paragraph.",
+    "| Metric | `a | b` | Value |",
+    "| :--- | :---: | ---: |",
+    "| Latency | `x\\|y` | **0.036 s** |",
+    "| Disk | <script>x</script> | 1,048.5 MiB |",
+    "",
+    "After table.",
+  ].join("\n");
+
+  const { html } = renderMarkdown(md);
+  assert.match(html, /<div class="table-wrap">\s*<table class="blog-table">/);
+  assert.match(html, /<thead><tr><th scope="col">Metric<\/th><th scope="col" class="blog-align-center"><code>a \| b<\/code><\/th><th scope="col" class="blog-align-right">Value<\/th><\/tr><\/thead>/);
+  assert.match(html, /<tbody>\s*<tr><td>Latency<\/td><td class="blog-align-center"><code>x\\\|y<\/code><\/td><td class="blog-align-right"><strong>0\.036 s<\/strong><\/td><\/tr>/);
+  assert.match(html, /&lt;script&gt;x&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /\| :--- \|/);
+
+  // Built benchmark and optimization blog posts must render real HTML tables.
+  const benchHtml = fs.readFileSync(
+    path.resolve("dist/blog/benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench/index.html"),
+    "utf8",
+  );
+  assert.equal((benchHtml.match(/<table class="blog-table">/g) ?? []).length, 6);
+  assert.doesNotMatch(benchHtml, /\| --- \|/);
+
+  const optHtml = fs.readFileSync(
+    path.resolve("dist/blog/cutting-python-arrow-export-5x-and-compaction-rss-in-half/index.html"),
+    "utf8",
+  );
+  assert.equal((optHtml.match(/<table class="blog-table">/g) ?? []).length, 1);
+  assert.doesNotMatch(optHtml, /\| --- \|/);
+});
+
 test("renderMarkdown escapes raw HTML and blocks unsafe URLs", () => {
   const md = [
     'Hello <script>alert("xss")</script> and <img src=x onerror=alert(1)>.',

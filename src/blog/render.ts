@@ -205,6 +205,76 @@ function renderInlineFormatted(raw: string): string {
   return out;
 }
 
+function splitTableRow(line: string): string[] {
+  let trimmed = line.trim();
+  if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith("|") && !trimmed.endsWith("\\|")) trimmed = trimmed.slice(0, -1);
+
+  const cells: string[] = [];
+  let current = "";
+  let inCodeTicks = 0;
+
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i];
+    if (ch === "\\" && i + 1 < trimmed.length && trimmed[i + 1] === "|" && inCodeTicks === 0) {
+      current += "|";
+      i += 1;
+      continue;
+    }
+    if (ch === "`") {
+      let runEnd = i;
+      while (runEnd < trimmed.length && trimmed[runEnd] === "`") {
+        runEnd += 1;
+      }
+      const runLen = runEnd - i;
+      if (inCodeTicks === 0) {
+        inCodeTicks = runLen;
+      } else if (runLen === inCodeTicks) {
+        inCodeTicks = 0;
+      }
+      current += trimmed.slice(i, runEnd);
+      i = runEnd - 1;
+      continue;
+    }
+    if (ch === "|" && inCodeTicks === 0) {
+      cells.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
+function parseTableAlignments(line: string): Array<"left" | "center" | "right"> | null {
+  if (!line.includes("|")) return null;
+  const rawCells = splitTableRow(line);
+  if (rawCells.length === 0) return null;
+  const aligns: Array<"left" | "center" | "right"> = [];
+  for (const cell of rawCells) {
+    const match = /^(:?)-{3,}(:?)$/.exec(cell);
+    if (!match) return null;
+    if (match[1] === ":" && match[2] === ":") {
+      aligns.push("center");
+    } else if (match[2] === ":") {
+      aligns.push("right");
+    } else {
+      aligns.push("left");
+    }
+  }
+  return aligns;
+}
+
+function isTableStart(lines: string[], index: number): boolean {
+  if (index + 1 >= lines.length) return false;
+  const headerLine = lines[index];
+  if (!headerLine.includes("|")) return false;
+  const aligns = parseTableAlignments(lines[index + 1]);
+  if (!aligns) return false;
+  return splitTableRow(headerLine).length === aligns.length;
+}
+
 export function renderMarkdown(markdown: string): RenderedMarkdown {
   return renderMarkdownBlocks(markdown, new Set<string>(), "");
 }
@@ -329,6 +399,34 @@ function renderMarkdownBlocks(
       continue;
     }
 
+    // GFM pipe tables (header row + delimiter row + body rows).
+    if (isTableStart(lines, i)) {
+      const headers = splitTableRow(lines[i]);
+      const aligns = parseTableAlignments(lines[i + 1])!;
+      const alignClass = (colIdx: number): string => {
+        const align = aligns[colIdx] ?? "left";
+        return align === "left" ? "" : ` class="blog-align-${align}"`;
+      };
+      const theadCells = headers
+        .map((cell, colIdx) => `<th scope="col"${alignClass(colIdx)}>${renderInlineFormatted(cell)}</th>`)
+        .join("");
+      i += 2;
+      const bodyRows: string[] = [];
+      while (i < lines.length && lines[i].trim() !== "" && lines[i].includes("|")) {
+        const rowCells = splitTableRow(lines[i]);
+        const tds = aligns
+          .map((_align, colIdx) => `<td${alignClass(colIdx)}>${renderInlineFormatted(rowCells[colIdx] ?? "")}</td>`)
+          .join("");
+        bodyRows.push(`<tr>${tds}</tr>`);
+        i += 1;
+      }
+      const tbody = bodyRows.length > 0 ? `\n<tbody>\n${bodyRows.join("\n")}\n</tbody>` : "";
+      blocks.push(
+        `<div class="table-wrap">\n<table class="blog-table">\n<thead><tr>${theadCells}</tr></thead>${tbody}\n</table>\n</div>`,
+      );
+      continue;
+    }
+
     // Paragraph: gather consecutive non-blank, non-block lines.
     const paraLines: string[] = [];
     while (i < lines.length) {
@@ -340,7 +438,8 @@ function renderMarkdownBlocks(
         /^\s*>\s?/.test(cur) ||
         /^\s*[-*+]\s+/.test(cur) ||
         /^\s*\d+\.\s+/.test(cur) ||
-        /^\s*(?:-\s*){3,}$|^\s*(?:\*\s*){3,}$|^\s*(?:_\s*){3,}$/.test(cur)
+        /^\s*(?:-\s*){3,}$|^\s*(?:\*\s*){3,}$|^\s*(?:_\s*){3,}$/.test(cur) ||
+        isTableStart(lines, i)
       ) {
         break;
       }

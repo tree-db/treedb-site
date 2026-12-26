@@ -464,10 +464,10 @@ export const python1mTable = {
 };
 
 export const pythonEmbeddedReproduction = `git clone https://github.com/tree-db/treedb-bench.git
-git -C treedb-bench checkout ${pythonEmbeddedEvidence.mainBenchCommit}
 
-# 1. JSONBench Bluesky in Python (10M events, built against treedb@${pythonEmbeddedEvidence.mainTreedbCommit}
+# 1. Unreleased main runs (use a Python env built from treedb@${pythonEmbeddedEvidence.mainTreedbCommit}
 #    and treedb-integrations@${pythonEmbeddedEvidence.mainIntegrationsCommit}):
+git -C treedb-bench checkout ${pythonEmbeddedEvidence.mainBenchCommit}
 python -E -s treedb-bench/benchmarks/python_embedded/jsonbench_runner.py \\
   --tier jb-10m \\
   --source-gz-dir /path/to/bluesky_gz \\
@@ -476,7 +476,15 @@ python -E -s treedb-bench/benchmarks/python_embedded/jsonbench_runner.py \\
   --stages 1,2,3a,3b --queries all --tries 3 \\
   --out ./out/jb-10m
 
-# 2. ClickBench 10M rows (Parquet ingest, compaction, 43 queries, Arrow export, OLTP):
+# TreeDB-only post-v0.1.25 ClickBench rerun (same unreleased main Python env):
+python -E -s treedb-bench/benchmarks/python_embedded/runner.py \\
+  --tier cb-10m --engines treedb --stages 1,2,3a,3b \\
+  --queries all --tries 3 --drop-caches auto \\
+  --parquet /path/to/hits_cb-10m.parquet \\
+  --out ./out/cb-10m-main
+
+# 2. Released v0.1.25 4-engine ClickBench baseline (use a Python env with the v0.1.25 wheel):
+git -C treedb-bench checkout ${pythonEmbeddedEvidence.benchCommit}
 go -C treedb-bench build -trimpath -o ../clickbench_treedb ./cmd/clickbench_treedb
 python -E -s treedb-bench/benchmarks/python_embedded/runner.py \\
   --tier cb-10m \\
@@ -485,10 +493,10 @@ python -E -s treedb-bench/benchmarks/python_embedded/runner.py \\
   --queries all --tries 3 --drop-caches auto \\
   --parquet /path/to/hits_cb-10m.parquet \\
   --go-control-binary ./clickbench_treedb \\
-  --out ./out/cb-10m
+  --out ./out/cb-10m-v0125
 
-# 3. Hard 4 GiB cgroup v2 cap (MemorySwapMax=0) reusing the compacted ClickBench store:
-mkdir -p ./out/cb-10m-mem4g && ln -sfn "$(pwd)/out/cb-10m/work" ./out/cb-10m-mem4g/work
+# 3. Hard 4 GiB cgroup v2 cap (MemorySwapMax=0) reusing the released v0.1.25 baseline store:
+mkdir -p ./out/cb-10m-mem4g && ln -sfn "$(pwd)/out/cb-10m-v0125/work" ./out/cb-10m-mem4g/work
 GOMEMLIMIT=2800MiB python -E -s treedb-bench/benchmarks/python_embedded/runner.py \\
   --tier cb-10m --engines duckdb,polars,treedb --stages 3a \\
   --queries all --tries 3 --drop-caches auto \\
