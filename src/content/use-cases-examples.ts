@@ -41,7 +41,7 @@ export const codeReviewConfig = [
   'runner_effort = "medium"',
   'mcp_profile = "review"',
   "org_discovery = true",
-  '# pipeline_mode = "multipass" # optional Gen-2 3-pass + Adversarial Static Defender',
+  "max_followup_rounds = 2 # warm-session pi follow-ups: confirm -> cross_file",
 ].join("\n");
 
 export const codeReviewPrompt = [

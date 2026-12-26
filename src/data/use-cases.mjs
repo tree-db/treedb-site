@@ -62,7 +62,7 @@ export const agentCases = [
     id: "code-review", title: "Automated PR code review",
     summary: "Run commit-exact PR reviews in your IDE or across your GitHub org.",
     primary: ["/code-review", "Explore PR code review"],
-    detail: "Call review_context(base_ref, ref) to assemble touched symbols, untouched callers, boundary diffs, static test-reachability, cached CI gates, co-change siblings, semantic clones and drift-checked memories in one round trip (<8.5 KB --profile=review schema, 7 <= 16 KiB paged views). Run interactively in any MCP client or enable [auto_review] (single-pass or Gen-2 3-pass + Adversarial Static Defender) across 8 CLI harnesses (pi, codex-alpha, codex, claude, gemini, opencode, agy, command) with GitHub App webhooks.",
+    detail: "Call review_context(base_ref, ref) to assemble touched symbols, untouched callers, boundary diffs, static test-reachability, cached CI gates, co-change siblings, semantic clones and drift-checked memories in one round trip (<8.5 KB --profile=review schema, 7 <= 16 KiB paged views). Run interactively in any MCP client or enable [auto_review] (single-pass with Turn-0 <treedb-review-dossier> pre-gathering and pi confirm → cross_file follow-up rounds via max_followup_rounds = 2) across 8 CLI harnesses (pi, codex-alpha, codex, claude, gemini, opencode, agy, command) with GitHub App webhooks.",
     finding: findings["code-review"],
     links: [["/benchmarks#code-review-bench", "See PR review benchmarks"], ["/docs#code-review-setup", "Daemon setup & shadow mode"]],
   },
