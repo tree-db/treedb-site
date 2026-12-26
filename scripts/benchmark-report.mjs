@@ -7,6 +7,7 @@ import { engineMarkdown } from "../src/data/engine.mjs";
 import { jsonLoad, jsonSources, jsonStudy } from "../src/data/jsonbench.mjs";
 import { cacheModes, clickhouseQueries } from "../src/data/queries.mjs";
 import { rlsBenchMarkdown } from "../src/data/rlsbench.mjs";
+import { pythonEmbeddedMarkdown } from "../src/data/python-embedded.mjs";
 import { searchBenchMarkdown } from "../src/data/searchbench.mjs";
 import { agents, clickbench, database } from "../src/data/workloads.mjs";
 
@@ -123,6 +124,8 @@ The [second study](https://github.com/snissn/gomap/issues/6813) used 64,000 rows
     searchbench: searchBenchMarkdown("benchmarks"),
 
     "rls-analytics": rlsBenchMarkdown(),
+
+    "python-embedded": pythonEmbeddedMarkdown(),
 
     clickbench: clickbenchSummary,
 

@@ -1,0 +1,126 @@
+---
+import CodeBlock from "../components/CodeBlock.astro";
+import DataTable from "../components/DataTable.astro";
+import Disclosure from "../components/Disclosure.astro";
+import Metrics from "../components/Metrics.astro";
+import Navigation from "../patterns/Navigation.astro";
+import Notice from "../components/Notice.astro";
+import {
+  python10mTable,
+  python1mTable,
+  pythonEmbeddedEvidence as evidence,
+  pythonEmbeddedMetrics,
+  pythonEmbeddedReproduction,
+  pythonEmbeddedSource as source,
+  pythonMem4gTable,
+} from "../data/python-embedded.mjs";
+---
+<p>
+  Python workloads on local Parquet data usually force a split between ephemeral file scanners (Polars, DuckDB Parquet views)
+  that skip durable row writes and single-file embedded databases (persistent DuckDB, SQLite) that trade away disk compactness,
+  query speed, or transactional updates. Embedded TreeDB (<code>treedb-embedded</code>, <code>import treedb</code>) runs TreeDB’s
+  columnar and row-store engine directly inside Python with durable WAL storage, SQL analytics, Arrow zero-copy export, and fast
+  point lookups and inserts in one local directory.
+</p>
+
+<Metrics items={pythonEmbeddedMetrics} label="Embedded Python ClickBench and OLTP headline metrics" />
+
+<h3>10M ClickBench rows and mixed OLTP</h3>
+<p>
+  Each engine ran in an isolated child process on ClickBench’s 105-column <code>hits.parquet</code> prefix slice
+  (10,000,000 rows, <code>{evidence.parquet10mSize}</code>) with a warm Linux page cache (dropping OS caches requires root).
+  TreeDB and persistent DuckDB ran in crash-durable mode (WAL and fsync enabled), while Polars and DuckDB Parquet View scanned
+  Parquet ephemerally. For analytical queries and Arrow export, TreeDB reopened compacted stores with <code>read_only=True</code>,
+  just as persistent DuckDB reopened its database file.
+</p>
+<p>
+  Each analytical query ran 3 warm tries, taking the median of 3 tries and summing all 43 medians. The tables also call out
+  <code>Q22</code> (ranking search phrases for titles matching <code>%Google%</code> outside <code>.google.</code> URLs), a
+  substring-filter workload that stresses compressed string-dictionary decoding. On the final try, every query passed the
+  harness’s canonical parity check against persistent DuckDB (129 engine-query pairs across the 3 other engines on uncapped runs;
+  86 pairs across 2 other engines on the 4 GiB capped runs), with accepted tie-sensitive row-ordering warnings on
+  <code>LIMIT</code>/<code>OFFSET</code> queries lacking full tie-breakers (including <code>Q22</code> on 1M rows). Mixed OLTP
+  times 1,000 random point lookups (read) and 1,000 durable single-row inserts (write); extract times project 1,000,000 rows into
+  Python (Arrow for TreeDB and DuckDB; native <code>DataFrame</code> collection for Polars).
+</p>
+<DataTable table={python10mTable} mobileHeadings />
+
+<h3>Memory-capped execution at 4 GiB RAM with swap disabled</h3>
+<p>
+  To test bounded container and laptop behavior, all 43 ClickBench queries were re-run inside a verified Linux cgroup v2
+  scope capped at <code>4 GiB</code> RAM with <code>MemorySwapMax=0</code>. Swap counters report host-wide
+  <code>/proc/vmstat</code> deltas: because <code>MemorySwapMax=0</code> forbids cgroup swap-out, Polars’s 2 swap-in pages at
+  1M rows reflect background host OS activity with zero swap-out. At 1M rows, TreeDB passes all 43 queries with default Go GC
+  settings (<code>1.0 GiB</code> peak RSS). At 10M rows, Go’s garbage collector does not inspect cgroup limits automatically and
+  reaches <code>~4.9 GiB</code> RSS when unconstrained; setting <code>GOMEMLIMIT=2800MiB</code> keeps peak RSS at
+  <code>{evidence.mem4gRss10m}</code> with zero swap and finishes all 43 queries in <code>{evidence.mem4gTotal10m}</code>
+  (3.24× faster than DuckDB).
+</p>
+<DataTable table={pythonMem4gTable} mobileHeadings />
+
+<h3>1M-row scale with SQLite 3.46.1</h3>
+<p>
+  At 1,000,000 rows (<code>{evidence.parquet1mSize}</code> Parquet input), the suite adds SQLite <code>3.46.1</code> in durable
+  <code>WAL/FULL</code> mode for ingest, compaction (<code>VACUUM</code>), 1M-row extraction, and mixed OLTP. SQLite is omitted
+  from the 10M-row tier (because durable ingest already takes <code>12.86 s</code> and <code>615.6 MiB</code> at 1M rows) and
+  skipped on the 43 ClickBench analytical queries because ClickBench SQL uses date and dialect functions SQLite does not implement.
+</p>
+<DataTable table={python1mTable} mobileHeadings />
+
+<Notice tone="blue" title="Where other engines lead and tuning limits">
+  <p>
+    <strong>Zero-ETL Parquet scans:</strong> For one-off queries over an existing Parquet file, Polars (<code>0.0001 s</code> bind)
+    and DuckDB Parquet View (<code>0.042 s</code> bind) avoid the <code>13.83 s</code> durable load and <code>10.48 s</code>
+    compaction step entirely.
+  </p>
+  <p>
+    <strong>Bulk unaggregated extraction and SQLite point lookups:</strong> Polars native <code>DataFrame</code> collection
+    (<code>0.026 s</code> at 10M, <code>0.018 s</code> at 1M) and persistent DuckDB Arrow export (<code>0.073 s</code> /
+    <code>0.019 s</code>) extract 1,000,000 projected rows faster than TreeDB’s zero-copy Arrow stream (<code>0.223 s</code> /
+    <code>0.084 s</code>). On 1M rows, SQLite leads 1,000 random point lookups (<code>0.0027 s</code> vs. TreeDB’s
+    <code>0.021 s</code>), while TreeDB matches SQLite on durable inserts (<code>0.200 s</code> vs. <code>0.195 s</code>).
+  </p>
+  <p>
+    <strong>Memory headroom:</strong> Compacting 10M rows peaks at <code>8.5 GiB</code> RSS during global sort-merge, and running
+    10M-row queries inside a hard <code>4 GiB</code> cgroup cap requires setting <code>GOMEMLIMIT=2800MiB</code>.
+  </p>
+</Notice>
+
+<Navigation kind="links" label="Explore embedded Python bindings" links={[
+  ["/docs/guides/embedded-bindings", "Read the embedded bindings guide"],
+  [source.bindingsRepo, "Inspect python/treedb"],
+  [source.harness, "Inspect the benchmark harness"],
+]} />
+
+<Disclosure id="python-embedded-reproduce" title="Methodology, frozen commits and reproduction commands">
+  <p>
+    Measured on a <code>{evidence.host}</code> with unprivileged warm Linux page cache (<code>drop_caches</code> requires root).
+    TreeDB ran release <code>{evidence.treedbVersion}</code> (<code>tree-db/treedb@{evidence.treedbCommit}</code>) via
+    <code>treedb-embedded</code> built from <code>tree-db/treedb-integrations@{evidence.integrationsCommit}</code> (wheel SHA-256
+    <code>{evidence.wheelSha256}</code>), using <code>profile="command_wal_durable"</code>,
+    <code>sizing="columnar"</code>, and <code>read_only=True</code> for analytical queries and Arrow export.
+  </p>
+  <p>
+    A separate Go-native reference binary (<code>cmd/clickbench_treedb</code>, writable reopen, <code>512 MiB</code> column-block
+    cache, <code>GOMEMLIMIT=8GiB</code>) finished all 43 queries in <code>{evidence.goControl10m}</code> on 10M rows
+    (<code>Q22</code> <code>{evidence.goControl10mQ22}</code>) and <code>{evidence.goControl1m}</code> on 1M rows. On 10M rows,
+    the Go reference runs slower than the Python <code>read_only=True</code> session (<code>0.563 s</code>) because the
+    <code>512 MiB</code> cache cap evicts decoded string-dictionary blocks between queries; on 1M rows, the working set fits inside
+    <code>512 MiB</code> and both match closely.
+  </p>
+  <p>
+    Pinned ClickBench Parquet prefix slices: <code>hits_cb-10m.parquet</code> (SHA-256
+    <code>{evidence.parquet10mSha256}</code>) and <code>hits_cb-1m.parquet</code> (SHA-256
+    <code>{evidence.parquet1mSha256}</code>).
+  </p>
+  <p>
+    Raw reports and JSON payloads on <code>tree-db/treedb-bench</code> (harness <code>{evidence.benchCommit}</code>):
+    <a href={source.cb10mReport} target="_blank" rel="noopener">10M report</a> ·
+    <a href={source.cb10mPayload} target="_blank" rel="noopener">10M JSON</a> ·
+    <a href={source.cb10mMem4gReport} target="_blank" rel="noopener">10M 4 GiB cap</a> ·
+    <a href={source.cb1mReport} target="_blank" rel="noopener">1M report</a> ·
+    <a href={source.cb1mMem4gReport} target="_blank" rel="noopener">1M 4 GiB cap</a> ·
+    <a href={source.cb1mSqliteReport} target="_blank" rel="noopener">1M SQLite</a>.
+  </p>
+  <CodeBlock code={pythonEmbeddedReproduction} />
+</Disclosure>
