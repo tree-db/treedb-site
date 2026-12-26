@@ -12,53 +12,145 @@ import {
   pythonEmbeddedMetrics,
   pythonEmbeddedReproduction,
   pythonEmbeddedSource as source,
+  pythonJsonBench10mPerQueryTable,
+  pythonJsonBench10mTable,
+  pythonJsonBench1mTable,
+  pythonMainClickBenchUpdateTable,
   pythonMem4gTable,
 } from "../data/python-embedded.mjs";
 ---
 <p>
-  Python workloads on local Parquet data usually force a split between ephemeral file scanners (Polars, DuckDB Parquet views)
+  Python workloads on local Parquet and NDJSON files usually force a split between ephemeral file scanners (Polars, DuckDB views)
   that skip durable row writes and single-file embedded databases (persistent DuckDB, SQLite) that trade away disk compactness,
-  query speed, or transactional updates. Embedded TreeDB (<code>treedb-embedded</code>, <code>import treedb</code>) runs TreeDB’s
-  columnar and row-store engine directly inside Python with durable WAL storage, SQL analytics, Arrow zero-copy export, and fast
-  point lookups and inserts in one local directory.
-</p>
-
-<Metrics items={pythonEmbeddedMetrics} label="Embedded Python ClickBench and OLTP headline metrics" />
-
-<h3>10M ClickBench rows and mixed OLTP</h3>
-<p>
-  Each engine ran in an isolated child process on ClickBench’s 105-column <code>hits.parquet</code> prefix slice
-  (10,000,000 rows, <code>{evidence.parquet10mSize}</code>) with a warm Linux page cache (dropping OS caches requires root).
-  TreeDB and persistent DuckDB ran in crash-durable mode (WAL and fsync enabled), while Polars and DuckDB Parquet View scanned
-  Parquet ephemerally. For analytical queries and Arrow export, TreeDB reopened compacted stores with <code>read_only=True</code>,
-  just as persistent DuckDB reopened its database file.
+  query speed, or transactional updates. Embedded TreeDB (<code>pip install treedb-embedded</code>, <code>import treedb</code>)
+  runs TreeDB’s columnar and row-store engine directly inside Python with durable WAL storage, SQL analytics, Arrow zero-copy
+  export, and fast point lookups and inserts in one local directory.
 </p>
 <p>
-  Each analytical query ran 3 warm tries, taking the median of 3 tries and summing all 43 medians. The tables also call out
-  <code>Q22</code> (ranking search phrases for titles matching <code>%Google%</code> outside <code>.google.</code> URLs), a
-  substring-filter workload that stresses compressed string-dictionary decoding. On the final try, every query passed the
-  harness’s canonical parity check against persistent DuckDB (129 engine-query pairs across the 3 other engines on uncapped runs;
-  86 pairs across 2 other engines on the 4 GiB capped runs), with accepted tie-sensitive row-ordering warnings on
+  All benchmarks ran on the same <code>{evidence.host}</code> in isolated child processes on a warm Linux page cache (dropping
+  OS caches requires root). Key builds and measurement terms:
+</p>
+<ul>
+  <li>
+    <strong>Builds:</strong> Full 4-engine ClickBench and 4 GiB cgroup baselines use released TreeDB
+    <code>{evidence.treedbVersion}</code> (<code>{evidence.treedbCommit}</code>); the Bluesky JSON benchmark and ClickBench
+    Arrow-export and compaction-memory updates use unreleased <code>main</code> (<code>{evidence.mainTreedbCommit}</code>).
+  </li>
+  <li>
+    <strong>Query and export timing:</strong> Analytical queries run 3 warm tries and sum per-query medians. Arrow export uses
+    3-try warm medians on JSONBench and a single fresh-process call (cold engine cache on a warm OS page cache, labeled
+    <code>fresh</code> below) on ClickBench.
+  </li>
+  <li>
+    <strong>Disk and compression ratios:</strong> <code>WAL-excl</code> measures durable storage excluding TreeDB’s
+    <code>4.0 MiB</code> write-ahead log alongside full directory size (<code>total</code>); compression ratios divide raw
+    NDJSON input bytes by <code>WAL-excl</code> disk.
+  </li>
+  <li>
+    <strong>JSON storage and read mode:</strong> <em>Lossless storage</em> keeps every raw JSON document on disk while shredding
+    five queried paths into typed columns, and <em>forced scan</em> disables stored aggregate counts so every query scans those
+    typed columns directly. TreeDB reopens compacted stores with <code>read_only=True</code> for analytical queries and Arrow
+    export (like persistent DuckDB reopening its database file).
+  </li>
+</ul>
+
+<Metrics items={pythonEmbeddedMetrics} label="Embedded Python JSONBench, ClickBench and OLTP headline metrics" />
+
+<h3>Semi-structured JSON analytics on 10M Bluesky events (main)</h3>
+<p>
+  Tested against 10,000,000 valid Bluesky Firehose events (<code>{evidence.bluesky10mSize}</code>,
+  <code>{evidence.bluesky10mBytes}</code>, with 6 malformed upstream Jetstream lines filtered uniformly before ingest). TreeDB
+  (<code>tree-db/treedb@{evidence.mainTreedbCommit}</code>, <code>tree-db/treedb-integrations@{evidence.mainIntegrationsCommit}</code>)
+  retains each complete JSON document losslessly (<code>document_format="json"</code>, <code>retained_payload="non-column"</code>)
+  while shredding the five queried paths (<code>did</code>, <code>time_us</code>, <code>kind</code>,
+  <code>commit.collection</code> aliased as <code>event</code>, and <code>commit.operation</code>) into compressed typed columns
+  sorted by <code>time_us</code>.
+</p>
+<p>
+  Persistent DuckDB stores raw <code>JSON</code> text and parses JSON paths during each query, while Polars streams raw NDJSON
+  from disk on every run. That upfront column shredding lets TreeDB forced scan finish all five warm queries in
+  <strong>0.036 s</strong> (<strong>247× faster</strong> than persistent DuckDB’s <code>8.873 s</code> and
+  <strong>219× faster</strong> than Polars’s <code>7.869 s</code>) in <strong>2.57× less</strong> <code>WAL-excl</code> disk
+  than DuckDB (<code>1,048.5 MiB</code> vs. <code>2,698.5 MiB</code>). Both TreeDB modes ingest JSON in parallel across 10
+  workers; stored counts flushes smaller parts during load (<code>6.9 GiB</code> vs. <code>11.0 GiB</code> load RSS) and builds
+  rollup metadata during compaction (<code>7.4 GiB</code> vs. <code>2.7 GiB</code> compact RSS) so collection-count and
+  hourly-activity queries skip column scans. Every query matched persistent DuckDB’s UTC result hash; 1M-row Arrow export
+  (<code>did, time_us, kind, event, operation</code>) reports the median of 3 warm tries.
+</p>
+<DataTable table={pythonJsonBench10mTable} mobileHeadings />
+<p>
+  Per-query warm medians across the 10M Bluesky events (DuckDB JSON View ranged from <code>1.0319 s</code> to
+  <code>3.2791 s</code>, totaling <code>12.0948 s</code>):
+</p>
+<DataTable table={pythonJsonBench10mPerQueryTable} mobileHeadings />
+
+<h3>1M Bluesky JSON events with SQLite 3.46.1 and mixed JSON OLTP (main)</h3>
+<p>
+  At 1,000,000 events (<code>{evidence.bluesky1mSize}</code>, <code>{evidence.bluesky1mBytes}</code>), the suite adds SQLite
+  <code>3.46.1</code> in durable <code>WAL/FULL</code> mode (<code>json_extract</code>) and times mixed JSON OLTP: 1,000 random
+  point lookups (<code>1k lookups</code>) and 1,000 durable single-row JSON inserts (<code>1k inserts</code>) in autocommit
+  mode. All six configurations matched persistent DuckDB on all five queries. SQLite leads point lookups via direct in-process C
+  B-tree reads (<code>0.0026 s</code> vs. TreeDB’s <code>0.021 s</code>), while TreeDB leads durable single-row inserts
+  (<code>0.173 s</code> vs. SQLite’s <code>0.251 s</code> and DuckDB’s <code>0.723 s</code>). At 1M events, stored-counts
+  metadata adds slight overhead on the distinct-authors query, raising the 5-query total from <code>0.0062 s</code> to
+  <code>0.0077 s</code>.
+</p>
+<DataTable table={pythonJsonBench1mTable} mobileHeadings />
+
+<h3>10M ClickBench rows and mixed OLTP (v0.1.25 baseline)</h3>
+<p>
+  Tested against ClickBench’s 105-column <code>hits.parquet</code> prefix slice (10,000,000 rows,
+  <code>{evidence.parquet10mSize}</code>). TreeDB (<code>profile="command_wal_durable"</code>, <code>sizing="columnar"</code>)
+  and persistent DuckDB ran in crash-durable mode, while Polars and DuckDB Parquet View scanned Parquet ephemerally. Sorted
+  columnar parts with dictionary and bit-packed compression let TreeDB finish all 43 warm queries in <strong>0.563 s</strong>
+  (<strong>2.93× faster</strong> than persistent DuckDB’s <code>1.649 s</code>) in <strong>918.4 MiB</strong>
+  <code>WAL-excl</code> disk (vs. DuckDB’s <code>1.7 GiB</code>).
+</p>
+<p>
+  The tables also report <code>Q22</code> (ranking search phrases for titles matching <code>%Google%</code> outside
+  <code>.google.</code> URLs), which stresses compressed string-dictionary decoding. On the final try, every query passed
+  canonical parity against persistent DuckDB (129 engine-query pairs across the 3 other engines on uncapped runs; 86 pairs
+  across 2 other engines on the 4 GiB capped runs), with accepted tie-sensitive row-ordering warnings on
   <code>LIMIT</code>/<code>OFFSET</code> queries lacking full tie-breakers (including <code>Q22</code> on 1M rows). Mixed OLTP
-  times 1,000 random point lookups (read) and 1,000 durable single-row inserts (write); extract times project 1,000,000 rows into
-  Python (Arrow for TreeDB and DuckDB; native <code>DataFrame</code> collection for Polars).
+  times 1,000 random point lookups (<code>1k lookups</code>) and 1,000 durable single-row inserts (<code>1k inserts</code>);
+  ClickBench extract projects 1,000,000 rows (8 columns, ~152 MiB) into Python in a single fresh-process call (Arrow for TreeDB
+  and DuckDB; native <code>DataFrame</code> collection for Polars).
 </p>
 <DataTable table={python10mTable} mobileHeadings />
 
-<h3>Memory-capped execution at 4 GiB RAM with swap disabled</h3>
+<h3>Post-v0.1.25 Arrow streaming and compaction memory update on main</h3>
 <p>
-  To test bounded container and laptop behavior, all 43 ClickBench queries were re-run inside a verified Linux cgroup v2
-  scope capped at <code>4 GiB</code> RAM with <code>MemorySwapMax=0</code>. Swap counters report host-wide
-  <code>/proc/vmstat</code> deltas: because <code>MemorySwapMax=0</code> forbids cgroup swap-out, Polars’s 2 swap-in pages at
-  1M rows reflect background host OS activity with zero swap-out. At 1M rows, TreeDB passes all 43 queries with default Go GC
-  settings (<code>1.0 GiB</code> peak RSS). At 10M rows, Go’s garbage collector does not inspect cgroup limits automatically and
-  reaches <code>~4.9 GiB</code> RSS when unconstrained; setting <code>GOMEMLIMIT=2800MiB</code> keeps peak RSS at
-  <code>{evidence.mem4gRss10m}</code> with zero swap and finishes all 43 queries in <code>{evidence.mem4gTotal10m}</code>
-  (3.24× faster than DuckDB).
+  Two changes landed on <code>main</code> (<code>tree-db/treedb@{evidence.mainTreedbCommit}</code>,
+  <code>tree-db/treedb-integrations@{evidence.mainIntegrationsCommit}</code>) to close the Arrow-export and compaction-memory
+  gaps in the <code>v0.1.25</code> ClickBench baseline. For Arrow export, TreeDB now parallelizes <code>LIMIT</code> scans,
+  exports batches concurrently across the C boundary, and decodes non-null string dictionaries directly into pre-sized UTF-8
+  buffers. For compaction memory, TreeDB caps the automatic buffer budget for wide schemas at <code>2.5 GiB</code> (holding
+  total process peak RSS to <code>4.34 GiB</code> instead of <code>8.45 GiB</code>), encodes column dictionaries in parallel,
+  and releases oversized spill buffers after merges.
+</p>
+<p>
+  Re-running TreeDB alone in the same ClickBench harness on the same host cuts 10M-row fresh-process Arrow export
+  <code>4.98×</code> to <strong>{evidence.arrow10mColdMain}</strong> (faster than persistent DuckDB’s <code>0.073 s</code>) and
+  trims compaction peak RSS by <strong>48.6%</strong> (<code>-4.11 GiB</code>, trading <code>1.24 s</code> of extra compaction
+  wall time) while finishing all 43 warm queries in <code>{evidence.queryTotal10mMain}</code> inside
+  <code>{evidence.compactedDisk10mMain}</code> <code>WAL-excl</code> disk. DuckDB parity was not re-checked in this
+  TreeDB-only rerun (it was verified in the full 4-engine <code>v0.1.25</code> baseline above).
+</p>
+<DataTable table={pythonMainClickBenchUpdateTable} mobileHeadings />
+
+<h3>Memory-capped ClickBench at 4 GiB RAM with swap disabled (v0.1.25)</h3>
+<p>
+  To test bounded container and laptop behavior, all 43 ClickBench queries were re-run inside a Linux cgroup v2 scope capped at
+  <code>4 GiB</code> RAM with <code>MemorySwapMax=0</code>. Swap counters report host-wide <code>/proc/vmstat</code> deltas:
+  because <code>MemorySwapMax=0</code> forbids cgroup swap-out, Polars’s 2 swap-in pages at 1M rows reflect background host OS
+  activity with zero swap-out. At 1M rows, TreeDB passes all 43 queries with default Go GC settings (<code>1.0 GiB</code> peak
+  RSS). At 10M rows, Go’s garbage collector does not inspect cgroup limits automatically and reaches <code>~4.9 GiB</code> RSS
+  when unconstrained; setting <code>GOMEMLIMIT=2800MiB</code> keeps peak RSS at <code>{evidence.mem4gRss10m}</code> with zero
+  swap and finishes all 43 queries in <code>{evidence.mem4gTotal10m}</code> (3.24× faster than DuckDB).
 </p>
 <DataTable table={pythonMem4gTable} mobileHeadings />
 
-<h3>1M-row scale with SQLite 3.46.1</h3>
+<h3>1M-row ClickBench scale with SQLite 3.46.1 (v0.1.25 baseline)</h3>
 <p>
   At 1,000,000 rows (<code>{evidence.parquet1mSize}</code> Parquet input), the suite adds SQLite <code>3.46.1</code> in durable
   <code>WAL/FULL</code> mode for ingest, compaction (<code>VACUUM</code>), 1M-row extraction, and mixed OLTP. SQLite is omitted
@@ -69,20 +161,39 @@ import {
 
 <Notice tone="blue" title="Where other engines lead and tuning limits">
   <p>
-    <strong>Zero-ETL Parquet scans:</strong> For one-off queries over an existing Parquet file, Polars (<code>0.0001 s</code> bind)
-    and DuckDB Parquet View (<code>0.042 s</code> bind) avoid the <code>13.83 s</code> durable load and <code>10.48 s</code>
-    compaction step entirely.
+    <strong>Zero-ETL scans and ClickBench ingest time:</strong> For one-off queries over existing Parquet or NDJSON files,
+    Polars and DuckDB views avoid TreeDB’s ingest and compaction step (<code>13.83 s</code> + <code>10.48 s</code> on 10M
+    ClickBench rows on <code>v0.1.25</code>, or <code>11.72 s</code> compact on <code>main</code>; <code>7.34 s</code> +
+    <code>1.76 s</code> on 10M Bluesky JSON events on <code>main</code>). Among persistent stores, DuckDB loads 10M ClickBench
+    rows faster in total (<code>9.91 s</code> with no separate compaction).
   </p>
   <p>
-    <strong>Bulk unaggregated extraction and SQLite point lookups:</strong> Polars native <code>DataFrame</code> collection
-    (<code>0.026 s</code> at 10M, <code>0.018 s</code> at 1M) and persistent DuckDB Arrow export (<code>0.073 s</code> /
-    <code>0.019 s</code>) extract 1,000,000 projected rows faster than TreeDB’s zero-copy Arrow stream (<code>0.223 s</code> /
-    <code>0.084 s</code>). On 1M rows, SQLite leads 1,000 random point lookups (<code>0.0027 s</code> vs. TreeDB’s
-    <code>0.021 s</code>), while TreeDB matches SQLite on durable inserts (<code>0.200 s</code> vs. <code>0.195 s</code>).
+    <strong>ClickBench query memory and cgroup tuning:</strong> DuckDB and Polars use less query RAM on ClickBench across both
+    tiers (<code>1.3–2.7 GiB</code> uncapped vs. TreeDB’s <code>4.9 GiB</code> at 10M; <code>2.1 GiB</code> under the
+    <code>4 GiB</code> cap with default settings vs. TreeDB’s <code>3.5 GiB</code>, which requires setting
+    <code>GOMEMLIMIT=2800MiB</code>; and <code>411–496 MiB</code> vs. <code>1.0 GiB</code> at 1M). At 1M rows, SQLite
+    (<code>87 MiB</code> load, <code>85 MiB</code> query on JSON) and DuckDB (<code>1.5 GiB</code> load) also use less ingest
+    RAM than TreeDB.
   </p>
   <p>
-    <strong>Memory headroom:</strong> Compacting 10M rows peaks at <code>8.5 GiB</code> RSS during global sort-merge, and running
-    10M-row queries inside a hard <code>4 GiB</code> cgroup cap requires setting <code>GOMEMLIMIT=2800MiB</code>.
+    <strong>Point lookups, 1M ClickBench writes, and fresh-process ClickBench extraction:</strong> SQLite leads 1,000 random
+    point lookups at 1M rows (<code>0.0027 s</code> on ClickBench and <code>0.0026 s</code> on JSONBench vs. TreeDB’s
+    <code>0.021 s</code>) and edges out TreeDB on 1M ClickBench durable writes (<code>0.195 s</code> vs. <code>0.200 s</code>),
+    while TreeDB leads durable JSON inserts (<code>0.173 s</code> vs. SQLite’s <code>0.251 s</code> and DuckDB’s
+    <code>0.723 s</code>). On fresh-process ClickBench extraction, released <code>v0.1.25</code> (<code>0.223 s</code> at 10M,
+    <code>0.084 s</code> at 1M) trails all three non-SQLite comparators (persistent DuckDB <code>0.073 s</code> /
+    <code>0.019 s</code>, Polars <code>0.026 s</code> / <code>0.018 s</code>, DuckDB Parquet View <code>0.136 s</code> /
+    <code>0.042 s</code>). On <code>main</code>, TreeDB (<code>0.045 s</code>) overtakes persistent DuckDB and DuckDB Parquet
+    View at 10M, while Polars (<code>0.026 s</code> at 10M, <code>0.018 s</code> at 1M), persistent DuckDB at 1M
+    (<code>0.019 s</code>), and DuckDB Parquet View at 1M (<code>0.042 s</code>) remain faster.
+  </p>
+  <p>
+    <strong>JSON ingest memory, declared paths, and <code>read_only=True</code>:</strong> Parallel ingest of 10M Bluesky JSON
+    events peaks at <code>11.0 GiB</code> RSS in TreeDB forced-scan mode (<code>6.9 GiB</code> with stored counts) vs.
+    DuckDB’s <code>6.5 GiB</code>. TreeDB’s JSONBench speed depends on declaring the five queried paths as typed columns while
+    preserving the remaining JSON losslessly; ad-hoc queries on undeclared JSON paths reconstruct retained JSON instead of
+    scanning typed columns. Reopening compacted stores with <code>read_only=True</code> avoids the <code>512 MiB</code>
+    column-block cache cap used in writable mode (shown in the Go-native reference below).
   </p>
 </Notice>
 
@@ -94,28 +205,36 @@ import {
 
 <Disclosure id="python-embedded-reproduce" title="Methodology, frozen commits and reproduction commands">
   <p>
-    Measured on a <code>{evidence.host}</code> with unprivileged warm Linux page cache (<code>drop_caches</code> requires root).
-    TreeDB ran release <code>{evidence.treedbVersion}</code> (<code>tree-db/treedb@{evidence.treedbCommit}</code>) via
-    <code>treedb-embedded</code> built from <code>tree-db/treedb-integrations@{evidence.integrationsCommit}</code> (wheel SHA-256
-    <code>{evidence.wheelSha256}</code>), using <code>profile="command_wal_durable"</code>,
-    <code>sizing="columnar"</code>, and <code>read_only=True</code> for analytical queries and Arrow export.
+    <strong>ClickBench v0.1.25 baseline:</strong> TreeDB <code>{evidence.treedbVersion}</code>
+    (<code>tree-db/treedb@{evidence.treedbCommit}</code>), bindings
+    <code>tree-db/treedb-integrations@{evidence.integrationsCommit}</code> (wheel SHA-256
+    <code>{evidence.wheelSha256}</code>), harness <code>{evidence.benchCommit}</code>. A separate Go-native reference binary
+    (<code>cmd/clickbench_treedb</code>, writable reopen, <code>512 MiB</code> column-block cache, <code>GOMEMLIMIT=8GiB</code>)
+    finished all 43 queries in <code>{evidence.goControl10m}</code> on 10M rows (<code>Q22</code>
+    <code>{evidence.goControl10mQ22}</code>) and <code>{evidence.goControl1m}</code> on 1M rows, slower at 10M than the Python
+    <code>read_only=True</code> session (<code>0.563 s</code>) because the <code>512 MiB</code> cache cap evicts decoded
+    string-dictionary blocks between queries.
   </p>
   <p>
-    A separate Go-native reference binary (<code>cmd/clickbench_treedb</code>, writable reopen, <code>512 MiB</code> column-block
-    cache, <code>GOMEMLIMIT=8GiB</code>) finished all 43 queries in <code>{evidence.goControl10m}</code> on 10M rows
-    (<code>Q22</code> <code>{evidence.goControl10mQ22}</code>) and <code>{evidence.goControl1m}</code> on 1M rows. On 10M rows,
-    the Go reference runs slower than the Python <code>read_only=True</code> session (<code>0.563 s</code>) because the
-    <code>512 MiB</code> cache cap evicts decoded string-dictionary blocks between queries; on 1M rows, the working set fits inside
-    <code>512 MiB</code> and both match closely.
+    <strong>JSONBench Bluesky and post-v0.1.25 ClickBench update:</strong> TreeDB
+    <code>tree-db/treedb@{evidence.mainTreedbCommit}</code>, bindings
+    <code>tree-db/treedb-integrations@{evidence.mainIntegrationsCommit}</code>, harness
+    <code>tree-db/treedb-bench@{evidence.mainBenchCommit}</code>
+    (<a href={source.benchPr137} target="_blank" rel="noopener">PR #137</a>).
   </p>
   <p>
-    Pinned ClickBench Parquet prefix slices: <code>hits_cb-10m.parquet</code> (SHA-256
-    <code>{evidence.parquet10mSha256}</code>) and <code>hits_cb-1m.parquet</code> (SHA-256
-    <code>{evidence.parquet1mSha256}</code>).
+    Pinned inputs: <code>bluesky_jb-10m.jsonl</code> (<code>{evidence.bluesky10mBytes}</code>),
+    <code>bluesky_jb-1m.jsonl</code> (<code>{evidence.bluesky1mBytes}</code>),
+    <code>hits_cb-10m.parquet</code> (SHA-256 <code>{evidence.parquet10mSha256}</code>), and
+    <code>hits_cb-1m.parquet</code> (SHA-256 <code>{evidence.parquet1mSha256}</code>).
   </p>
   <p>
-    Raw reports and JSON payloads on <code>tree-db/treedb-bench</code> (harness <code>{evidence.benchCommit}</code>):
-    <a href={source.cb10mReport} target="_blank" rel="noopener">10M report</a> ·
+    Raw reports and JSON payloads on <code>tree-db/treedb-bench</code>:
+    <a href={source.jb10mReport} target="_blank" rel="noopener">JSONBench 10M report</a> ·
+    <a href={source.jb1mReport} target="_blank" rel="noopener">JSONBench 1M report</a> ·
+    <a href={source.cb10mMainSummary} target="_blank" rel="noopener">ClickBench 10M main</a> ·
+    <a href={source.cb1mMainSummary} target="_blank" rel="noopener">ClickBench 1M main</a> ·
+    <a href={source.cb10mReport} target="_blank" rel="noopener">ClickBench 10M v0.1.25</a> ·
     <a href={source.cb10mPayload} target="_blank" rel="noopener">10M JSON</a> ·
     <a href={source.cb10mMem4gReport} target="_blank" rel="noopener">10M 4 GiB cap</a> ·
     <a href={source.cb1mReport} target="_blank" rel="noopener">1M report</a> ·

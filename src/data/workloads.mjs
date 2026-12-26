@@ -29,8 +29,8 @@ export const database = [
     summary: `Enforce tenant isolation inside the engine without slow row scans: clustered rollups hit ${rls.clusteredSidecarMs} (${rls.clusteredSidecarQps} across 60 tenants), pure-part metadata takes ${rls.pureMetaMs}, and indexed multi-org GROUP BY runs ${rls.indexedRlsMaxGain} faster.`,
   },
   {
-    href: "#python-embedded", title: "Embedded Python (ClickBench & OLTP)", tab: "Python", key: "python-embedded",
-    summary: `On 10M ClickBench rows in Python, durable TreeDB ran all 43 warm queries in ${py.queryTotal10m} (2.93× faster than DuckDB) in ${py.compactedDisk10m} WAL-excluded disk and ran mixed OLTP 4.8×–12.2× faster.`,
+    href: "#python-embedded", title: "Embedded Python (JSONBench, ClickBench & OLTP)", tab: "Python", key: "python-embedded",
+    summary: `Embedded TreeDB ran 5 warm 10M Bluesky JSON queries in ${py.jb10mQueryScan} (unreleased main; 247× vs. persistent DuckDB) and 43 warm 10M ClickBench queries in ${py.queryTotal10m} (v0.1.25; ${py.queryTotal10mMain} on main).`,
   },
 ];
 export const clickbench = {

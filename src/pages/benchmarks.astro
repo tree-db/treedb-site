@@ -106,11 +106,11 @@ const metadata = {
         </Card>
         <Card>
           <Group layout="row">
-            <Kicker>Embedded Python · 10M ClickBench Rows &amp; Mixed OLTP</Kicker>
-            <Badge tone="green">2.93× faster than DuckDB · 46% smaller disk</Badge>
+            <Kicker>Embedded Python · JSONBench, ClickBench &amp; OLTP</Kicker>
+            <Badge tone="green">247× faster JSON · 2.93× faster SQL</Badge>
           </Group>
-          <h3>Query compacted data and run durable OLTP inside Python</h3>
-          <p>Run TreeDB directly in-process via <code>import treedb</code> with zero server setup. On 10M ClickBench rows, durable TreeDB compacts to <strong>918.4 MiB</strong> (WAL-excluded, 46% smaller than persistent DuckDB), finishes all 43 warm queries in <strong>0.563 s</strong> (2.93× faster than DuckDB, 4.52× faster than Polars), and runs mixed point lookups and durable inserts <strong>4.8×–12.2× faster</strong> than DuckDB.</p>
+          <h3>Query JSON and Parquet with durable OLTP inside Python</h3>
+          <p>Run TreeDB directly inside Python via <code>import treedb</code> with no separate server. On 10M Bluesky JSON events, unreleased <code>main</code> preserves full raw documents while running all 5 warm queries in <strong>0.036 s</strong> (<strong>247× faster</strong> than persistent DuckDB in <strong>2.57× less</strong> WAL-excluded disk). On 10M ClickBench rows, released <code>v0.1.25</code> completes all 43 warm queries in <strong>0.563 s</strong> (<strong>2.93× faster</strong> than persistent DuckDB), while <code>main</code> reaches <strong>0.547 s</strong> with <strong>4.34 GiB</strong> compaction peak RSS and 1M-row Arrow export in <strong>0.045 s</strong> (fresh process).</p>
           <p><a href="#python-embedded">Explore embedded Python benchmarks →</a></p>
         </Card>
         <Card>
@@ -351,8 +351,8 @@ const metadata = {
       <RLSBench />
     </Section>
     <Section id="python-embedded" suite="python-embedded">
-      <Kicker>Embedded Python · ClickBench &amp; OLTP</Kicker>
-      <h2>Query compacted data and run durable OLTP in Python</h2>
+      <Kicker>Embedded Python</Kicker>
+      <h2>Query JSON and Parquet with durable OLTP in Python</h2>
       <p>{findings["python-embedded"]}</p>
       <PythonEmbeddedBench />
     </Section>
