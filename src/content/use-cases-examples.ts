@@ -41,7 +41,8 @@ export const codeReviewConfig = [
   'runner_effort = "medium"',
   'mcp_profile = "review"',
   "org_discovery = true",
-  "max_followup_rounds = 2 # warm-session pi follow-ups: confirm -> cross_file",
+  'pipeline_mode = "single" # replace any legacy pipeline_mode = "multipass"',
+  "# max_followup_rounds = 2 # source build (main): up to 2 warm-session pi follow-ups (confirm -> cross_file when unconfirmed)",
 ].join("\n");
 
 export const codeReviewPrompt = [

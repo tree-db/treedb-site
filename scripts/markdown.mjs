@@ -244,9 +244,10 @@ Coordinate parallel coding agents with human-legible live status on \`/dashboard
     )].join("\n\n"),
     "llm-observability": shell(traceCommand) + "\n\nFor Antigravity transcripts, run `treedb-repo-mcp trace-tail` in another terminal.",
   };
+  const formatMdTokens = text => text.replaceAll("<treedb-review-dossier>", "`<treedb-review-dossier>`");
   const caseGuide = (items, link) => items.map(({ id, title, summary, detail, finding, primary, links }) => [
     `## ${title}`, summary, [primary, ...links].map(link).join(" · "),
-    detail, extra[id], finding,
+    formatMdTokens(detail), extra[id], finding,
   ].filter(Boolean).join("\n\n")).join("\n\n");
 
   const agentCasesMd = `# TreeDB for Agents examples
@@ -861,7 +862,7 @@ ${tab.code}
 
 ## Automated PR code review
 
-Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` (and optional \`[github_auth]\` GitHub App + HMAC webhooks) to \`repos.toml\` and starting the daemon with HTTP enabled (\`--http 127.0.0.1:7337\` is required for \`StartAutoReview\`). Supported harnesses (8): \`pi\` (with Turn-0 \`<treedb-review-dossier>\` pre-gathering, warm-session \`confirm\` → \`cross_file\` follow-up rounds via \`max_followup_rounds = 2\`, and correlated trace spans), \`codex-alpha\`, \`codex\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`, and \`command\` (zero test execution). Start in \`shadow\` mode, inspect full JSON findings via \`GET /api/auto-reviews\` and run status on \`/dashboard/operations\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported; operators using \`runner = "command"\` must enforce their own read-only sandbox. See [Code review architecture and forensics](https://treedb.ai/code-review.md).
+Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` (and optional \`[github_auth]\` GitHub App + HMAC webhooks) to \`repos.toml\` and starting the daemon with HTTP enabled (\`--http 127.0.0.1:7337\` is required for \`StartAutoReview\`). Supported harnesses (8): \`pi\` (with Turn-0 \`<treedb-review-dossier>\` pre-gathering, warm-session \`confirm\` → \`cross_file\` follow-up rounds via \`max_followup_rounds = 2\` on source builds from \`main\`, and correlated trace spans), \`codex-alpha\`, \`codex\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`, and \`command\`. Start in \`shadow\` mode, inspect full JSON findings via \`GET /api/auto-reviews\` and run status on \`/dashboard/operations\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported and do not execute repository tests; operators using \`runner = "command"\` must enforce their own read-only sandbox and test-execution boundaries. See [Code review architecture and forensics](https://treedb.ai/code-review.md).
 
 \`\`\`toml
 ${codeReviewConfig}
@@ -902,7 +903,7 @@ ${codeReviewHeadlineMetrics.map(([value, label]) => `- **${value}:** ${label}`).
 
 ## How a pull request moves from diff to verified comment
 
-${codeReviewWalkthrough.map((step, i) => `${i + 1}. **${step.label.replace(/^\d+\s*·\s*/, "")}** (\`${step.code}\`): ${step.detail}`).join("\n")}
+${codeReviewWalkthrough.map((step, i) => `${i + 1}. **${step.label.replace(/^\d+\s*·\s*/, "")}** (\`${step.code}\`): ${formatMdTokens(step.detail)}`).join("\n")}
 
 ## Pull structural impact at the exact base and head commits
 
@@ -912,7 +913,7 @@ ${renderTableMd(reviewSignalsTable)}
 
 ## Verify candidate findings before they reach GitHub
 
-TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI on one canonical single-pass architecture: the \`pi\` runner pre-gathers a commit-pinned Turn-0 \`<treedb-review-dossier>\` before turn 1, audits the pull request in one session, and with \`max_followup_rounds = 2\` runs two warm-session delta rounds—\`confirm\` to verify candidate findings against \`head_sha\` and remove false positives, followed by \`cross_file\` to inspect untouched callers, callees, and boundary contracts while reusing the prompt cache.
+TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI on one canonical single-pass architecture: the \`pi\` runner pre-gathers a commit-pinned Turn-0 \`<treedb-review-dossier>\` before turn 1, audits the pull request in one session, and with \`max_followup_rounds = 2\` (available on source builds from \`main\`) runs up to two warm-session delta rounds—\`confirm\` first to verify candidate findings against \`head_sha\` and remove false positives, followed by \`cross_file\` when \`confirm\` leaves the review unconfirmed (\`review_confirmed: false\`) to inspect untouched callers, callees, and boundary contracts while reusing the prompt cache.
 
 ${renderTableMd(followupStagesTable)}
 

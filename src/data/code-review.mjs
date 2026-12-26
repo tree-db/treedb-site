@@ -25,7 +25,7 @@ export const codeReviewWalkthrough = [
   {
     label: "3 · Verify & trace",
     code: "Single-pass + pi follow-ups",
-    detail: "Run a single-pass review from a Turn-0 <treedb-review-dossier> (or turn-1 MCP views), with up to two warm-session pi follow-up rounds (confirm then cross_file via max_followup_rounds = 2) to verify findings and trace untouched callers at head_sha.",
+    detail: "Run a single-pass review from a Turn-0 <treedb-review-dossier> (or turn-1 MCP views), with up to two warm-session pi follow-up rounds (confirm then cross_file via max_followup_rounds = 2 on source builds from main) to verify findings and trace untouched callers at head_sha.",
   },
   {
     label: "4 · Post or suppress",
@@ -87,7 +87,7 @@ export const reviewSignalsTable = {
 
 /** @type {import("./table.ts").TableData} */
 export const followupStagesTable = {
-  caption: "Canonical single-pass review flow with Turn-0 dossier pre-gathering and warm-session pi follow-up rounds (max_followup_rounds = 2)",
+  caption: "Canonical single-pass review flow with Turn-0 dossier pre-gathering and up to two warm-session pi follow-up rounds (max_followup_rounds = 2)",
   stickyFirst: true,
   columns: ["Stage", "What happens", "Output & guardrails"],
   rows: [
@@ -104,12 +104,12 @@ export const followupStagesTable = {
     [
       [["strong", "Follow-up 1 · confirm"]],
       ["Re-check candidate findings in the same warm cached ", ["code", "pi"], " session against exact code at ", ["code", "head_sha"]],
-      ["Applies a structured delta to remove false positives and tighten file/line evidence before posting"],
+      ["Applies a structured delta to remove false positives and tighten file/line evidence; returning ", ["code", "review_confirmed: true"], " ends the review here"],
     ],
     [
-      [["strong", "Follow-up 2 · cross_file"]],
-      ["Trace untouched callers, callees, and adjacent boundary contracts at ", ["code", "head_sha"], " to catch cross-file defects missed on turn 1"],
-      ["Reuses the warm prompt cache (", ["code", "max_followup_rounds = 2"], "); verifies exact ", ["code", "head_sha"], " lines, posts 0 inline threads on clean PRs, and can notify coding agents via ", ["code", "agent_message"]],
+      [["strong", "Follow-up 2 · cross_file (conditional)"]],
+      ["When ", ["code", "confirm"], " leaves the review unconfirmed (", ["code", "review_confirmed: false"], "), trace untouched callers, callees, and adjacent boundary contracts at ", ["code", "head_sha"]],
+      ["Skipped when ", ["code", "confirm"], " already confirms the review; reuses the warm prompt cache (", ["code", "max_followup_rounds = 2"], "), verifies exact ", ["code", "head_sha"], " lines, posts 0 inline threads on clean PRs, and can notify coding agents via ", ["code", "agent_message"]],
     ],
   ],
 };
@@ -495,6 +495,7 @@ export const githubAppReviewConfig = [
   'runner_effort = "medium"',
   'mcp_profile = "review"',
   "org_discovery = true",
-  "max_followup_rounds = 2 # warm-session pi follow-ups: confirm -> cross_file",
+  'pipeline_mode = "single" # replace any legacy pipeline_mode = "multipass"',
+  "# max_followup_rounds = 2 # source build (main): up to 2 warm-session pi follow-ups (confirm -> cross_file when unconfirmed)",
   "# static_analysis_enabled = true",
 ].join("\n");
