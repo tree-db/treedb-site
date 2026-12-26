@@ -3,18 +3,18 @@
   "corpus": "treedb-dev",
   "siteUrl": "https://treedb.dev",
   "corpusPrefix": "treedb-dev",
-  "documentCount": 1935,
+  "documentCount": 1939,
   "bytes": {
-    "documentsJsonl": 4063125,
-    "searchConfigJson": 9111
+    "documentsJsonl": 4114930,
+    "searchConfigJson": 9472
   },
   "sha256": {
-    "documentsJsonl": "96db67d67d5daa5c465699240f1c548caf1f6cc906bdc29b531596248da0c6ee",
-    "searchConfigJson": "89803da615435eeeded3614b570884b1e3519ba0fd87c245fe01b28d1d1ec565"
+    "documentsJsonl": "72e7ae44d1c6417f0afa748c958dd91d495f683d4eeffb675b12e0b880f02192",
+    "searchConfigJson": "85d3b1b5c4ebeaf9965c2a43af9a4d2fd9309d06bfd89f839b63b09746aa6ab7"
   },
   "countsBySection": {
     "api": 1905,
-    "blog": 8,
+    "blog": 12,
     "docs": 1,
     "guides": 14,
     "product": 7
@@ -23,7 +23,7 @@
     "api-func": 328,
     "api-package": 21,
     "api-type": 1556,
-    "blog-post": 8,
+    "blog-post": 12,
     "docs-index": 1,
     "guide": 14,
     "product-page": 7
@@ -35,7 +35,7 @@
     "apiFuncs": 328,
     "apiTypes": 1556,
     "guides": 14,
-    "blogPosts": 8,
+    "blogPosts": 12,
     "productPages": 7
   },
   "sourceFiles": [
@@ -56,6 +56,22 @@
       "sha256": "33c4500d79c8791e93695173aa7383393c3559b51d0e2f65ef9df6154088037f"
     },
     {
+      "path": "src/blog/posts/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal.md",
+      "sha256": "5f88583c671ca610f21d93be282dc43351346557f60ab9d328fbbbeae1069d63"
+    },
+    {
+      "path": "src/blog/posts/proving-distributed-correctness-with-go-dst-and-jepsen-elle.md",
+      "sha256": "d039f2ddfaa0d11dab4062287df6cf438bad47f8f00cf989cae563facd3745e0"
+    },
+    {
+      "path": "src/blog/posts/running-standalone-treedb-distributed-on-bare-metal.md",
+      "sha256": "f9197bb49a76dd841da3ddabe47c986568775e24ccd0a3791fcf5d2d5513c4a9"
+    },
+    {
+      "path": "src/blog/posts/single-cut-distributed-treedb-architecture.md",
+      "sha256": "a378f84a89a5ea6ccbea81be4bf7e39df8de5791c6e3316b1216c1db45fbda0e"
+    },
+    {
       "path": "src/blog/posts/static-seo-blog-and-search-index.md",
       "sha256": "01b80fa5fc0aafde8184f8b9740919f56225d252374e75d04536f5a49ebfdea9"
     },
@@ -73,7 +89,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "f6280bfb7a6882493864791ef7e281545bcb3f557dbcbe6ad7c0abe90adf6932"
+      "sha256": "8288c43243b6a49eb48c4c236be87111382e9580d1482c71ffbbcf00d496313a"
     },
     {
       "path": "src/data/docs-routes.json",
@@ -93,11 +109,11 @@
     },
     {
       "path": "src/pages/benchmarks.astro",
-      "sha256": "e90b0e8c5bb534ae364d8faa53d2504a321f98d0f180e9f7af8d2c759dfc5cd0"
+      "sha256": "b07d44b975a44f01428e0b01a733ab4e83c8c3d5ed44b6a1bafbf6aa0985ac99"
     },
     {
       "path": "src/pages/distributed.astro",
-      "sha256": "86baa837dae683b22b0b7bd188a531d9397503fbebdc0e48bd862126bf19d890"
+      "sha256": "b7f34b4e292e46248f37a0d3fae46c090919cb5bb5e645822c80f28a834c09ed"
     },
     {
       "path": "src/pages/engine.astro",

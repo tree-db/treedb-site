@@ -2,6 +2,226 @@
   "version": 1,
   "posts": [
     {
+      "title": "Four pprof Profiles, Four Targeted Fixes: Group Commit, Projected JSON, Unlocked DR Mirroring, and Zero-Clone CRDTs",
+      "slug": "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
+      "url": "/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
+      "date": "2026-12-26T11:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How we turned four bare-metal pprof bottlenecks in treedb-distributed into targeted pure-Go fixes—cutting contended fsync transaction p99 by 60.5%, doubling OLAP GROUP BY scan throughput with 8.23x fewer per-row allocations, cutting 64-range DR mirroring lock wait by 74.8%, and cutting composite CRDT merge allocations by 31.2%.",
+      "excerpt": "When we published our initial bare-metal distributed benchmark scorecards, every benchmark suite captured separate CPU, alloc_space, mutex, and block pprof profiles alongside the headline throughput numbers. Those…",
+      "tags": [
+        "distributed",
+        "performance",
+        "pprof",
+        "benchmarks",
+        "go"
+      ],
+      "canonical": "https://treedb.dev/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
+      "wordCount": 1977,
+      "readingTimeMinutes": 9,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Summary of verified bare-metal before-and-after results",
+          "id": "summary-of-verified-bare-metal-before-and-after-results"
+        },
+        {
+          "depth": 2,
+          "text": "Fix 1: Baton-handoff durable group commit in txn.IntentStore",
+          "id": "fix-1-baton-handoff-durable-group-commit-in-txnintentstore"
+        },
+        {
+          "depth": 2,
+          "text": "Fix 2: Zero-reflection projected JSON scanning in distexec",
+          "id": "fix-2-zero-reflection-projected-json-scanning-in-distexec"
+        },
+        {
+          "depth": 2,
+          "text": "Fix 3: Unlocked multi-range DR snapshot mirroring in dr.AsyncWALShipper",
+          "id": "fix-3-unlocked-multi-range-dr-snapshot-mirroring-in-drasyncwalshipper"
+        },
+        {
+          "depth": 2,
+          "text": "Fix 4: Zero-clone encoders and MergeScratch composite merges in crdt/ and asyncmm/",
+          "id": "fix-4-zero-clone-encoders-and-mergescratch-composite-merges-in-crdt-and-asyncmm"
+        }
+      ],
+      "linksTo": [],
+      "backlinks": [
+        "single-cut-distributed-treedb-architecture"
+      ],
+      "sourceFile": "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal.md"
+    },
+    {
+      "title": "Proving Distributed Correctness in Pure Go: Seeded Simulation, Porcupine, Jepsen Elle, and HTTP 412 Fencing",
+      "slug": "proving-distributed-correctness-with-go-dst-and-jepsen-elle",
+      "url": "/blog/proving-distributed-correctness-with-go-dst-and-jepsen-elle",
+      "date": "2026-12-26T10:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How treedb-distributed tests Raft leader crashes, HTTP 412 S3 fencing, 100,000-transaction qty=1 flash sales, live splits with +40 ms HLC skew, 2+2+1 full-region kills, and 10,000-permutation CRDT semilattice laws with seeded simulation in pure Go before code reaches main.",
+      "excerpt": "Distributed storage bugs hide in narrow timing windows that ordinary unit tests never hit: a follower applying a split barrier at the exact millisecond a coordinator crashes mid-STAGING (the 1-RTT parallel-commit…",
+      "tags": [
+        "distributed",
+        "verification",
+        "testing",
+        "dst",
+        "consistency"
+      ],
+      "canonical": "https://treedb.dev/blog/proving-distributed-correctness-with-go-dst-and-jepsen-elle",
+      "wordCount": 1068,
+      "readingTimeMinutes": 5,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Seeded simulation with go-dst-kit and dstlint",
+          "id": "seeded-simulation-with-go-dst-kit-and-dstlint"
+        },
+        {
+          "depth": 2,
+          "text": "Checking linearizability and serializability with Porcupine and Jepsen Elle",
+          "id": "checking-linearizability-and-serializability-with-porcupine-and-jepsen-elle"
+        },
+        {
+          "depth": 2,
+          "text": "Verifying cross-shard disaster recovery and zombie fencing",
+          "id": "verifying-cross-shard-disaster-recovery-and-zombie-fencing"
+        },
+        {
+          "depth": 2,
+          "text": "Checking 10,000 CRDT semilattice permutations and 1,000-seed split-brains",
+          "id": "checking-10000-crdt-semilattice-permutations-and-1000-seed-split-brains"
+        },
+        {
+          "depth": 2,
+          "text": "Static architectural and dependency firewalls",
+          "id": "static-architectural-and-dependency-firewalls"
+        }
+      ],
+      "linksTo": [],
+      "backlinks": [
+        "single-cut-distributed-treedb-architecture"
+      ],
+      "sourceFile": "proving-distributed-correctness-with-go-dst-and-jepsen-elle.md"
+    },
+    {
+      "title": "Running Standalone Distributed TreeDB on Bare Metal: mTLS, Query Workers, Cloning, and Live 3-Host Verification",
+      "slug": "running-standalone-treedb-distributed-on-bare-metal",
+      "url": "/blog/running-standalone-treedb-distributed-on-bare-metal",
+      "date": "2026-12-26T09:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How we wired multi-protocol mTLS 1.3 Raft, stateless -role=query-only analytical and hybrid-search endpoints, pgwire CLONE DATABASE, mode-0600 dr-recover configs, and live cross-host CRDTs into the compiled treedb-node and treedb-controlplane binaries—and verified all four operational workflows across three physical Linux hosts.",
+      "excerpt": "Library-level integration tests are necessary for developing consensus protocols, but operators do not deploy unit tests. They deploy compiled binaries across physical servers, rotate TLS certificates, inspect…",
+      "tags": [
+        "distributed",
+        "operations",
+        "mtls",
+        "bare-metal",
+        "benchmarks"
+      ],
+      "canonical": "https://treedb.dev/blog/running-standalone-treedb-distributed-on-bare-metal",
+      "wordCount": 1295,
+      "readingTimeMinutes": 6,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Three physical Linux hosts, real fsync, and authentic network jitter",
+          "id": "three-physical-linux-hosts-real-fsync-and-authentic-network-jitter"
+        },
+        {
+          "depth": 2,
+          "text": "Live 3-host mTLS 1.3 Raft across four client protocols",
+          "id": "live-3-host-mtls-13-raft-across-four-client-protocols"
+        },
+        {
+          "depth": 2,
+          "text": "Stateless -role=query-only workers over cross-host object storage",
+          "id": "stateless-rolequery-only-workers-over-cross-host-object-storage"
+        },
+        {
+          "depth": 2,
+          "text": "SQL CLONE DATABASE over pgwire and mode-0600 dr-recover",
+          "id": "sql-clone-database-over-pgwire-and-mode-0600-dr-recover"
+        },
+        {
+          "depth": 2,
+          "text": "Live cross-host async active-active CRDTs over mTLS 1.3",
+          "id": "live-cross-host-async-active-active-crdts-over-mtls-13"
+        },
+        {
+          "depth": 2,
+          "text": "Scope and next steps",
+          "id": "scope-and-next-steps"
+        }
+      ],
+      "linksTo": [
+        "single-cut-distributed-treedb-architecture"
+      ],
+      "backlinks": [
+        "single-cut-distributed-treedb-architecture"
+      ],
+      "sourceFile": "running-standalone-treedb-distributed-on-bare-metal.md"
+    },
+    {
+      "title": "One COW B+Tree, Two Consensus Tiers, Optional S3: Inside Distributed TreeDB",
+      "slug": "single-cut-distributed-treedb-architecture",
+      "url": "/blog/single-cut-distributed-treedb-architecture",
+      "date": "2026-12-26T08:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How treedb-distributed scales an embedded copy-on-write B+Tree from a 3-node bare-metal Raft cluster with zero object storage to thousands of SharedDB ranges, 1-RTT cross-shard ACID, multi-region witnesses, opt-in S3/R2 cold tiering, and field-level CRDTs in pure Go (CGO_ENABLED=0).",
+      "excerpt": "Most distributed databases force an architectural choice on day one that stays locked in for the life of the system. Classic shared-nothing Multi-Raft databases embed a separate LSM-tree engine and write-ahead log per…",
+      "tags": [
+        "distributed",
+        "architecture",
+        "raft",
+        "storage",
+        "multi-region"
+      ],
+      "canonical": "https://treedb.dev/blog/single-cut-distributed-treedb-architecture",
+      "wordCount": 1438,
+      "readingTimeMinutes": 7,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "One local COW B+Tree underneath thousands of logical ranges",
+          "id": "one-local-cow-btree-underneath-thousands-of-logical-ranges"
+        },
+        {
+          "depth": 2,
+          "text": "Two consensus tiers behind one monotonic VirtualLog",
+          "id": "two-consensus-tiers-behind-one-monotonic-virtuallog"
+        },
+        {
+          "depth": 2,
+          "text": "Multi-protocol gateways and cross-shard 1-RTT ACID",
+          "id": "multi-protocol-gateways-and-cross-shard-1-rtt-acid"
+        },
+        {
+          "depth": 2,
+          "text": "One consistency spectrum across regions",
+          "id": "one-consistency-spectrum-across-regions"
+        },
+        {
+          "depth": 2,
+          "text": "Current deployment boundaries and where to go deeper",
+          "id": "current-deployment-boundaries-and-where-to-go-deeper"
+        }
+      ],
+      "linksTo": [
+        "mixing-strict-serializable-raft-and-field-level-crdts",
+        "multi-region-active-active-wal-witnesses-and-r2-dr",
+        "one-rtt-distributed-transactions-and-s3-branching",
+        "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
+        "proving-distributed-correctness-with-go-dst-and-jepsen-elle",
+        "running-standalone-treedb-distributed-on-bare-metal",
+        "sub-millisecond-follower-reads-pure-go-raft",
+        "zero-copy-btree-range-splits-and-r2-seeding"
+      ],
+      "backlinks": [
+        "running-standalone-treedb-distributed-on-bare-metal"
+      ],
+      "sourceFile": "single-cut-distributed-treedb-architecture.md"
+    },
+    {
       "title": "Mixing strict serializable Raft and field-level CRDTs in one database",
       "slug": "mixing-strict-serializable-raft-and-field-level-crdts",
       "url": "/blog/mixing-strict-serializable-raft-and-field-level-crdts",
@@ -71,7 +291,9 @@
         "sub-millisecond-follower-reads-pure-go-raft",
         "zero-copy-btree-range-splits-and-r2-seeding"
       ],
-      "backlinks": [],
+      "backlinks": [
+        "single-cut-distributed-treedb-architecture"
+      ],
       "sourceFile": "mixing-strict-serializable-raft-and-field-level-crdts.md"
     },
     {
@@ -134,7 +356,8 @@
         "zero-copy-btree-range-splits-and-r2-seeding"
       ],
       "backlinks": [
-        "mixing-strict-serializable-raft-and-field-level-crdts"
+        "mixing-strict-serializable-raft-and-field-level-crdts",
+        "single-cut-distributed-treedb-architecture"
       ],
       "sourceFile": "multi-region-active-active-wal-witnesses-and-r2-dr.md"
     },
@@ -198,7 +421,8 @@
       ],
       "backlinks": [
         "mixing-strict-serializable-raft-and-field-level-crdts",
-        "multi-region-active-active-wal-witnesses-and-r2-dr"
+        "multi-region-active-active-wal-witnesses-and-r2-dr",
+        "single-cut-distributed-treedb-architecture"
       ],
       "sourceFile": "one-rtt-distributed-transactions-and-s3-branching.md"
     },
@@ -258,7 +482,8 @@
       "backlinks": [
         "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr",
-        "one-rtt-distributed-transactions-and-s3-branching"
+        "one-rtt-distributed-transactions-and-s3-branching",
+        "single-cut-distributed-treedb-architecture"
       ],
       "sourceFile": "zero-copy-btree-range-splits-and-r2-seeding.md"
     },
@@ -323,6 +548,7 @@
         "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr",
         "one-rtt-distributed-transactions-and-s3-branching",
+        "single-cut-distributed-treedb-architecture",
         "zero-copy-btree-range-splits-and-r2-seeding"
       ],
       "sourceFile": "sub-millisecond-follower-reads-pure-go-raft.md"
@@ -464,6 +690,28 @@
   ],
   "tags": [
     {
+      "tag": "architecture",
+      "count": 1,
+      "slugs": [
+        "single-cut-distributed-treedb-architecture"
+      ]
+    },
+    {
+      "tag": "bare-metal",
+      "count": 1,
+      "slugs": [
+        "running-standalone-treedb-distributed-on-bare-metal"
+      ]
+    },
+    {
+      "tag": "benchmarks",
+      "count": 2,
+      "slugs": [
+        "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
+        "running-standalone-treedb-distributed-on-bare-metal"
+      ]
+    },
+    {
       "tag": "consensus",
       "count": 1,
       "slugs": [
@@ -472,8 +720,9 @@
     },
     {
       "tag": "consistency",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "proving-distributed-correctness-with-go-dst-and-jepsen-elle",
         "mixing-strict-serializable-raft-and-field-level-crdts"
       ]
     },
@@ -486,13 +735,24 @@
     },
     {
       "tag": "distributed",
-      "count": 5,
+      "count": 9,
       "slugs": [
+        "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
+        "proving-distributed-correctness-with-go-dst-and-jepsen-elle",
+        "running-standalone-treedb-distributed-on-bare-metal",
+        "single-cut-distributed-treedb-architecture",
         "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr",
         "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding",
         "sub-millisecond-follower-reads-pure-go-raft"
+      ]
+    },
+    {
+      "tag": "dst",
+      "count": 1,
+      "slugs": [
+        "proving-distributed-correctness-with-go-dst-and-jepsen-elle"
       ]
     },
     {
@@ -503,6 +763,13 @@
       ]
     },
     {
+      "tag": "go",
+      "count": 1,
+      "slugs": [
+        "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"
+      ]
+    },
+    {
       "tag": "http-range",
       "count": 1,
       "slugs": [
@@ -510,9 +777,17 @@
       ]
     },
     {
-      "tag": "multi-region",
-      "count": 2,
+      "tag": "mtls",
+      "count": 1,
       "slugs": [
+        "running-standalone-treedb-distributed-on-bare-metal"
+      ]
+    },
+    {
+      "tag": "multi-region",
+      "count": 3,
+      "slugs": [
+        "single-cut-distributed-treedb-architecture",
         "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr"
       ]
@@ -526,18 +801,34 @@
       ]
     },
     {
-      "tag": "performance",
-      "count": 3,
+      "tag": "operations",
+      "count": 1,
       "slugs": [
+        "running-standalone-treedb-distributed-on-bare-metal"
+      ]
+    },
+    {
+      "tag": "performance",
+      "count": 4,
+      "slugs": [
+        "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
         "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding",
         "sub-millisecond-follower-reads-pure-go-raft"
       ]
     },
     {
-      "tag": "raft",
+      "tag": "pprof",
       "count": 1,
       "slugs": [
+        "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"
+      ]
+    },
+    {
+      "tag": "raft",
+      "count": 2,
+      "slugs": [
+        "single-cut-distributed-treedb-architecture",
         "sub-millisecond-follower-reads-pure-go-raft"
       ]
     },
@@ -592,10 +883,18 @@
     },
     {
       "tag": "storage",
-      "count": 2,
+      "count": 3,
       "slugs": [
+        "single-cut-distributed-treedb-architecture",
         "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding"
+      ]
+    },
+    {
+      "tag": "testing",
+      "count": 1,
+      "slugs": [
+        "proving-distributed-correctness-with-go-dst-and-jepsen-elle"
       ]
     },
     {
@@ -603,6 +902,13 @@
       "count": 1,
       "slugs": [
         "one-rtt-distributed-transactions-and-s3-branching"
+      ]
+    },
+    {
+      "tag": "verification",
+      "count": 1,
+      "slugs": [
+        "proving-distributed-correctness-with-go-dst-and-jepsen-elle"
       ]
     },
     {
@@ -620,13 +926,29 @@
       "zero-copy-btree-range-splits-and-r2-seeding",
       "zero-server-atlases-on-r2-and-wasm"
     ],
-    "mixing-strict-serializable-raft-and-field-level-crdts": [],
+    "mixing-strict-serializable-raft-and-field-level-crdts": [
+      "single-cut-distributed-treedb-architecture"
+    ],
     "multi-region-active-active-wal-witnesses-and-r2-dr": [
-      "mixing-strict-serializable-raft-and-field-level-crdts"
+      "mixing-strict-serializable-raft-and-field-level-crdts",
+      "single-cut-distributed-treedb-architecture"
     ],
     "one-rtt-distributed-transactions-and-s3-branching": [
       "mixing-strict-serializable-raft-and-field-level-crdts",
-      "multi-region-active-active-wal-witnesses-and-r2-dr"
+      "multi-region-active-active-wal-witnesses-and-r2-dr",
+      "single-cut-distributed-treedb-architecture"
+    ],
+    "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal": [
+      "single-cut-distributed-treedb-architecture"
+    ],
+    "proving-distributed-correctness-with-go-dst-and-jepsen-elle": [
+      "single-cut-distributed-treedb-architecture"
+    ],
+    "running-standalone-treedb-distributed-on-bare-metal": [
+      "single-cut-distributed-treedb-architecture"
+    ],
+    "single-cut-distributed-treedb-architecture": [
+      "running-standalone-treedb-distributed-on-bare-metal"
     ],
     "static-seo-blog-and-search-index": [
       "zero-server-atlases-on-r2-and-wasm"
@@ -635,12 +957,14 @@
       "mixing-strict-serializable-raft-and-field-level-crdts",
       "multi-region-active-active-wal-witnesses-and-r2-dr",
       "one-rtt-distributed-transactions-and-s3-branching",
+      "single-cut-distributed-treedb-architecture",
       "zero-copy-btree-range-splits-and-r2-seeding"
     ],
     "zero-copy-btree-range-splits-and-r2-seeding": [
       "mixing-strict-serializable-raft-and-field-level-crdts",
       "multi-region-active-active-wal-witnesses-and-r2-dr",
-      "one-rtt-distributed-transactions-and-s3-branching"
+      "one-rtt-distributed-transactions-and-s3-branching",
+      "single-cut-distributed-treedb-architecture"
     ],
     "zero-server-atlases-on-r2-and-wasm": [
       "crash-safe-snapshot-publishing-and-gc",
