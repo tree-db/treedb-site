@@ -17,7 +17,7 @@ Two targeted PRs on unreleased `main` ([`tree-db/treedb#1531`](https://github.co
 
 ## Verified before-and-after results on the same host
 
-All measurements below ran in the same isolated Python ClickBench harness (`tree-db/treedb-bench@15da8b3f`) on the same 10-core Intel Core Ultra 5 225F (`30.4 GiB` RAM, NVMe SSD, Linux `x86_64`, Python `3.14.4`) with a warm Linux page cache (dropping OS caches requires root). Arrow export measures a single fresh-process call (cold engine cache on a warm OS page cache). The `main` rerun executed TreeDB alone, so DuckDB result parity was not re-checked in that pass (it was verified across all four engines in the `v0.1.25` baseline). `Q22` is ClickBench's substring-filter query ranking search phrases for titles matching `%Google%` outside `.google.` URLs.
+All measurements below ran in the same Python ClickBench harness (`treedb-bench@e8e5d92d` for the released `v0.1.25` baseline with outputs archived at `5cfee9f2`, and `treedb-bench@15da8b3f` for the unreleased `main` rerun) on the same 10-core Intel Core Ultra 5 225F (`30.4 GiB` RAM, NVMe SSD, Linux `x86_64`, Python `3.14.4`) with a warm Linux page cache (dropping OS caches requires root). Arrow export measures a single fresh-process call (cold engine cache on a warm OS page cache). The `main` rerun executed TreeDB alone, so DuckDB result parity was not re-checked in that pass (it was verified across all four engines in the `v0.1.25` baseline). `Q22` is ClickBench's substring-filter query ranking search phrases for titles matching `%Google%` outside `.google.` URLs.
 
 | ClickBench Metric | TreeDB `v0.1.25` (`f6cac9a6` / `d5de4f7f`) | TreeDB `main` (`3fb6fc69` / `bc2504bf`) | Change |
 | --- | ---: | ---: | ---: |

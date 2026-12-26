@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1942,
   "bytes": {
-    "documentsJsonl": 4170149,
+    "documentsJsonl": 4170447,
     "searchConfigJson": 10125
   },
   "sha256": {
-    "documentsJsonl": "032cbe86f4ec649961220f9c61d46748ef2ee6435a50d43789920c97b4b73e3d",
+    "documentsJsonl": "85f8b43a7b02c8b87ac71678c81172494bc3bab77c5bfcd1d8688283dfa4e61c",
     "searchConfigJson": "524671df3746bf65ab4d2402c38c7f131f500f95a91131a18ed2c9ede5249e75"
   },
   "countsBySection": {
@@ -49,11 +49,11 @@
     },
     {
       "path": "src/blog/posts/cutting-python-arrow-export-5x-and-compaction-rss-in-half.md",
-      "sha256": "97e9ef6bd4efe36f1114925352e55aa6e6d828d24f080d1cd63289468d1e9c18"
+      "sha256": "5e71263f533b8bb5ead49808f079799f273f7c4827bf9351821b691be821981d"
     },
     {
       "path": "src/blog/posts/embedding-treedb-in-rust-and-python-via-go-c-shared.md",
-      "sha256": "f18de0de97b50ed1f6dd14e44b9486dbbc971483caf88cef5a2f626f22686ef0"
+      "sha256": "2bfc9b49c803cad3e53731cc102162639f1cb42654ac7125615c6d4b87c8ebed"
     },
     {
       "path": "src/blog/posts/mixing-strict-serializable-raft-and-field-level-crdts.md",
@@ -101,7 +101,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "3d582274769ce7122f9106c5f4a581a7c37e92330b742e166d1a3ce40a4303b4"
+      "sha256": "a08e42b8c5d8fb2230bf5fa40b279befdc95b96b057b4562df0626200f4d0752"
     },
     {
       "path": "src/data/docs-routes.json",

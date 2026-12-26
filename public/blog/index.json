@@ -18,7 +18,7 @@
         "python"
       ],
       "canonical": "https://treedb.dev/blog/cutting-python-arrow-export-5x-and-compaction-rss-in-half",
-      "wordCount": 1465,
+      "wordCount": 1483,
       "readingTimeMinutes": 7,
       "headings": [
         {
@@ -143,7 +143,7 @@
         "architecture"
       ],
       "canonical": "https://treedb.dev/blog/embedding-treedb-in-rust-and-python-via-go-c-shared",
-      "wordCount": 1065,
+      "wordCount": 1087,
       "readingTimeMinutes": 5,
       "headings": [
         {
