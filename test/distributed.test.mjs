@@ -75,21 +75,26 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     "42.94 ms",
     "13.26 ms",
     "4.65 ms",
-    "3.080 s",
-    "478,126",
+    "3.072 s",
+    "470,252.4",
     "query-only",
   ]) {
     assert.ok(llms.includes(token), `llms.txt missing distributed summary token: ${token}`);
   }
 
-  // Published blog cross-links: exactly the 4 published posts (no unpublished Blog-5 link).
+  // Published blog cross-links: all 9 published distributed posts.
   assert.deepEqual(Object.values(distributedBlogLinks), [
+    "/blog/single-cut-distributed-treedb-architecture",
+    "/blog/running-standalone-treedb-distributed-on-bare-metal",
+    "/blog/proving-distributed-correctness-with-go-dst-and-jepsen-elle",
+    "/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
     "/blog/sub-millisecond-follower-reads-pure-go-raft",
     "/blog/zero-copy-btree-range-splits-and-r2-seeding",
     "/blog/one-rtt-distributed-transactions-and-s3-branching",
     "/blog/multi-region-active-active-wal-witnesses-and-r2-dr",
+    "/blog/mixing-strict-serializable-raft-and-field-level-crdts",
   ]);
-  assert.equal(distributedScorecards.length, 6, "expected all 6 verified treedb-bench scorecards");
+  assert.equal(distributedScorecards.length, 7, "expected all 7 verified treedb-bench scorecards");
 
   const requiredTokens = [
     // Core Raft + WAL facts
@@ -250,17 +255,31 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     "96.84%",
     "178,831.7–181,135.9",
     // Exact scorecard commit attribution
+    "0f808b9d",
     "1f3ccab4",
     "11224abc",
     "3a778786",
-    "023a29ab",
-    "dc9472df",
-    "e9a90ccf",
-    // All 4 published blog cross-links
+    "ca443aaf",
+    // Post-sprint @9940d458 verified perf gains
+    "817.2 ops/s",
+    "67.62 ms",
+    "20,206",
+    "375 B/row",
+    "3.072 s",
+    "3.18 s",
+    "392.81 MB",
+    "0.129 ms",
+    "70,901.4",
+    // All 9 published distributed blog cross-links
+    "/blog/single-cut-distributed-treedb-architecture",
+    "/blog/running-standalone-treedb-distributed-on-bare-metal",
+    "/blog/proving-distributed-correctness-with-go-dst-and-jepsen-elle",
+    "/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
     "/blog/sub-millisecond-follower-reads-pure-go-raft",
     "/blog/zero-copy-btree-range-splits-and-r2-seeding",
     "/blog/one-rtt-distributed-transactions-and-s3-branching",
     "/blog/multi-region-active-active-wal-witnesses-and-r2-dr",
+    "/blog/mixing-strict-serializable-raft-and-field-level-crdts",
   ];
 
   for (const [label, body] of [["distributed/index.html", html], ["distributed.md", md]]) {
@@ -275,13 +294,11 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     }
     // Standalone-vs-embedded accuracy checks (strip HTML tags so inline <code> matches prose)
     const plainBody = body.replace(/<[^>]+>/g, "");
-    assert.ok(plainBody.includes("-az"), `${label} must document actual -az CLI flag`);
-    assert.match(plainBody, /does not (?:yet )?expose a `?-clock-source`?|-clock-source`? CLI flag/i, `${label} must clarify -clock-source is not a standalone CLI flag`);
-    assert.match(plainBody, /no SQL `?CLONE DATABASE`? (?:parser|DDL command)/i, `${label} must clarify there is no SQL CLONE DATABASE parser in gateway/`);
+    assert.ok(plainBody.includes("-az") && plainBody.includes("-locality") && plainBody.includes("-clock-source"), `${label} must document standalone -locality, -az, and -clock-source CLI flags`);
+    assert.ok(plainBody.includes("POST /v1/query/plan") && plainBody.includes("POST /v1/query/hybrid") && plainBody.includes("CLONE DATABASE"), `${label} must document standalone query-only HTTP routes and pgwire CLONE DATABASE`);
     assert.match(plainBody, /PITRRetention`?(?::\s*`?0`?|\s+(?:at\s+`?0`?\s+)?does not default to `?24h`?)/i, `${label} must document PITRRetention: 0 caveat`);
     assert.match(plainBody, /process list/i, `${label} must warn that CLI credential flags appear in process listings`);
-    // Docs-2 CodeRabbit precision checks
-    assert.ok(plainBody.includes("Node.QueryOnlyManager()") && plainBody.includes("ManifestKeyForRange") && plainBody.includes("no analytical HTTP routes"), `${label} must clarify query-only analytical offload is an embedded Go API`);
+    assert.ok(plainBody.includes("Node.QueryOnlyManager()") && plainBody.includes("ManifestKeyForRange"), `${label} must document embedded QueryOnlyHostManager API`);
     assert.ok(plainBody.includes("AsOfHLC") && plainBody.includes("snapshot-selection bound") && plainBody.includes("PinnedSnapshotIDs()"), `${label} must clarify AsOfHLC snapshot bound and GarbageCollectRemote PinnedSnapshotIDs()`);
     assert.ok(plainBody.includes("MaxBulkBytesPerSec") && plainBody.includes("CheckHealthy") && plainBody.includes("*TableSchemaConstraints"), `${label} must clarify MaxBulkBytesPerSec, CheckHealthy, and *TableSchemaConstraints`);
     assert.match(plainBody, /commits acknowledged after `?T_safe`? can be lost/i, `${label} must distinguish synchronous SURVIVE REGION RPO=0 from async DR RPO=0 at T_safe`);
@@ -434,11 +451,12 @@ test("distributed page exposes all expected anchors, blog links, homepage/benchm
     "38,780 ops/s",
     "42.94 ms",
     "70,081.6 ops/s",
+    "817.2 ops/s",
     "13.26 ms",
     "4.65 ms",
-    "3.080 s",
-    "478,126.0",
-    "69,939.4",
+    "3.072 s",
+    "470,252.4",
+    "70,901.4",
   ]) {
     assert.ok(benchHtml.includes(token), `benchmarks/index.html missing distributed OLTP/WAN token: ${token}`);
     assert.ok(benchMd.includes(token), `benchmarks.md missing distributed OLTP/WAN token: ${token}`);

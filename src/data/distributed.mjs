@@ -26,18 +26,23 @@ export const distributedLinks = {
 };
 
 export const distributedBlogLinks = {
+  architectureOverview: "/blog/single-cut-distributed-treedb-architecture",
+  standaloneBareMetal: "/blog/running-standalone-treedb-distributed-on-bare-metal",
+  correctnessDstElle: "/blog/proving-distributed-correctness-with-go-dst-and-jepsen-elle",
+  pprofPerfSprint: "/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
   raftFollowerReads: "/blog/sub-millisecond-follower-reads-pure-go-raft",
   rangeSplitsSeeding: "/blog/zero-copy-btree-range-splits-and-r2-seeding",
   distributedTxnsBranching: "/blog/one-rtt-distributed-transactions-and-s3-branching",
   multiRegionWitnessDr: "/blog/multi-region-active-active-wal-witnesses-and-r2-dr",
+  asyncCrdts: "/blog/mixing-strict-serializable-raft-and-field-level-crdts",
 };
 
 export const distributedMeta = {
   revision: "3d8e8c20",
   baselineRevision: "88b4e50a",
   wave2Revision: "e3c2df8e",
-  docsRevision: "9b3d2aa1",
-  distributedSuiteRevision: "362dec21",
+  docsRevision: "ccb7f48e",
+  distributedSuiteRevision: "9940d458",
   goVersion: "Go 1.26+",
   raftLibrary: "go.etcd.io/raft/v3",
   totalRuns: 107,
@@ -73,9 +78,9 @@ export const distributedMeta = {
   zeroCopyClone4g: "13.26 ms",
   regionalWriteP50: "4.65 ms",
   globalReadMaxP99: "0.039 ms",
-  drCutoverRto: "3.080 s",
-  crdtMergeRelaxed: "478,126.0 mut/s",
-  crdtMergeDurable: "69,939.4 mut/s",
+  drCutoverRto: "3.072 s",
+  crdtMergeRelaxed: "470,252.4 mut/s",
+  crdtMergeDurable: "70,901.4 mut/s",
 };
 
 /** @type {readonly (readonly [string, string, string])[]} */
@@ -84,7 +89,7 @@ export const distributedHeadlineMetrics = [
   ["42.94 ms p50", "3-shard 1-RTT ACID (1.006× 1-shard at 40 ms RTT, fsync=true)", "#transactions"],
   ["13.26 ms", "Zero-copy 4.00 GiB clone · 0 data bytes copied (local S3-compatible simulator)", "#branching"],
   ["4.65 ms p50", "3-region local writes (0 WAN hops, fsync=true) · 0.039 ms p99 global reads", "#multiregion"],
-  ["478k mut/s", "Async CRDT merge (fsync=false; 69.9k fsync=true) · 1,000/1,000 converged", "#crdts"],
+  ["470k mut/s", "Async CRDT merge (fsync=false; 70.9k fsync=true) · 1,000/1,000 converged", "#crdts"],
 ];
 
 /** @type {readonly (readonly [string, string, string])[]} */
@@ -113,8 +118,8 @@ export const distributedWalkthrough = [
   },
   {
     label: "4. Tier & branch",
-    code: "Optional -objstore · s3cas · PITRBranchManager",
-    detail: "Demote idle ranges to conditional S3 or R2 logs to reclaim local NVMe, create sub-second zero-copy database clones, and isolate analytical scans through embedded QueryOnlyHostManager workers.",
+    code: "Optional -objstore · s3cas · -role=query-only",
+    detail: "Demote idle ranges to conditional S3 or R2 logs to reclaim local NVMe, create sub-second zero-copy database clones, and isolate analytical scans on stateless -role=query-only workers or embedded QueryOnlyHostManager.",
   },
 ];
 
@@ -144,8 +149,8 @@ export const deploymentModes = [
     mode: "query-only",
     binary: "treedb-node -role=query-only",
     logTier: "None (zero Raft quorums, zero WAL writes)",
-    objectStore: "Published S3 / R2 snapshots + NodeColdCache (RAM-only standalone)",
-    bestFor: "Write-blocking read isolation; standalone registers no analytical HTTP routes (forwards /v1/kv/read via Control Plane), while embedded QueryOnlyHostManager runs distexec GROUP BY and hybrid search.",
+    objectStore: "Published S3 / R2 snapshots + NodeColdCache",
+    bestFor: "Stateless read-offload workers serving authenticated POST /v1/query/plan (GROUP BY) and POST /v1/query/hybrid (BM25 + vector) over snapshots with fail-closed write rejection.",
   },
 ];
 
@@ -341,10 +346,10 @@ export const distributedTxnRows = [
     verification: "26,971 sold, 26,960 restocked, 37,005 out-of-stock, 43,133 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 861 committed, 8 nemesis events, 2 live splits, +40 ms skew, 0 anomalies (3,910-line history).",
   },
   {
-    workload: "Contended qty=1 flash-sale + Jepsen Elle (10,000 attempted txns, 4 shards, c=32, fsync=true NVMe)",
-    latency: "11.69 / 171.29 ms p50/p99",
-    throughput: "493.9 ops/s",
-    verification: "2,880 sold, 2,873 restocked, 4,224 out-of-stock, 3,842 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 353 committed, 8 nemesis events, 2 splits, 0 anomalies.",
+    workload: "Contended qty=1 flash-sale + Jepsen Elle (10,000 attempted txns, 4 shards, c=32, fsync=true NVMe, durable group commit)",
+    latency: "8.67 / 67.62 ms p50/p99 (-60.5% p99 vs. 171.29 ms pre-group-commit)",
+    throughput: "817.2 ops/s (+65.5% vs. 493.9 ops/s pre-group-commit)",
+    verification: "2,906 sold, 2,897 restocked, 4,229 out-of-stock, 3,773 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 357 committed, 8 nemesis events, 2 splits, 0 anomalies.",
   },
   {
     workload: "SI vs. SSI read-heavy 8R + 2W across 4 shards (2.0 ms RTT, c=32, fsync=false, 3-run median)",
@@ -353,10 +358,10 @@ export const distributedTxnRows = [
     verification: "0 vs. 50,999 RefreshReadSpans RPCs; 35 vs. 2,876 conflict aborts; SI trades G2 write-skew protection for 0 refresh RPCs.",
   },
   {
-    workload: "SI vs. SSI read-heavy 8R + 2W across 4 shards (2.0 ms RTT, c=32, fsync=true NVMe, 3-run median)",
-    latency: "SI 35.91 / 64.85 ms vs. SSI 36.58 / 63.73 ms",
-    throughput: "SI 838.8 vs. SSI 795.8 ops/s (1.05×)",
-    verification: "0 vs. 8,583 refresh RPCs; 72 vs. 237 aborts; unbatched LatchGuard fdatasync wait (98.0% / 1,190.68 s mutex delay) masks SI RPC savings under fsync=true.",
+    workload: "SI vs. SSI read-heavy 8R + 2W across 4 shards (2.0 ms RTT, c=32, fsync=true NVMe, 3-run median, durable group commit)",
+    latency: "SI 45.66 / 80.37 ms vs. SSI 44.39 / 81.65 ms",
+    throughput: "SI 662.3 vs. SSI 639.1 ops/s (1.04×; 1.27× in 1-run profile; 1.05× pre-group-commit)",
+    verification: "0 vs. 4,776 refresh RPCs; baton-handoff group commit cut total mutex wait 3.13× (1,214.80 s → 387.87 s) and LatchGuard wait 3.92× (1,190.68 s → 304.00 s); 223.36 s cumulative wait (overlapping with LatchGuard) sits in eager RecoverStagingTxn.",
   },
 ];
 
@@ -369,15 +374,15 @@ export const pitrQueryOnlyRows = [
   },
   {
     scenario: "OS-isolated -role=query-only worker vs. 3-node OLTP (fsync=true NVMe, 3-run median, local S3Sim)",
-    latency: "OLTP p50/p99 5.04 / 9.85 → 5.09 / 8.42 ms (-14.58% p99 delta)",
+    latency: "OLTP p50/p99 5.08 / 9.64 → 4.53 / 8.29 ms (-13.98% p99 delta; -14.58% pre-scanner)",
     isolation: "0 OLTP primary RPCs · 0 Raft votes · 0 WAL bytes",
-    audit: "9,742 verified distexec GROUP BY queries (9,745,250 rows scanned); delta sits within normal NVMe fsync tail variance (8.11–9.85 ms).",
+    audit: "20,206 verified distexec GROUP BY queries (20,209,250 rows scanned, 0.275/0.703 ms p50/p99) — 2.07× faster than pre-scanner 9,742 queries (9,745,250 rows).",
   },
   {
     scenario: "Co-located single-process diagnostic (fsync=true NVMe, 3-run median, shared Go heap)",
-    latency: "OLTP p50/p99 5.16 / 8.11 → 5.00 / 9.08 ms (+11.91% p99 delta)",
+    latency: "OLTP p50/p99 5.13 / 9.18 → 5.06 / 8.21 ms (-10.67% p99 delta vs. +11.91% before)",
     isolation: "0 OLTP primary RPCs · 0 Raft votes · 0 WAL bytes",
-    audit: "9,352 verified queries (9,353,000 rows); encoding/json.Unmarshal in ScannerPushdownExecutor drove 64.66% of ExecuteRange CPU and 62.61% (18.07 GB) heap allocs, motivating separate OS processes.",
+    audit: "19,709 verified queries (19,710,000 rows, 2.11× vs. 9,352); projected JSON scanner eliminated encoding/json.Unmarshal (18.07 GB) and buildGroupKey (1.36 GB) from top profiles, cutting allocs 8.23× (3,086 → 375 B/row).",
   },
 ];
 
@@ -408,8 +413,8 @@ export const multiRegionRows = [
   },
   {
     scenario: "64-range S3/R2 DR cutover (256 accounts, total us-east + S3 503 blackout, local S3Sim, fsync=true, 5-run median)",
-    latency: "3.080 s (3,080.38 ms) RTO across 64/64 ranges",
-    impact: "64 WAL segments replayed · 16 intents rolled forward · 2 pending stripped",
+    latency: "3.072 s (3,071.71 ms; 3.080 s pre-fix) RTO across 64/64 ranges",
+    impact: "64 WAL segments replayed · 16 intents rolled forward · 2 pending stripped · MirrorRangeSnapshot mutex wait cut 3.97× (12.64 s → 3.18 s)",
     audit: "RPO = 0 at T_safe (0 missing keys <= T_safe, 0 torn transfers, 100% balance conservation); zombie AsyncWALShipper and ObjStoreMetadataStore fenced with HTTP 412.",
   },
 ];
@@ -417,43 +422,50 @@ export const multiRegionRows = [
 export const asyncCrdtRows = [
   {
     mode: "Synchronous SSI 3-region Raft comparator (150 ms WAN RTT, 1 WAN hop, linearizable ACID / CP)",
-    latency: "155.89 / 157.81 ms p50/p99 (fsync=false) · 154.17 / 154.86 ms p50/p99 (fsync=true)",
+    latency: "155.89 / 157.09 ms p50/p99 (fsync=false; 157.81 ms earlier pass) · 154.17 / 154.86 ms p50/p99 (fsync=true)",
     throughput: "~6.4 ops/s (single-key serialized)",
     convergence: "Zero write skew; minority partition rejects writes (CP comparator for same-key CRDT rows below).",
   },
   {
     mode: "Async CRDT same-key local commit (ProfileCommandWALRelaxed, fsync=false, 0 WAN hops, eventual AP)",
-    latency: "0.026 ms p50 · 0.124–0.160 ms p99 (987.8× lower vs. SSI)",
-    throughput: "32,668–33,180 ops/s per region",
+    latency: "0.032 ms p50 · 0.113–0.129 ms p99 (1,220.1× lower vs. 157.09 ms SSI; 0.124–0.160 ms pre-scratch)",
+    throughput: "22,754–23,978 ops/s per region (MergeScratch cut composite allocs 31.2%: 571.10 → 392.81 MB)",
     convergence: "100% bit-identical SHA-256 across 3 regions; 3,000/3,000 PN-Counter clicks conserved; 0 echo loops.",
   },
   {
     mode: "Async CRDT same-key local commit (ProfileCommandWALDurable, fsync=true, 3 regions sharing 1 NVMe, 0 WAN hops, eventual AP)",
-    latency: "1.257–1.260 ms p50 · 3.415–3.646 ms p99 (42.5× lower vs. SSI)",
-    throughput: "725–726 ops/s per region",
+    latency: "1.247–1.248 ms p50 · 3.332–3.588 ms p99 (43.2× lower vs. SSI; 3.415–3.646 ms pre-scratch)",
+    throughput: "746–748 ops/s per region (+3.0% vs. 725–726 ops/s pre-scratch)",
     convergence: "100% bit-identical SHA-256 across snapshots & on-disk DB; 3,000/3,000 clicks conserved; 0 echo loops.",
   },
   {
     mode: "Inbound CRDT batch merge (250,000 mixed mutations, 32,768 keys, 512/batch, fsync=false vs. fsync=true)",
-    latency: "1.141 / 2.530 ms p50/p99 batch (fsync=false) · 10.281 / 14.429 ms p50/p99 (fsync=true)",
-    throughput: "478,126.0 mut/s (fsync=false) · 69,939.4 mut/s (fsync=true)",
+    latency: "1.158 / 2.150 ms p50/p99 batch (fsync=false, -15.0% p99) · 10.041 / 13.642 ms p50/p99 (fsync=true, -5.5% p99)",
+    throughput: "470,252.4 mut/s (478,126.0 pre-scratch, fsync=false) · 70,901.4 mut/s (69,939.4 pre-scratch, fsync=true)",
     convergence: "217,734 conflicts merged, 0 outbound WAL echoes, 100% on-disk TreeDB SHA-256 parity.",
   },
   {
-    mode: "Multi-seed split-brain soak (1,000 seeds × 3 regions, 84,000 ops, 6,000 WAL gaps, 3,495 reorders, 7,554 duplicates)",
-    latency: "124.2–125.1 ms full 1,000-seed convergence",
+    mode: "Multi-seed split-brain soak (1,000 seeds × 3 regions, 84,000 ops, 6,000 WAL gaps, 3,590 reorders, 7,533 duplicates)",
+    latency: "122.7–123.6 ms full 1,000-seed convergence",
     throughput: "1,000/1,000 (100%) converged",
     convergence: "0 diverged seeds, 0 echo loops, exact PN-Counter conservation.",
   },
   {
     mode: "256-bucket SipHash-2-4-128 Range Merkle repair (250,000 LWW_FIELD keys)",
-    latency: "In-sync 0.023–0.024 ms · sparse 39.1 ms · heavy 552.1–559.2 ms",
-    throughput: "178,831.7–181,135.9 repaired keys/s (100k heal)",
-    convergence: "Sparse 64-op diff (8/256 buckets) saved 96.84% WAN bandwidth (2,370.19 KiB vs. 73.22 MiB); BitIdentical=true; 0.74 ms mutex delay in asyncmm.",
+    latency: "In-sync 0.016–0.025 ms · sparse 49.9–51.5 ms · heavy 554.8–559.4 ms",
+    throughput: "178,761–180,260 repaired keys/s (178,831.7–181,135.9 baseline)",
+    convergence: "Sparse 64-op diff (8/256 buckets) saved 96.84% WAN bandwidth; BitIdentical=true; 0.74 ms mutex delay in asyncmm.",
   },
 ];
 
 export const distributedScorecards = [
+  {
+    suite: "Live 3-host standalone binaries (mTLS 1.3, query-only, pgwire clone, DR, CRDTs)",
+    environment: "3 physical Linux NVMe hosts (zero tc netem, real WAL fsync, cross-host S3Sim HTTP)",
+    headline: "140.1–161.1 ops/s serial mTLS quorum writes; 9.86 ms leader transfer; 0.25–0.31 ms p50 warm query-only; 36.96 ms pgwire CLONE DATABASE (0 blobs copied); 192.66 ms dr-recover; 23.62 ms CRDT convergence",
+    sourceLabel: "Live 3-host scorecard (0f808b9d)",
+    href: "https://github.com/tree-db/treedb-bench/blob/0f808b9d61a03bbd971aa25758bf429f646eecb4/docs/benchmarks/live-3host-s3-r2-scorecard.md",
+  },
   {
     suite: "Multi-protocol HA, SafeTime reads & mTLS 1.3",
     environment: "3-node bare-metal Linux NVMe LAN (1.31 ms fast quorum), fsync=true, 5-run medians",
@@ -477,24 +489,24 @@ export const distributedScorecards = [
   },
   {
     suite: "1-RTT distributed ACID, Jepsen Elle, zero-copy clone & query-only OLAP",
-    environment: "AMD Ryzen 7 9700X NVMe + local S3Sim, fsync=true & fsync=false, 3-run medians",
-    headline: "42.94 ms p50 3-shard 1-RTT (1.006× 1-shard); 70,081.6 ops/s (fsync=false) / 493.9 ops/s (fsync=true) qty=1 flash-sale, 0 Elle anomalies; 13.26 ms 4 GiB clone; -14.58% OLAP p99 delta",
-    sourceLabel: "Distributed txns (023a29ab)",
-    href: "https://github.com/tree-db/treedb-bench/blob/023a29ab8708bccd3e9f6504798fb44d3bef84ea/docs/benchmarks/m4-distributed-txns-scorecard.md",
+    environment: "AMD Ryzen 7 9700X NVMe + local S3Sim, fsync=true & fsync=false, 3-run medians (audited @9940d458)",
+    headline: "42.94 ms p50 3-shard 1-RTT (1.006× 1-shard); 70,081.6 (fsync=false) / 817.2 ops/s (fsync=true) qty=1 flash-sale, 0 Elle anomalies; 13.26 ms 4 GiB clone; 20,206 OLAP queries (-13.98% p99 delta)",
+    sourceLabel: "Distributed txns (ca443aaf)",
+    href: "https://github.com/tree-db/treedb-bench/blob/ca443aaf643847f7cb7b87367e10d8e654ced21a/docs/benchmarks/m4-distributed-txns-scorecard.md",
   },
   {
     suite: "3-region WAN active-active, GLOBAL reads, 2+2+1 witness & DR cutover",
-    environment: "AMD Ryzen 7 9700X NVMe, emulated 80/150/170 ms WAN + local S3Sim, fsync=true, 5-run medians",
-    headline: "4.65 ms p50 3-region local writes; 0.008–0.039 ms GLOBAL reads; 89.0% witness disk savings & 0 Elle anomalies; 30.2× lower WAN jitter; 3.080 s 64-range DR (RPO=0 at T_safe)",
-    sourceLabel: "Multi-region WAN (dc9472df)",
-    href: "https://github.com/tree-db/treedb-bench/blob/dc9472df98ed2c3f1eb133ca3bc18d01aceaed6d/docs/benchmarks/m5-multiregion-wan-scorecard.md",
+    environment: "AMD Ryzen 7 9700X NVMe, emulated 80/150/170 ms WAN + local S3Sim, fsync=true, 5-run medians (audited @9940d458)",
+    headline: "4.65 ms p50 3-region local writes; 0.008–0.039 ms GLOBAL reads; 89.0% witness disk savings & 0 Elle anomalies; 30.2× lower WAN jitter; 3.072 s 64-range DR (RPO=0 at T_safe)",
+    sourceLabel: "Multi-region WAN (ca443aaf)",
+    href: "https://github.com/tree-db/treedb-bench/blob/ca443aaf643847f7cb7b87367e10d8e654ced21a/docs/benchmarks/m5-multiregion-wan-scorecard.md",
   },
   {
     suite: "Opt-in async active-active CRDTs, 1,000-seed soak & Range Merkle heal",
-    environment: "AMD Ryzen 7 9700X NVMe, emulated 150 ms WAN, fsync=false & fsync=true, 5-run medians",
-    headline: "0.124–0.160 ms (fsync=false) / 3.415–3.646 ms (fsync=true) local p99; 478,126.0 / 69,939.4 merged mut/s; 1,000/1,000 converged; 96.84% sparse Merkle savings",
-    sourceLabel: "Async CRDTs (e9a90ccf)",
-    href: "https://github.com/tree-db/treedb-bench/blob/e9a90ccf94dde32e01309a119cab0b36fa6c4c34/docs/benchmarks/m6-async-active-active-scorecard.md",
+    environment: "AMD Ryzen 7 9700X NVMe, emulated 150 ms WAN, fsync=false & fsync=true, 5-run medians (audited @9940d458)",
+    headline: "0.113–0.129 ms (fsync=false) / 3.332–3.588 ms (fsync=true) local p99; 470,252.4 / 70,901.4 merged mut/s; 1,000/1,000 converged; 96.84% sparse Merkle savings",
+    sourceLabel: "Async CRDTs (ca443aaf)",
+    href: "https://github.com/tree-db/treedb-bench/blob/ca443aaf643847f7cb7b87367e10d8e654ced21a/docs/benchmarks/m6-async-active-active-scorecard.md",
   },
 ];
 
@@ -527,7 +539,7 @@ export const raftFeatures = [
   {
     area: "S3/R2 PITR, zero-copy branching & distexec",
     components: "controlplane.PITRBranchManager, distexec, node.QueryOnlyHostManager",
-    details: "Transactionally atomic S3/R2 WAL archiving and RestoreAsOf (requiring complete archived WAL coverage), snapshot-bound CloneDatabaseZeroCopy with MultiRootGC and PinnedSnapshotIDs(), split-resilient ScatterGatherIterator / ScannerPushdownExecutor / DistributedHybridSearch, and embedded QueryOnlyHostManager analytical offload.",
+    details: "Transactionally atomic S3/R2 WAL archiving and RestoreAsOf (requiring complete archived WAL coverage), snapshot-bound CloneDatabaseZeroCopy (and pgwire CLONE DATABASE) with MultiRootGC and PinnedSnapshotIDs(), split-resilient ScatterGatherIterator / ScannerPushdownExecutor / DistributedHybridSearch, and standalone -role=query-only or embedded QueryOnlyHostManager analytical offload.",
   },
   {
     area: "Multi-region localities, WAN mux & DR",
@@ -559,18 +571,18 @@ export const raftFeatures = [
 export const scopeBoundaryRows = [
   {
     area: "Standalone CLI binaries (treedb-node, treedb-safekeeper, treedb-controlplane)",
-    included: "Single-partition Raft replication (selfhosted / cloud-hot), multi-protocol listeners (-native-addr, -pg-addr, -mongo-addr), TLS 1.3 mTLS, -az zone flag, opt-in -objstore + mode 0600 -config cold tiering, stateless -role=query-only write-blocking daemons, Meta-Raft control plane, and treedb-controlplane dr-recover.",
-    excluded: "Standalone treedb-node does not expose CLI flags for -clock-source, -locality, or async active-active CRDTs, registers no analytical GROUP BY / hybrid-search HTTP routes on -role=query-only (and leaves RangeCache and ColdCacheConfig.DiskDir unset), and gateway/ has no SQL CLONE DATABASE parser yet.",
+    included: "Single-partition Raft (selfhosted / cloud-hot), HTTP/native/pgwire/mongo listeners with TLS 1.3 mTLS, -locality / -az and -clock-source / -clock-max-offset peer /healthz self-fencing, opt-in -objstore + mode-0600 -config cold tiering, stateless -role=query-only serving POST /v1/query/plan and POST /v1/query/hybrid, pgwire CLONE DATABASE, live cross-host -async-crdt-* replication, Meta-Raft control plane, and dr-recover -config.",
+    excluded: "Point-in-time WAL replay (RestoreAsOf / RestoreDatabaseAsOf), multi-range SharedDB auto-balancing, multi-shard TxnCoordinator orchestration, and 2+2+1 witness placement remain Go library APIs; live Cloudflare R2/S3 runs require external bucket credentials.",
   },
   {
     area: "Composable Go library packages",
-    included: "Multi-range SharedDB sharding (node.RangeManager, rangedir), two-speed auto-balancing, 1-RTT distributed ACID (hlc.OpenClockSource, hlc.OffsetMonitor with CheckHealthy integration, txn.TxnCoordinator, distributed pgwire/mongo/native adapters), controlplane.PITRBranchManager, distexec (ScatterGatherIterator, ScannerPushdownExecutor, DistributedHybridSearch) + QueryOnlyHostManager, controlplane.ParseLocality, tcp.TCPConfig{EnableWANLanes: true} (with positive MaxBulkBytesPerSec for BulkPacer), dr.AsyncWALShipper, and crdt/ + asyncmm/.",
-    excluded: "Async active-active tables provide eventual CRDT convergence (AP), never linearizable ACID or SSI (callers pass *TableSchemaConstraints, wire shipper + CommitHook + OriginStamp, and schedule DiffAndRepairBuckets); MultiRootGCOptions.PITRRetention: 0 does not default to 24h and objstore.GarbageCollectRemote requires passing PITRBranchManager.PinnedSnapshotIDs().",
+    included: "Multi-range SharedDB sharding (node.RangeManager, rangedir), two-speed auto-balancing, 1-RTT ACID (hlc.OpenClockSource, hlc.OffsetMonitor with CheckHealthy, txn.TxnCoordinator, distributed gateway adapters), controlplane.PITRBranchManager, distexec + QueryOnlyHostManager, ParseLocality, WAN priority mux (EnableWANLanes: true with positive MaxBulkBytesPerSec), dr.AsyncWALShipper, and crdt/ + asyncmm/.",
+    excluded: "Async active-active tables provide eventual AP convergence, never linearizable ACID or SSI (callers pass *TableSchemaConstraints, wire CommitHook + OriginStamp, and schedule DiffAndRepairBuckets); MultiRootGCOptions.PITRRetention: 0 does not default to 24h and GarbageCollectRemote requires passing PinnedSnapshotIDs().",
   },
   {
-    area: "Known profiling bottlenecks tracked for follow-up",
-    included: "All six bare-metal benchmark suites include separate CPU, allocation, mutex, and block profiles pinned in tree-db/treedb-bench.",
-    excluded: "IntentStore fsync=true group commit outside point LatchGuard stripes, zero-alloc field extraction in ScannerPushdownExecutor (replacing encoding/json.Unmarshal), unlocked snapshot mirroring in AsyncWALShipper.MirrorRangeSnapshot, and MergeScratch reuse in MergeCompositeCRDT.",
+    area: "Verified profiling improvements & next targets",
+    included: "Baton-handoff IntentStore group commit (+65.5% durable flash-sale ops/s, -60.5% p99, -68.1% mutex wait), projected JSON scanner in distexec (2.07×–2.11× OLAP throughput, 8.23× fewer allocs/row), unlocked DR snapshot blob mirroring (-74.8% mirror mutex wait), and MergeScratch composite CRDT streaming (-31.2% merge allocs, -19.4% relaxed p99).",
+    excluded: "Next profiled targets: eager RecoverStagingTxn grace window under fsync=true (223.36 s cumulative overlapping wait), indexed cold-mount headers replacing meta.tar.zst unpacking, and scratch-backed DecodeCompositeCRDT / DecodeORSet (209.06 MB).",
   },
 ];
 
@@ -1004,14 +1016,29 @@ export const distributedCommands = {
     '  -objstore="r2://my-bucket/prod-cold?account=0123456789abcdef0123456789abcdef"',
   ].join("\n"),
   drRecoverDryRun: [
+    "# Store primary and DR bucket credentials in a mode 0600 JSON file (never in CLI flags)",
+    "install -m 0600 /dev/null /etc/treedb/dr.json",
+    "cat > /etc/treedb/dr.json <<'EOF'",
+    "{",
+    '  "s3": {',
+    '    "region": "us-east-1",',
+    '    "access_key_id": "replace-with-primary-access-key",',
+    '    "secret_access_key": "replace-with-primary-secret-key"',
+    "  },",
+    '  "dr_s3": {',
+    '    "region": "eu-central-1",',
+    '    "access_key_id": "replace-with-dr-access-key",',
+    '    "secret_access_key": "replace-with-dr-secret-key"',
+    "  }",
+    "}",
+    "EOF",
+    "",
     "# Inspect consistent T_safe frontier without mutating or fencing the DR bucket.",
-    "# Run inside an isolated runner (CLI credential flags appear in process listings),",
-    "# or call dr.ExecuteDRRecover from Go with credentials loaded from a mode 0600 file or KMS.",
+    "# For live cutover (-dry-run=false), pass -restore-dir=/var/lib/treedb/dr-recovered.",
     "./bin/treedb-controlplane dr-recover \\",
+    "  -config=/etc/treedb/dr.json \\",
     '  -objstore="s3://prod-primary-us-east/cluster-a" \\',
-    '  -s3-region=us-east-1 -s3-access-key="$S3_ACCESS_KEY" -s3-secret-key="$S3_SECRET_KEY" \\',
     '  -objstore-dr-mirror="s3://prod-dr-eu-central/cluster-a" \\',
-    '  -dr-s3-region=eu-central-1 -dr-s3-access-key="$DR_S3_ACCESS_KEY" -dr-s3-secret-key="$DR_S3_SECRET_KEY" \\',
     "  -region=eu-central -primary-timeout=2s -dry-run",
   ].join("\n"),
 };
