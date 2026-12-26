@@ -8,7 +8,6 @@ export const codeReviewLinks = {
   reviewPagesDoc: `${repo}/blob/main/docs/review-pages.md`,
   githubAppDoc: `${repo}/blob/main/docs/github-app-and-webhooks.md`,
   demoKit: `${repo}/tree/main/examples/pr-review-demo`,
-  trackerGen2: `${repo}/issues/536`,
   trackerCost: `${repo}/issues/556`,
 };
 
@@ -24,9 +23,9 @@ export const codeReviewWalkthrough = [
     detail: "Pass view for <= 16 KiB same-repo pages (hunks, untouched callers, test gaps, CI workflows, code-linked notes), or omit view across mounted repos to include sibling-repo callers.",
   },
   {
-    label: "3 · Audit & filter",
-    code: "Single-pass or 3-pass",
-    detail: "Review in one pass by default, or opt into pipeline_mode = \"multipass\" to add a third verification pass that tries to disprove candidate findings against head_sha.",
+    label: "3 · Verify & trace",
+    code: "Single-pass + pi follow-ups",
+    detail: "Run a single-pass review from a Turn-0 <treedb-review-dossier> (or turn-1 MCP views), with up to two warm-session pi follow-up rounds (confirm then cross_file via max_followup_rounds = 2 on source builds from main) to verify findings and trace untouched callers at head_sha.",
   },
   {
     label: "4 · Post or suppress",
@@ -75,7 +74,7 @@ export const reviewSignalsTable = {
     ],
     [
       [["strong", "Code-linked architectural notes"]],
-      ["Project invariants and previously disproved false-positive patterns anchored to file paths and symbols in TreeDB memory, flagged with ", ["code", "[STALE CODE]"], " (", ["code", "stale_code_warning"], ") when linked code changes at ", ["code", "head_sha"]],
+      ["Project invariants and known review constraints anchored to file paths and symbols in TreeDB memory, flagged with ", ["code", "[STALE CODE]"], " (", ["code", "stale_code_warning"], ") when linked code changes at ", ["code", "head_sha"]],
       "TreeDB agent memory",
     ],
     [
@@ -87,30 +86,30 @@ export const reviewSignalsTable = {
 };
 
 /** @type {import("./table.ts").TableData} */
-export const multipassStagesTable = {
-  caption: "Opt-in three-pass verification stages (pipeline_mode = \"multipass\"; default is single-pass)",
+export const followupStagesTable = {
+  caption: "Canonical single-pass review flow with Turn-0 dossier pre-gathering and up to two warm-session pi follow-up rounds (max_followup_rounds = 2)",
   stickyFirst: true,
   columns: ["Stage", "What happens", "Output & guardrails"],
   rows: [
     [
-      [["strong", "Pass 1 · Map & check claims"]],
-      "Group edits into 3–6 logical change layers and extract testable claims from the PR title and description",
-      ["Wraps PR text in ", ["code", "<untrusted_pr_content>"], " delimiters; emits compact JSON suited to fast, low-cost models"],
+      [["strong", "Turn 0 · Pre-gather dossier"]],
+      ["Before turn 1, the ", ["code", "pi"], " harness assembles a deduplicated ", ["code", "<treedb-review-dossier>"], " from commit-pinned ", ["code", "review_context"], " signals and source windows"],
+      ["Eliminates early discovery round-trips and stays within ", ["code", "<= 16 KiB"], " paged-view limits with zero ", ["code", ">20 KiB"], " output spills"],
     ],
     [
-      [["strong", "Pass 2 · Failure & test audit"]],
-      "Audit concurrency, state transitions, error containment, and missing behavioral or boundary tests",
-      ["Requires cross-file evidence chains, blast-radius notes, and ", ["code", "MISSING_TEST_PREDICTED_FAIL"], " or ", ["code", "MISSING_BOUNDARY_TEST"], " tags"],
+      [["strong", "Pass 1 · Single-pass audit"]],
+      ["Inspect changed hunks, untouched callers, test-reachability gaps, and ", ["code", "[STALE CODE]"], " memories inside one read-only session"],
+      ["Runs in parallel with CI (zero test execution); emits structured candidate findings grounded in ", ["code", "head_sha"]],
     ],
     [
-      [["strong", "Pass 3 · False-positive filter"]],
-      ["Try to disprove each candidate finding at ", ["code", "head_sha"], " via ", ["code", "code_graph"], ", ", ["code", "get_file_context"], ", and cached CI workflow gates"],
-      ["Skipped at zero cost when Pass 2 finds nothing; posts ", ["code", "UPHOLD_VERIFIED_STATIC"], " and ", ["code", "UPHOLD_INFERRED"], " findings, drops ", ["code", "DISPROVED"], " items, and can save disproved patterns to memory (", ["code", "retain_defender_guards = true"], ")"],
+      [["strong", "Follow-up 1 · confirm"]],
+      ["Re-check candidate findings in the same warm cached ", ["code", "pi"], " session against exact code at ", ["code", "head_sha"]],
+      ["Applies a structured delta to remove false positives and tighten file/line evidence; returning ", ["code", "review_confirmed: true"], " ends the review here"],
     ],
     [
-      [["strong", "Line check & delivery"]],
-      ["Verify exact line numbers at ", ["code", "head_sha"], ", deduplicate prior bot threads, and optionally notify active coding agents"],
-      ["Posts 0 inline threads on clean PRs; optional fix summary sent via TreeDB's MCP agent inbox (", ["code", "agent_message"], ")"],
+      [["strong", "Follow-up 2 · cross_file (conditional)"]],
+      ["When ", ["code", "confirm"], " leaves the review unconfirmed (", ["code", "review_confirmed: false"], "), trace untouched callers, callees, and adjacent boundary contracts at ", ["code", "head_sha"]],
+      ["Skipped when ", ["code", "confirm"], " already confirms the review; reuses the warm prompt cache (", ["code", "max_followup_rounds = 2"], "), verifies exact ", ["code", "head_sha"], " lines, posts 0 inline threads on clean PRs, and can notify coding agents via ", ["code", "agent_message"]],
     ],
   ],
 };
@@ -453,7 +452,7 @@ export const scopeBoundaryTable = {
     [
       [["strong", "Test execution"]],
       "Never executes repository tests during code review",
-      ["Reviews stay fast, read-only, and parallel with CI; Pass 2 flags likely missing test failures (", ["code", "MISSING_TEST_PREDICTED_FAIL"], ") instead of booting test sandboxes."],
+      "Reviews stay fast, read-only, and parallel with CI; static test-reachability signals flag uncovered changed functions and branches instead of booting test sandboxes.",
     ],
     [
       [["strong", "Language support"]],
@@ -461,14 +460,14 @@ export const scopeBoundaryTable = {
       ["Commit-pinned AST overlays cover Go, Rust, Python, TypeScript, JavaScript, Java, C, and C++. Deeper type, escape, and vet analyzers (", ["code", "go vet"], ", ", ["code", "go/types"], ", ", ["code", "-gcflags=-m"], ") are Go-only, and non-Go pull requests include an explicit Developer Preview capability notice."],
     ],
     [
-      [["strong", "Multi-pass & 50-PR sweeps"]],
-      "Multi-pass pipeline and evaluation harnesses merged on main (93 unit tests)",
-      "A 20-PR pilot on the public Martian offline code review benchmark is published on /benchmarks, while a live single-pass vs. three-pass comparison, the full 50-PR Martian offline sweep, and the 15-PR memory-drift sweep have not yet been published.",
+      [["strong", "Offline benchmark sweeps"]],
+      "20-PR Martian pilot and paired billed-USD evaluations published on /benchmarks",
+      "The 20-PR Martian offline code review pilot and paired cost evaluations are published on /benchmarks, while the full 50-PR Martian offline sweep and the 15-PR memory-drift sweep have not yet been published.",
     ],
     [
       [["strong", "Production telemetry"]],
       ["Continuous self-hosted ", ["code", "[auto_review]"], " on ", ["code", "github.com/tree-db/*"]],
-      ["Dogfooded on our own Go and Astro/TypeScript repositories (", ["code", "pi"], " + ", ["code", "gpt-6.2-sol"], " medium alongside hosted Codex and CodeRabbit); external customer telemetry is not aggregated because deployments run self-hosted."],
+      ["Dogfooded on our own Go and Astro/TypeScript repositories (", ["code", "pi"], " + ", ["code", "gpt-6.2-sol"], " medium with ", ["code", "max_followup_rounds = 2"], " alongside hosted Codex and CodeRabbit); external customer telemetry is not aggregated because deployments run self-hosted."],
     ],
   ],
 };
@@ -496,7 +495,7 @@ export const githubAppReviewConfig = [
   'runner_effort = "medium"',
   'mcp_profile = "review"',
   "org_discovery = true",
-  '# pipeline_mode = "multipass" # optional 3-pass pipeline (per-pass model overrides supported)',
-  "# retain_defender_guards = true",
+  'pipeline_mode = "single" # replace any legacy pipeline_mode = "multipass"',
+  "# max_followup_rounds = 2 # source build (main): up to 2 warm-session pi follow-ups (confirm -> cross_file when unconfirmed)",
   "# static_analysis_enabled = true",
 ].join("\n");

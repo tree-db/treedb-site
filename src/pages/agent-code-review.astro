@@ -24,8 +24,8 @@ import {
   codeReviewPregatherTable,
   codeReviewSystemsTable,
   codeReviewWalkthrough,
+  followupStagesTable,
   githubAppReviewConfig,
-  multipassStagesTable,
   reviewSignalsTable,
   scopeBoundaryTable,
 } from "../data/code-review.mjs";
@@ -43,7 +43,7 @@ import {
         title="Code review grounded in the rest of your codebase."
       >
         <p>Diff-only review bots inspect edited lines in isolation, so they miss broken callers in untouched files and post speculative warnings on clean pull requests. TreeDB gives your reviewer changed functions, untouched callers across repositories, test coverage gaps, and code-linked architectural notes from a local index pinned to your exact base and head commits—either pre-gathered before turn 1 by the built-in <code>pi</code> CLI agent runner or fetched on turn 1 over MCP.</p>
-        <p>Run single-pass reviews interactively in your editor (<code>--profile=review</code>) or continuously across your GitHub organization as a self-hosted GitHub App, and opt into a three-pass false-positive filter (<code>pipeline_mode = "multipass"</code>) whenever you want candidate findings challenged before posting.</p>
+        <p>Run single-pass reviews interactively in your editor (<code>--profile=review</code>) or continuously across your GitHub organization as a self-hosted GitHub App—combining Turn-0 <code>&lt;treedb-review-dossier&gt;</code> pre-gathering with up to two warm-session <code>pi</code> follow-up rounds (<code>confirm</code> → <code>cross_file</code> via <code>max_followup_rounds = 2</code>) to verify candidate findings and trace cross-file contracts before posting.</p>
         <Group layout="row">
           <Action href="#setup" tone="primary">Set up editor or org review</Action>
           <a href="#forensics">Cost &amp; cache findings ↓</a>
@@ -57,7 +57,7 @@ import {
       label="Code review sections"
       links={[
         ["#signals", "Context signals"],
-        ["#multipass", "Three-pass check"],
+        ["#follow-ups", "Follow-up rounds"],
         ["#live-catch", "Cross-repo catch"],
         ["#benchmarks", "Latency & models"],
         ["#forensics", "Cost & caching"],
@@ -78,15 +78,14 @@ import {
         <a href={codeReviewLinks.architectureDoc} target="_blank" rel="noopener">Full architecture guide ↗</a>
       </Group>
     </Section>
-    <Section id="multipass">
-      <Kicker>Opt-in three-pass verification</Kicker>
-      <h2>Challenge candidate findings before they reach GitHub</h2>
-      <p>TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI, defaulting to a single-pass loop. Setting <code>pipeline_mode = "multipass"</code> splits the review into three stages (with optional per-pass runner and model overrides documented in the architecture guide): Pass 1 maps the change and checks the pull request's own claims, Pass 2 audits failure modes and flags untested behavior (<code>MISSING_TEST_PREDICTED_FAIL</code> and <code>MISSING_BOUNDARY_TEST</code>), and Pass 3 tries to disprove every candidate finding against <code>head_sha</code>—posting verified (<code>UPHOLD_VERIFIED_STATIC</code>) and supported (<code>UPHOLD_INFERRED</code>) findings while dropping <code>DISPROVED</code> ones.</p>
-      <DataTable table={multipassStagesTable} mobileHeadings />
+    <Section id="follow-ups">
+      <Kicker>Single-pass + warm-session follow-ups</Kicker>
+      <h2>Verify candidate findings before they reach GitHub</h2>
+      <p>TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI on one canonical single-pass architecture: the <code>pi</code> runner pre-gathers a commit-pinned Turn-0 <code>&lt;treedb-review-dossier&gt;</code> before turn 1, audits the pull request in one session, and with <code>max_followup_rounds = 2</code> (available on source builds from <code>main</code>) runs up to two warm-session delta rounds—<code>confirm</code> first to verify candidate findings against <code>head_sha</code> and remove false positives, followed by <code>cross_file</code> when <code>confirm</code> leaves the review unconfirmed (<code>review_confirmed: false</code>) to inspect untouched callers, callees, and boundary contracts while reusing the prompt cache.</p>
+      <DataTable table={followupStagesTable} mobileHeadings />
       <Group layout="row">
-        <a href={codeReviewLinks.architectureDoc} target="_blank" rel="noopener">Multi-pass architecture doc ↗</a>
+        <a href={codeReviewLinks.architectureDoc} target="_blank" rel="noopener">Review architecture doc ↗</a>
         <a href={codeReviewLinks.resultsDoc} target="_blank" rel="noopener">Benchmark results (RESULTS.md) ↗</a>
-        <a href={codeReviewLinks.trackerGen2} target="_blank" rel="noopener">Design tracker ↗</a>
       </Group>
     </Section>
     <Section id="live-catch">

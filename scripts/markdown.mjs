@@ -58,7 +58,7 @@ import {
 import {
   codeReviewCostTable, codeReviewHeadlineMetrics, codeReviewLinks,
   codeReviewModelsTable, codeReviewPregatherTable, codeReviewSystemsTable,
-  codeReviewWalkthrough, githubAppReviewConfig, multipassStagesTable,
+  codeReviewWalkthrough, followupStagesTable, githubAppReviewConfig,
   reviewSignalsTable, scopeBoundaryTable,
 } from "../src/data/code-review.mjs";
 
@@ -244,9 +244,10 @@ Coordinate parallel coding agents with human-legible live status on \`/dashboard
     )].join("\n\n"),
     "llm-observability": shell(traceCommand) + "\n\nFor Antigravity transcripts, run `treedb-repo-mcp trace-tail` in another terminal.",
   };
+  const formatMdTokens = text => text.replaceAll("<treedb-review-dossier>", "`<treedb-review-dossier>`");
   const caseGuide = (items, link) => items.map(({ id, title, summary, detail, finding, primary, links }) => [
     `## ${title}`, summary, [primary, ...links].map(link).join(" · "),
-    detail, extra[id], finding,
+    formatMdTokens(detail), extra[id], finding,
   ].filter(Boolean).join("\n\n")).join("\n\n");
 
   const agentCasesMd = `# TreeDB for Agents examples
@@ -861,7 +862,7 @@ ${tab.code}
 
 ## Automated PR code review
 
-Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` (and optional \`[github_auth]\` GitHub App + HMAC webhooks) to \`repos.toml\` and starting the daemon with HTTP enabled (\`--http 127.0.0.1:7337\` is required for \`StartAutoReview\`). Supported harnesses (8): \`pi\`, \`codex-alpha\`, \`codex\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`, and \`command\`. Opt into \`pipeline_mode = "multipass"\` for Pass 1 Decompose, Pass 2 Conceptual Test Audit, and Pass 3 Adversarial Static Defender (zero test execution). Start in \`shadow\` mode, inspect full JSON findings via \`GET /api/auto-reviews\` and run status on \`/dashboard/operations\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported; operators using \`runner = "command"\` must enforce their own read-only sandbox. See [Code review architecture and forensics](https://treedb.ai/code-review.md).
+Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` (and optional \`[github_auth]\` GitHub App + HMAC webhooks) to \`repos.toml\` and starting the daemon with HTTP enabled (\`--http 127.0.0.1:7337\` is required for \`StartAutoReview\`). Supported harnesses (8): \`pi\` (with Turn-0 \`<treedb-review-dossier>\` pre-gathering, warm-session \`confirm\` → \`cross_file\` follow-up rounds via \`max_followup_rounds = 2\` on source builds from \`main\`, and correlated trace spans), \`codex-alpha\`, \`codex\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`, and \`command\`. Start in \`shadow\` mode, inspect full JSON findings via \`GET /api/auto-reviews\` and run status on \`/dashboard/operations\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported and do not execute repository tests; operators using \`runner = "command"\` must enforce their own read-only sandbox and test-execution boundaries. See [Code review architecture and forensics](https://treedb.ai/code-review.md).
 
 \`\`\`toml
 ${codeReviewConfig}
@@ -896,13 +897,13 @@ ${serverGuide}
 
   const agentCodeReviewMd = `# Automated PR code review — TreeDB for Agents
 
-Diff-only review bots inspect edited lines in isolation, so they miss broken callers in untouched files and post speculative warnings on clean pull requests. TreeDB gives your reviewer changed functions, untouched callers across repositories, test coverage gaps, and code-linked architectural notes from a local index pinned to your exact base and head commits—either pre-gathered before turn 1 by the built-in \`pi\` CLI agent runner or fetched on turn 1 over MCP. Run single-pass reviews interactively in your editor (\`--profile=review\`) or continuously across your GitHub organization as a self-hosted GitHub App, and opt into a three-pass false-positive filter (\`pipeline_mode = "multipass"\`) whenever you want candidate findings challenged before posting.
+Diff-only review bots inspect edited lines in isolation, so they miss broken callers in untouched files and post speculative warnings on clean pull requests. TreeDB gives your reviewer changed functions, untouched callers across repositories, test coverage gaps, and code-linked architectural notes from a local index pinned to your exact base and head commits—either pre-gathered before turn 1 by the built-in \`pi\` CLI agent runner or fetched on turn 1 over MCP. Run single-pass reviews interactively in your editor (\`--profile=review\`) or continuously across your GitHub organization as a self-hosted GitHub App—combining Turn-0 \`<treedb-review-dossier>\` pre-gathering with up to two warm-session \`pi\` follow-up rounds (\`confirm\` → \`cross_file\` via \`max_followup_rounds = 2\`) to verify candidate findings and trace cross-file contracts before posting.
 
 ${codeReviewHeadlineMetrics.map(([value, label]) => `- **${value}:** ${label}`).join("\n")}
 
 ## How a pull request moves from diff to verified comment
 
-${codeReviewWalkthrough.map((step, i) => `${i + 1}. **${step.label.replace(/^\d+\s*·\s*/, "")}** (\`${step.code}\`): ${step.detail}`).join("\n")}
+${codeReviewWalkthrough.map((step, i) => `${i + 1}. **${step.label.replace(/^\d+\s*·\s*/, "")}** (\`${step.code}\`): ${formatMdTokens(step.detail)}`).join("\n")}
 
 ## Pull structural impact at the exact base and head commits
 
@@ -910,11 +911,11 @@ Instead of re-indexing a repository on every push or flooding the prompt with ra
 
 ${renderTableMd(reviewSignalsTable)}
 
-## Challenge candidate findings before they reach GitHub
+## Verify candidate findings before they reach GitHub
 
-TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI, defaulting to a single-pass loop. Setting \`pipeline_mode = "multipass"\` splits the review into three stages (with optional per-pass runner and model overrides documented in the architecture guide): Pass 1 maps the change and checks the pull request's own claims, Pass 2 audits failure modes and flags untested behavior (\`MISSING_TEST_PREDICTED_FAIL\` and \`MISSING_BOUNDARY_TEST\`), and Pass 3 tries to disprove every candidate finding against \`head_sha\`—posting verified (\`UPHOLD_VERIFIED_STATIC\`) and supported (\`UPHOLD_INFERRED\`) findings while dropping \`DISPROVED\` ones.
+TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI on one canonical single-pass architecture: the \`pi\` runner pre-gathers a commit-pinned Turn-0 \`<treedb-review-dossier>\` before turn 1, audits the pull request in one session, and with \`max_followup_rounds = 2\` (available on source builds from \`main\`) runs up to two warm-session delta rounds—\`confirm\` first to verify candidate findings against \`head_sha\` and remove false positives, followed by \`cross_file\` when \`confirm\` leaves the review unconfirmed (\`review_confirmed: false\`) to inspect untouched callers, callees, and boundary contracts while reusing the prompt cache.
 
-${renderTableMd(multipassStagesTable)}
+${renderTableMd(followupStagesTable)}
 
 ## Catch bugs whose proof lives in a sibling repository
 
@@ -979,7 +980,7 @@ Run a self-contained script that builds a temporary Git repository, edits a shar
 
 ${renderTableMd(scopeBoundaryTable)}
 
-[Paged review specification](${codeReviewLinks.reviewPagesDoc}) · [Architecture guide](${codeReviewLinks.architectureDoc}) · [Benchmark report (RESULTS.md)](${codeReviewLinks.resultsDoc}) · [Benchmark suite](${codeReviewLinks.benchSuite}) · [GitHub App guide](${codeReviewLinks.githubAppDoc}) · [Design tracker](${codeReviewLinks.trackerGen2}) · [Cost evaluation log](${codeReviewLinks.trackerCost}) · [Code review benchmarks](https://treedb.ai/benchmarks#code-review-bench) · [Daemon setup](https://treedb.ai/docs#code-review-setup) · [Agent workflows](https://treedb.ai/use-cases#code-review)
+[Paged review specification](${codeReviewLinks.reviewPagesDoc}) · [Architecture guide](${codeReviewLinks.architectureDoc}) · [Benchmark report (RESULTS.md)](${codeReviewLinks.resultsDoc}) · [Benchmark suite](${codeReviewLinks.benchSuite}) · [GitHub App guide](${codeReviewLinks.githubAppDoc}) · [Cost evaluation log](${codeReviewLinks.trackerCost}) · [Code review benchmarks](https://treedb.ai/benchmarks#code-review-bench) · [Daemon setup](https://treedb.ai/docs#code-review-setup) · [Agent workflows](https://treedb.ai/use-cases#code-review)
 `;
 
   const verificationMd = `# Formal verification and crash durability — TreeDB

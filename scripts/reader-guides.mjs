@@ -47,7 +47,7 @@ ${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). $
 export const agentPrompts = `## One local engine · five workflows
 
 1. **In your IDE (local MCP):** Run commit-exact code search (\`ref="HEAD"\`), self-healing memory handoffs (\`memory_handoff\` / \`memory_pack\`), focused PR reviews (\`--profile=review\`, \`<8.5 KB\` schema), and OTLP trace inspection (\`search_traces\` / \`get_trace\`).
-2. **Across your org (daemon):** Run \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --otlp-http --http 127.0.0.1:7337\` on your own host for 8-harness \`[auto_review]\` (including \`pi\` with Turn-0 dossier and optional Gen-2 multi-pass + Adversarial Defender), local OTLP trace ingestion, and \`/dashboard/operations\`.
+2. **Across your org (daemon):** Run \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --otlp-http --http 127.0.0.1:7337\` on your own host for 8-harness \`[auto_review]\` (including \`pi\` with Turn-0 dossier and warm follow-up verification rounds), local OTLP trace ingestion, and \`/dashboard/operations\`.
 
 ${prompts.map(({ label, code }) => `### ${label}\n\n\`\`\`text\n${code}\n\`\`\``).join("\n\n")}`;
 
