@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1942,
   "bytes": {
-    "documentsJsonl": 4169129,
+    "documentsJsonl": 4170149,
     "searchConfigJson": 10125
   },
   "sha256": {
-    "documentsJsonl": "48c231629eff8ad27c01ab76d666e1834deeb9a2c147a0bcc7c9ad12564f8bd1",
+    "documentsJsonl": "032cbe86f4ec649961220f9c61d46748ef2ee6435a50d43789920c97b4b73e3d",
     "searchConfigJson": "524671df3746bf65ab4d2402c38c7f131f500f95a91131a18ed2c9ede5249e75"
   },
   "countsBySection": {
@@ -41,7 +41,7 @@
   "sourceFiles": [
     {
       "path": "src/blog/posts/benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench.md",
-      "sha256": "cf04f729e11ca458ff434c746976254617d4ca652a2ee70cd2e5c9cd9e79fc84"
+      "sha256": "f2ef21bcebb3eb7ae4b2c47fccbc569d1bde5cb39798afa7e2502dc898cde0e9"
     },
     {
       "path": "src/blog/posts/crash-safe-snapshot-publishing-and-gc.md",
@@ -101,7 +101,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "c92f06ba4fddeedf87475cff2d6314299b890cbc1c768463fa9e2093254014d7"
+      "sha256": "3d582274769ce7122f9106c5f4a581a7c37e92330b742e166d1a3ce40a4303b4"
     },
     {
       "path": "src/data/docs-routes.json",

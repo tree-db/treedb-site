@@ -116,25 +116,40 @@ Because Go's garbage collector does not read cgroup limits automatically, 10M-ro
 
 ## Reproducing the suite
 
-All pinned reports and raw JSON artifacts live in `tree-db/treedb-bench` (`5cfee9f2` archives the `v0.1.25` ClickBench outputs executed by `e8e5d92d`; `15da8b3f` holds JSONBench Bluesky and the post-`v0.1.25` ClickBench `main` reruns). In the commands below, `--stages` selects load (`1`), compact (`2`), analytical queries (`3a`), Arrow extract (`3b`), OLTP (`4b`), and Go control (`4c`), and `treedb:agg_meta` enables stored aggregate counts:
+All pinned reports and raw JSON artifacts live in `tree-db/treedb-bench` (`5cfee9f2` archives the `v0.1.25` ClickBench outputs executed by `e8e5d92d`; `15da8b3f` holds JSONBench Bluesky and the post-`v0.1.25` ClickBench `main` reruns). Use separate harness checkouts and Python environments for the unreleased `main` binding versus the released `v0.1.25` wheel. In the commands below, `--stages` selects load (`1`), compact (`2`), analytical queries (`3a`), Arrow extract (`3b`), OLTP (`4b`), and Go control (`4c`), and `treedb:agg_meta` enables stored aggregate counts:
 
 ```sh
 git clone https://github.com/tree-db/treedb-bench.git
-git -C treedb-bench checkout 15da8b3f
 
-# 1. 10M Bluesky JSONBench (built against treedb@3fb6fc69 + treedb-integrations@bc2504bf):
+# A. Unreleased main runs (use a Python env built from treedb@3fb6fc69 + treedb-integrations@bc2504bf):
+git -C treedb-bench checkout 15da8b3f
 python -E -s treedb-bench/benchmarks/python_embedded/jsonbench_runner.py \
   --tier jb-10m --source-gz-dir /path/to/bluesky_gz --data-dir /path/to/data \
   --engines treedb,treedb:agg_meta,duckdb,duckdb:json_view,polars \
   --stages 1,2,3a,3b --queries all --tries 3 --out ./out/jb-10m
 
-# 2. 10M ClickBench (Parquet ingest, compaction, 43 queries, Arrow export, OLTP):
+# TreeDB-only post-v0.1.25 ClickBench rerun (same unreleased main Python env):
+python -E -s treedb-bench/benchmarks/python_embedded/runner.py \
+  --tier cb-10m --engines treedb --stages 1,2,3a,3b \
+  --queries all --tries 3 --drop-caches auto \
+  --parquet /path/to/hits_cb-10m.parquet --out ./out/cb-10m-main
+
+# B. Released v0.1.25 4-engine ClickBench baseline (use a Python env with the v0.1.25 wheel):
+git -C treedb-bench checkout e8e5d92d
 go -C treedb-bench build -trimpath -o ../clickbench_treedb ./cmd/clickbench_treedb
 python -E -s treedb-bench/benchmarks/python_embedded/runner.py \
   --tier cb-10m --engines duckdb,duckdb:parquet_view,polars,treedb \
   --stages 1,2,3a,3b,4b,4c --queries all --tries 3 --drop-caches auto \
   --parquet /path/to/hits_cb-10m.parquet --go-control-binary ./clickbench_treedb \
-  --out ./out/cb-10m
+  --out ./out/cb-10m-v0125
+
+# Hard 4 GiB cgroup v2 cap (MemorySwapMax=0) reusing the released v0.1.25 baseline store:
+mkdir -p ./out/cb-10m-mem4g && ln -sfn "$(pwd)/out/cb-10m-v0125/work" ./out/cb-10m-mem4g/work
+GOMEMLIMIT=2800MiB python -E -s treedb-bench/benchmarks/python_embedded/runner.py \
+  --tier cb-10m --engines duckdb,polars,treedb --stages 3a \
+  --queries all --tries 3 --drop-caches auto \
+  --memory-limit-gb 4 --require-memory-limit \
+  --parquet /path/to/hits_cb-10m.parquet --out ./out/cb-10m-mem4g
 ```
 
 For the architecture behind `import treedb`, see [Embedding a pure-Go database inside Rust and Python with zero server](/blog/embedding-treedb-in-rust-and-python-via-go-c-shared). For the engineering fixes behind the `main` ClickBench rerun, see [Cutting embedded Arrow export 4.98× and compaction peak memory by 48.6%](/blog/cutting-python-arrow-export-5x-and-compaction-rss-in-half).

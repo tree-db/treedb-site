@@ -499,6 +499,53 @@ function formatDate(isoDate: string): string {
     color: var(--text-muted);
   }
 
+  .blog-prose :global(.table-wrap) {
+    margin: 0 0 1.4rem;
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+
+  .blog-prose :global(.blog-table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .blog-prose :global(.blog-table thead) {
+    background: var(--bg-secondary);
+  }
+
+  .blog-prose :global(.blog-table th),
+  .blog-prose :global(.blog-table td) {
+    padding: 0.55rem 0.65rem;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+    color: var(--text-body);
+  }
+
+  .blog-prose :global(.blog-table th) {
+    font-weight: 700;
+    color: var(--text);
+    min-width: 5.25rem;
+  }
+
+  .blog-prose :global(.blog-table tbody tr:last-child td) {
+    border-bottom: none;
+  }
+
+  .blog-prose :global(.blog-table .blog-align-right) {
+    text-align: right;
+  }
+
+  .blog-prose :global(.blog-table .blog-align-center) {
+    text-align: center;
+  }
+
   .blog-backlinks {
     margin-top: 3rem;
     padding-top: 1.5rem;
