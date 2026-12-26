@@ -17,8 +17,8 @@
         "go"
       ],
       "canonical": "https://treedb.dev/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
-      "wordCount": 1977,
-      "readingTimeMinutes": 9,
+      "wordCount": 2338,
+      "readingTimeMinutes": 11,
       "headings": [
         {
           "depth": 2,
@@ -44,6 +44,11 @@
           "depth": 2,
           "text": "Fix 4: Zero-clone encoders and MergeScratch composite merges in crdt/ and asyncmm/",
           "id": "fix-4-zero-clone-encoders-and-mergescratch-composite-merges-in-crdt-and-asyncmm"
+        },
+        {
+          "depth": 2,
+          "text": "Follow-up pass (@c544b130): scratch-backed CRDT decoding and STAGING recovery grace",
+          "id": "follow-up-pass-c544b130-scratch-backed-crdt-decoding-and-staging-recovery-grace"
         }
       ],
       "linksTo": [],

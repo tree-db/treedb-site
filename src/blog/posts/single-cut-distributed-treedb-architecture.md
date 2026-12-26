@@ -61,7 +61,7 @@ Global deployments rarely fit one rigid rule for every table. `treedb-distribute
 - **Sub-millisecond global reference reads (`GLOBAL` non-voting learners + `SafeTime`):** `0.008–0.039 ms` p99 local reads across 3 regions (`0` WAN read RPCs).
 - **Zero-data-loss full-region survival (`SURVIVE REGION` `2+2+1` + WAL-only witness):** Synchronous `RPO = 0` with `89.0%` witness disk savings (`0` TreeDB directories on the witness) and `4.68 s` failover.
 - **Local writes with async region DR (`SURVIVE ZONE` + `dr.AsyncWALShipper` + `dr-recover`):** `0` WAN write hops and `3.072 s` 64-range DR cutover (`RPO = 0` at `T_safe`, HTTP `412` zombie fencing).
-- **Always-writable partition-tolerant state (opt-in `ASYNC ACTIVE_ACTIVE`, `crdt/` + `asyncmm/`):** Local writes (`0.113–0.129 ms` p99 relaxed, `3.332–3.588 ms` durable) with eventual bit-identical CRDT convergence and Range Merkle repair.
+- **Always-writable partition-tolerant state (opt-in `ASYNC ACTIVE_ACTIVE`, `crdt/` + `asyncmm/`):** Local writes (`0.043–0.067 ms` p99 relaxed, `3.314–3.445 ms` durable) with eventual bit-identical CRDT convergence and Range Merkle repair.
 
 Tables default to synchronous ACID (`SERIALIZABLE` or `SNAPSHOT ISOLATION`). Opting a table into asynchronous CRDT convergence checks schema guardrails (`FOREIGN KEY`, secondary `UNIQUE`, and `CHECK` constraints) and fails closed with `gateway.ErrConflictPolicyGuardrail` unless `FORCE` is specified explicitly.
 

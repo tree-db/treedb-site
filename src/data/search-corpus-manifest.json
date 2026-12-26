@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1939,
   "bytes": {
-    "documentsJsonl": 4118619,
+    "documentsJsonl": 4121779,
     "searchConfigJson": 9472
   },
   "sha256": {
-    "documentsJsonl": "729443fee848b10b779acc33ae096d3ac0886e41665bf01889ff49b4c4e231ea",
+    "documentsJsonl": "c4f98c52a9faff91230b45a5ac03602a8a7e655c49a41af80fe8b5ae645ed7a9",
     "searchConfigJson": "85d3b1b5c4ebeaf9965c2a43af9a4d2fd9309d06bfd89f839b63b09746aa6ab7"
   },
   "countsBySection": {
@@ -57,11 +57,11 @@
     },
     {
       "path": "src/blog/posts/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal.md",
-      "sha256": "5f88583c671ca610f21d93be282dc43351346557f60ab9d328fbbbeae1069d63"
+      "sha256": "ad6f27836e9e2ec6c4c4950a172fea99fb3a050728a771cd93cd05dd4f6f97b7"
     },
     {
       "path": "src/blog/posts/proving-distributed-correctness-with-go-dst-and-jepsen-elle.md",
-      "sha256": "d039f2ddfaa0d11dab4062287df6cf438bad47f8f00cf989cae563facd3745e0"
+      "sha256": "3a62a42c36be40faae8f3e99a746eb6189ff63b235fe02b0fde6edd6a4671003"
     },
     {
       "path": "src/blog/posts/running-standalone-treedb-distributed-on-bare-metal.md",
@@ -69,7 +69,7 @@
     },
     {
       "path": "src/blog/posts/single-cut-distributed-treedb-architecture.md",
-      "sha256": "a378f84a89a5ea6ccbea81be4bf7e39df8de5791c6e3316b1216c1db45fbda0e"
+      "sha256": "6a9e596c8e9e0b6792b5e8a441dadac3bffaf9056f3a519aff7f1a16648591ba"
     },
     {
       "path": "src/blog/posts/static-seo-blog-and-search-index.md",
@@ -89,7 +89,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "8288c43243b6a49eb48c4c236be87111382e9580d1482c71ffbbcf00d496313a"
+      "sha256": "32d6e0e4381d3317da1f06123ada4fa57a37b44fd3442a435e9a0f783f881de4"
     },
     {
       "path": "src/data/docs-routes.json",
@@ -109,11 +109,11 @@
     },
     {
       "path": "src/pages/benchmarks.astro",
-      "sha256": "4400f9101f8083706544209acb58526b1b56ed290504ac8e0ee7024febcd9fc4"
+      "sha256": "bdc7f4509cb4d7aeb3a85a0027a40b287980cc7ad29f6505a29ed464a7ffee1e"
     },
     {
       "path": "src/pages/distributed.astro",
-      "sha256": "b7f34b4e292e46248f37a0d3fae46c090919cb5bb5e645822c80f28a834c09ed"
+      "sha256": "bac182bab316dd1386685f7701450f1d559a1c524d58a94955ec5d8a9992307d"
     },
     {
       "path": "src/pages/engine.astro",
