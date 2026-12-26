@@ -3,6 +3,7 @@ import { agentResults } from "./agents.mjs";
 import { documentQueriesSummary, engineHighlights, rawSummary } from "./engine.mjs";
 import { searchBenchEvidence as s3 } from "./searchbench.mjs";
 import { rlsBenchEvidence as rls } from "./rlsbench.mjs";
+import { pythonEmbeddedEvidence as py } from "./python-embedded.mjs";
 
 // The overview and the opening of each report share a scoped observation.
 // Keep the IDs stable for published links and the Markdown editions.
@@ -26,6 +27,10 @@ export const database = [
   {
     href: "#rls-analytics", title: "Multi-tenant RLS analytics", tab: "Multi-tenant RLS", key: "rls-analytics",
     summary: `Enforce tenant isolation inside the engine without slow row scans: clustered rollups hit ${rls.clusteredSidecarMs} (${rls.clusteredSidecarQps} across 60 tenants), pure-part metadata takes ${rls.pureMetaMs}, and indexed multi-org GROUP BY runs ${rls.indexedRlsMaxGain} faster.`,
+  },
+  {
+    href: "#python-embedded", title: "Embedded Python (ClickBench & OLTP)", tab: "Python", key: "python-embedded",
+    summary: `On 10M ClickBench rows in Python, durable TreeDB ran all 43 warm queries in ${py.queryTotal10m} (2.93× faster than DuckDB) in ${py.compactedDisk10m} WAL-excluded disk and ran mixed OLTP 4.8×–12.2× faster.`,
   },
 ];
 export const clickbench = {

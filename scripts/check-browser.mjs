@@ -1012,7 +1012,11 @@ try {
           await assertLayout(page, theme);
         }
         if (width === 1440) {
-          for (const [label, target] of [["/code-review/", agent + "/code-review/"], ["/distributed/", "/distributed/"]]) {
+          for (const [label, target] of [
+            ["/code-review/", agent + "/code-review/"],
+            ["/distributed/", "/distributed/"],
+            ["/benchmarks/#python-embedded", "/benchmarks/#python-embedded"],
+          ]) {
             await open(page, target);
             for (const desktopWidth of [1024, 1280, 1440]) {
               await page.setViewportSize({ width: desktopWidth, height: 930 });

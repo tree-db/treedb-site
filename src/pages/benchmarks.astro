@@ -20,6 +20,7 @@ import Metrics from "../components/Metrics.astro";
 import Navigation from "../patterns/Navigation.astro";
 import Page from "../layouts/Page.astro";
 import RLSBench from "../content/RLSBench.astro";
+import PythonEmbeddedBench from "../content/PythonEmbeddedBench.astro";
 import SearchBench from "../content/SearchBench.astro";
 import Section from "../patterns/Section.astro";
 import Site from "../layouts/Site.astro";
@@ -102,6 +103,15 @@ const metadata = {
           <h3>Enforce row-level security without slow row scans</h3>
           <p>Keep every customer isolated inside the database engine — for both embedded dashboards and AI assistants — without sacrificing analytical speed. TreeDB pushes single-tenant, multi-org, and declarative access policies straight into compressed columns and part metadata, sustaining <strong>47,696 QPS</strong> across 60 concurrent tenants while reading zero primary documents.</p>
           <p><a href="#rls-analytics">Explore multi-tenant RLS analytics →</a></p>
+        </Card>
+        <Card>
+          <Group layout="row">
+            <Kicker>Embedded Python · 10M ClickBench Rows &amp; Mixed OLTP</Kicker>
+            <Badge tone="green">2.93× faster than DuckDB · 46% smaller disk</Badge>
+          </Group>
+          <h3>Query compacted data and run durable OLTP inside Python</h3>
+          <p>Run TreeDB directly in-process via <code>import treedb</code> with zero server setup. On 10M ClickBench rows, durable TreeDB compacts to <strong>918.4 MiB</strong> (WAL-excluded, 46% smaller than persistent DuckDB), finishes all 43 warm queries in <strong>0.563 s</strong> (2.93× faster than DuckDB, 4.52× faster than Polars), and runs mixed point lookups and durable inserts <strong>4.8×–12.2× faster</strong> than DuckDB.</p>
+          <p><a href="#python-embedded">Explore embedded Python benchmarks →</a></p>
         </Card>
         <Card>
           <Group layout="row">
@@ -339,6 +349,12 @@ const metadata = {
       <h2>Keep every customer isolated without sacrificing speed</h2>
       <p>{findings["rls-analytics"]}</p>
       <RLSBench />
+    </Section>
+    <Section id="python-embedded" suite="python-embedded">
+      <Kicker>Embedded Python · ClickBench &amp; OLTP</Kicker>
+      <h2>Query compacted data and run durable OLTP in Python</h2>
+      <p>{findings["python-embedded"]}</p>
+      <PythonEmbeddedBench />
     </Section>
   </Page>
 </Site>
