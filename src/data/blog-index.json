@@ -2,6 +2,194 @@
   "version": 1,
   "posts": [
     {
+      "title": "Cutting Embedded Arrow Export 4.98× and Compaction Peak Memory by 48.6%",
+      "slug": "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
+      "url": "/blog/cutting-python-arrow-export-5x-and-compaction-rss-in-half",
+      "date": "2026-12-26T14:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How parallel LIMIT Arrow streaming, concurrent C-ABI batch export, and bounded wide-schema compaction memory closed the two biggest gaps in embedded TreeDB's v0.1.25 ClickBench scorecard—alongside the semantic compression-policy registry built separately in core TreeDB.",
+      "excerpt": "When our released v0.1.25 embedded Python ClickBench scorecard landed, TreeDB already led all 43 warm SQL queries (0.563 s vs. persistent DuckDB's 1.649 s), durable disk size excluding the 4.0 MiB write-ahead log…",
+      "tags": [
+        "performance",
+        "arrow",
+        "compaction",
+        "compression",
+        "go",
+        "python"
+      ],
+      "canonical": "https://treedb.dev/blog/cutting-python-arrow-export-5x-and-compaction-rss-in-half",
+      "wordCount": 1465,
+      "readingTimeMinutes": 7,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Verified before-and-after results on the same host",
+          "id": "verified-before-and-after-results-on-the-same-host"
+        },
+        {
+          "depth": 2,
+          "text": "Fix 1: Parallel LIMIT scanning and concurrent Arrow batch export",
+          "id": "fix-1-parallel-limit-scanning-and-concurrent-arrow-batch-export"
+        },
+        {
+          "depth": 2,
+          "text": "Fix 2: Capping wide-schema compaction memory without extra spills",
+          "id": "fix-2-capping-wide-schema-compaction-memory-without-extra-spills"
+        },
+        {
+          "depth": 2,
+          "text": "Replacing hardcoded codec cutoffs with semantic compression policies",
+          "id": "replacing-hardcoded-codec-cutoffs-with-semantic-compression-policies"
+        },
+        {
+          "depth": 2,
+          "text": "What we are watching next",
+          "id": "what-we-are-watching-next"
+        },
+        {
+          "depth": 2,
+          "text": "Related reading",
+          "id": "related-reading"
+        }
+      ],
+      "linksTo": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+        "embedding-treedb-in-rust-and-python-via-go-c-shared"
+      ],
+      "backlinks": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+        "embedding-treedb-in-rust-and-python-via-go-c-shared"
+      ],
+      "sourceFile": "cutting-python-arrow-export-5x-and-compaction-rss-in-half.md"
+    },
+    {
+      "title": "Benchmarking Embedded TreeDB in Python Across 10M Bluesky JSON Events and ClickBench",
+      "slug": "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+      "url": "/blog/benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+      "date": "2026-12-26T13:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "Reproducible Python benchmarks comparing embedded TreeDB against persistent DuckDB 2.0.1, Polars 2.2.0, DuckDB file views, and SQLite 3.46.1 across 10M Bluesky JSON events, 10M ClickBench rows, mixed OLTP, Arrow export, and 4 GiB cgroup caps.",
+      "excerpt": "If you work with local Parquet or NDJSON files in Python, the usual benchmark story only measures one slice of the job, such as zero-ETL scans over static files or single-row lookups in SQLite. Real local-first…",
+      "tags": [
+        "benchmarks",
+        "python",
+        "jsonbench",
+        "clickbench",
+        "embedded",
+        "duckdb"
+      ],
+      "canonical": "https://treedb.dev/blog/benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+      "wordCount": 2925,
+      "readingTimeMinutes": 14,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Shared host, build split, and measurement terms",
+          "id": "shared-host-build-split-and-measurement-terms"
+        },
+        {
+          "depth": 2,
+          "text": "10M Bluesky JSON events on main",
+          "id": "10m-bluesky-json-events-on-main"
+        },
+        {
+          "depth": 2,
+          "text": "1M Bluesky JSON events with SQLite and mixed OLTP",
+          "id": "1m-bluesky-json-events-with-sqlite-and-mixed-oltp"
+        },
+        {
+          "depth": 2,
+          "text": "10M and 1M ClickBench rows on released v0.1.25",
+          "id": "10m-and-1m-clickbench-rows-on-released-v0125"
+        },
+        {
+          "depth": 2,
+          "text": "Running ClickBench inside a hard 4 GiB cgroup cap",
+          "id": "running-clickbench-inside-a-hard-4-gib-cgroup-cap"
+        },
+        {
+          "depth": 2,
+          "text": "Where other engines lead and tuning limits",
+          "id": "where-other-engines-lead-and-tuning-limits"
+        },
+        {
+          "depth": 2,
+          "text": "Reproducing the suite",
+          "id": "reproducing-the-suite"
+        }
+      ],
+      "linksTo": [
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
+        "embedding-treedb-in-rust-and-python-via-go-c-shared"
+      ],
+      "backlinks": [
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
+        "embedding-treedb-in-rust-and-python-via-go-c-shared"
+      ],
+      "sourceFile": "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench.md"
+    },
+    {
+      "title": "Embedding a Pure-Go Database Inside Rust and Python With Zero Server",
+      "slug": "embedding-treedb-in-rust-and-python-via-go-c-shared",
+      "url": "/blog/embedding-treedb-in-rust-and-python-via-go-c-shared",
+      "date": "2026-12-26T12:00:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How TreeDB stays 100% pure Go (CGO_ENABLED=0) while exposing DuckDB-style in-process Rust and Python bindings with zero-copy Arrow PyCapsule handoff, lossless JSON shredding, and explicit runtime safety boundaries.",
+      "excerpt": "Python and Rust applications that query local Parquet or NDJSON files usually choose between two compromises. Ephemeral file scanners such as Polars and DuckDB file views run quickly over existing files, yet they do…",
+      "tags": [
+        "embedded",
+        "python",
+        "rust",
+        "bindings",
+        "arrow",
+        "architecture"
+      ],
+      "canonical": "https://treedb.dev/blog/embedding-treedb-in-rust-and-python-via-go-c-shared",
+      "wordCount": 1065,
+      "readingTimeMinutes": 5,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Three layers behind import treedb",
+          "id": "three-layers-behind-import-treedb"
+        },
+        {
+          "depth": 2,
+          "text": "Quickstart in Rust and Python",
+          "id": "quickstart-in-rust-and-python"
+        },
+        {
+          "depth": 2,
+          "text": "Streaming analytics into Python via the Arrow PyCapsule Interface",
+          "id": "streaming-analytics-into-python-via-the-arrow-pycapsule-interface"
+        },
+        {
+          "depth": 2,
+          "text": "Storing lossless JSON with typed analytical columns",
+          "id": "storing-lossless-json-with-typed-analytical-columns"
+        },
+        {
+          "depth": 2,
+          "text": "Runtime caveats and platform boundaries",
+          "id": "runtime-caveats-and-platform-boundaries"
+        },
+        {
+          "depth": 2,
+          "text": "Where to go next",
+          "id": "where-to-go-next"
+        }
+      ],
+      "linksTo": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half"
+      ],
+      "backlinks": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half"
+      ],
+      "sourceFile": "embedding-treedb-in-rust-and-python-via-go-c-shared.md"
+    },
+    {
       "title": "Four pprof Profiles, Four Targeted Fixes: Group Commit, Projected JSON, Unlocked DR Mirroring, and Zero-Clone CRDTs",
       "slug": "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
       "url": "/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
@@ -696,9 +884,18 @@
   "tags": [
     {
       "tag": "architecture",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "embedding-treedb-in-rust-and-python-via-go-c-shared",
         "single-cut-distributed-treedb-architecture"
+      ]
+    },
+    {
+      "tag": "arrow",
+      "count": 2,
+      "slugs": [
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
+        "embedding-treedb-in-rust-and-python-via-go-c-shared"
       ]
     },
     {
@@ -710,10 +907,39 @@
     },
     {
       "tag": "benchmarks",
-      "count": 2,
+      "count": 3,
       "slugs": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
         "running-standalone-treedb-distributed-on-bare-metal"
+      ]
+    },
+    {
+      "tag": "bindings",
+      "count": 1,
+      "slugs": [
+        "embedding-treedb-in-rust-and-python-via-go-c-shared"
+      ]
+    },
+    {
+      "tag": "clickbench",
+      "count": 1,
+      "slugs": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench"
+      ]
+    },
+    {
+      "tag": "compaction",
+      "count": 1,
+      "slugs": [
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half"
+      ]
+    },
+    {
+      "tag": "compression",
+      "count": 1,
+      "slugs": [
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half"
       ]
     },
     {
@@ -761,6 +987,21 @@
       ]
     },
     {
+      "tag": "duckdb",
+      "count": 1,
+      "slugs": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench"
+      ]
+    },
+    {
+      "tag": "embedded",
+      "count": 2,
+      "slugs": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+        "embedding-treedb-in-rust-and-python-via-go-c-shared"
+      ]
+    },
+    {
       "tag": "garbage-collection",
       "count": 1,
       "slugs": [
@@ -769,8 +1010,9 @@
     },
     {
       "tag": "go",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"
       ]
     },
@@ -779,6 +1021,13 @@
       "count": 1,
       "slugs": [
         "zero-server-atlases-on-r2-and-wasm"
+      ]
+    },
+    {
+      "tag": "jsonbench",
+      "count": 1,
+      "slugs": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench"
       ]
     },
     {
@@ -814,8 +1063,9 @@
     },
     {
       "tag": "performance",
-      "count": 4,
+      "count": 5,
       "slugs": [
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
         "one-rtt-distributed-transactions-and-s3-branching",
         "zero-copy-btree-range-splits-and-r2-seeding",
@@ -827,6 +1077,15 @@
       "count": 1,
       "slugs": [
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"
+      ]
+    },
+    {
+      "tag": "python",
+      "count": 3,
+      "slugs": [
+        "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+        "embedding-treedb-in-rust-and-python-via-go-c-shared"
       ]
     },
     {
@@ -849,6 +1108,13 @@
       "count": 1,
       "slugs": [
         "multi-region-active-active-wal-witnesses-and-r2-dr"
+      ]
+    },
+    {
+      "tag": "rust",
+      "count": 1,
+      "slugs": [
+        "embedding-treedb-in-rust-and-python-via-go-c-shared"
       ]
     },
     {
@@ -925,11 +1191,23 @@
     }
   ],
   "backlinks": {
+    "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench": [
+      "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
+      "embedding-treedb-in-rust-and-python-via-go-c-shared"
+    ],
     "crash-safe-snapshot-publishing-and-gc": [
       "static-seo-blog-and-search-index",
       "sub-millisecond-follower-reads-pure-go-raft",
       "zero-copy-btree-range-splits-and-r2-seeding",
       "zero-server-atlases-on-r2-and-wasm"
+    ],
+    "cutting-python-arrow-export-5x-and-compaction-rss-in-half": [
+      "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+      "embedding-treedb-in-rust-and-python-via-go-c-shared"
+    ],
+    "embedding-treedb-in-rust-and-python-via-go-c-shared": [
+      "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+      "cutting-python-arrow-export-5x-and-compaction-rss-in-half"
     ],
     "mixing-strict-serializable-raft-and-field-level-crdts": [
       "single-cut-distributed-treedb-architecture"
