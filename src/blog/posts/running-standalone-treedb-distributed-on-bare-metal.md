@@ -16,11 +16,9 @@ Until recently, several capabilities in `tree-db/treedb-distributed` existed onl
 
 All standalone verification runs executed compiled `linux/amd64` `CGO_ENABLED=0` binaries from `tree-db/treedb-distributed@9914dd11` (driven by `treedb_cluster_bench -suite live3host` in `tree-db/treedb-bench`) across three bare-metal hosts (shown below with example private addresses `10.0.0.11–13`):
 
-| Host | CPU & RAM | Kernel | Role in live verification |
-|---|---|---|---|
-| Node 1 (`10.0.0.11`) | AMD Ryzen 7 9700X (16 logical CPUs), 29 GiB | Linux `7.0.0-31` | Primary Raft node (`us-east-1a`), `-role=query-only` worker, `pgwire` clone + `dr-recover`, `us-east` CRDT peer |
-| Node 2 (`10.0.0.12`) | Intel Core i5-11400F (12 logical CPUs), 31 GiB | Linux `6.8.0-138` | Follower Raft node (`us-east-1b`, isolated ephemeral ports) |
-| Node 3 (`10.0.0.13`) | Intel Core Ultra 5 225F (10 logical CPUs), 30 GiB | Linux `7.0.0-48` | Follower Raft node (`eu-west-1a`), cross-host S3-compatible HTTP store (`:26099`), `eu-west` CRDT peer |
+- **Node 1 (`10.0.0.11`):** AMD Ryzen 7 9700X (`16` logical CPUs, `29 GiB` RAM, Linux `7.0.0-31`) — primary Raft node (`us-east-1a`), `-role=query-only` worker, `pgwire` clone and `dr-recover`, and `us-east` CRDT peer.
+- **Node 2 (`10.0.0.12`):** Intel Core i5-11400F (`12` logical CPUs, `31 GiB` RAM, Linux `6.8.0-138`) — follower Raft node (`us-east-1b`, isolated ephemeral ports).
+- **Node 3 (`10.0.0.13`):** Intel Core Ultra 5 225F (`10` logical CPUs, `30 GiB` RAM, Linux `7.0.0-48`) — follower Raft node (`eu-west-1a`), cross-host S3-compatible HTTP store (`:26099`), and `eu-west` CRDT peer.
 
 Baseline ICMP round-trip times (10 packets, `100 ms` interval) reflected real physical links: `0.659 ms` average (`0.450–0.965 ms`) between Nodes 2 and 3, `2.489 ms` average (`0.796–5.424 ms`) between Nodes 1 and 2, and `59.391 ms` average (`3.875–115.999 ms`, `52.419 ms` mdev) across the physical wireless hop between Nodes 1 and 3. Because `TREEDB_R2_TEST_URI` was unset and production Cloudflare R2 buckets are never used for automated test writes, the object-store workflows exercised a live cross-host S3-compatible HTTP server (`S3SimHandler` running on Node 3) accessed over the real network from Node 1.
 
@@ -42,12 +40,10 @@ Starting a 3-host self-hosted Raft cluster with mutual TLS 1.3 (`-tls-require-cl
 
 Every node reported healthy locality and `clock_fenced=false` over mTLS 1.3 `/healthz` and `/admin/status`. Executing `100` serial 1-client durable quorum writes (`fsync` ON, mTLS 1.3) on each of the four exposed protocols produced `0` errors:
 
-| Endpoint | Ops | Errors | Throughput (ops/s) | p50 (ms) | p95 (ms) | p99 (ms) |
-|---|---:|---:|---:|---:|---:|---:|
-| `http_kv` (`PUT /kv/...`) | 100 | 0 | `161.1` | `5.22` | `10.65` | `17.05` |
-| `nativewire` (`InsertBatch`, `AckRaftCommitted`) | 100 | 0 | `159.1` | `5.14` | `12.53` | `18.53` |
-| `pgwire` (`INSERT` + `SELECT` verify) | 100 | 0 | `140.1` | `6.05` | `15.39` | `23.43` |
-| `mongo_gateway` (`insert` + `find` verify) | 100 | 0 | `154.3` | `5.58` | `12.41` | `15.69` |
+- **`http_kv` (`PUT /kv/...`):** `100` ops, `0` errors, `161.1 ops/s` (`5.22 ms` p50, `10.65 ms` p95, `17.05 ms` p99).
+- **`nativewire` (`InsertBatch`, `AckRaftCommitted`):** `100` ops, `0` errors, `159.1 ops/s` (`5.14 ms` p50, `12.53 ms` p95, `18.53 ms` p99).
+- **`pgwire` (`INSERT` + `SELECT` verify):** `100` ops, `0` errors, `140.1 ops/s` (`6.05 ms` p50, `15.39 ms` p95, `23.43 ms` p99).
+- **`mongo_gateway` (`insert` + `find` verify):** `100` ops, `0` errors, `154.3 ops/s` (`5.58 ms` p50, `12.41 ms` p95, `15.69 ms` p99).
 
 Rotating Raft leadership across all three physical hosts via `POST /v1/admin/transfer-leader` (also aliased at `POST /admin/transfer-leader`; `1 -> 3 -> 2 -> 1`, verifying `LeaderID == TargetNodeID` on every hop with idle foreground traffic) took `[12.625, 9.856, 8.199] ms` (median `9.856 ms`). A graceful `POST /v1/admin/drain` (aliased at `POST /admin/drain`) primary handoff completed in `144.144 ms`, and a post-failover durable KV write against the new primary succeeded cleanly.
 

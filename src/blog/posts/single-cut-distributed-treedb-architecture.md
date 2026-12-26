@@ -57,13 +57,11 @@ On bare-metal Linux NVMe (`fsync=true`, `40.0 ms` emulated RTT, 3-run medians), 
 
 Global deployments rarely fit one rigid rule for every table. `treedb-distributed` lets operators choose durability and consistency per table inside the same cluster:
 
-| Workload pattern | Mechanism | Latency and survival model |
-|---|---|---|
-| Local low-RTT regional OLTP | `REGIONAL` / `REGIONAL BY ROW` (`SURVIVE ZONE`) | `4.65 ms` p50 writes across 3 emulated regions (`0` WAN hops, `fsync=true`), surviving zone loss |
-| Sub-millisecond global reference reads | `GLOBAL` non-voting learners + `SafeTime` | `0.008–0.039 ms` p99 local reads across 3 regions (`0` WAN read RPCs) |
-| Zero-data-loss full-region survival | `SURVIVE REGION` `2+2+1` + WAL-only witness | Synchronous `RPO = 0` with `89.0%` witness disk savings (`0` TreeDB dirs on witness) and `4.68 s` failover |
-| Local writes with async region DR | `SURVIVE ZONE` + `dr.AsyncWALShipper` + `dr-recover` | `0` WAN write hops; `3.072 s` 64-range DR cutover (`RPO = 0` at `T_safe`, HTTP 412 zombie fencing) |
-| Always-writable partition-tolerant state | Opt-in `ASYNC ACTIVE_ACTIVE` (`crdt/` + `asyncmm/`) | Local writes (`0.113–0.129 ms` p99 relaxed, `3.332–3.588 ms` durable) with eventual bit-identical CRDT convergence and Range Merkle repair |
+- **Local low-RTT regional OLTP (`REGIONAL` / `REGIONAL BY ROW`, `SURVIVE ZONE`):** `4.65 ms` p50 writes across 3 emulated regions (`0` WAN hops, `fsync=true`), surviving zone loss.
+- **Sub-millisecond global reference reads (`GLOBAL` non-voting learners + `SafeTime`):** `0.008–0.039 ms` p99 local reads across 3 regions (`0` WAN read RPCs).
+- **Zero-data-loss full-region survival (`SURVIVE REGION` `2+2+1` + WAL-only witness):** Synchronous `RPO = 0` with `89.0%` witness disk savings (`0` TreeDB directories on the witness) and `4.68 s` failover.
+- **Local writes with async region DR (`SURVIVE ZONE` + `dr.AsyncWALShipper` + `dr-recover`):** `0` WAN write hops and `3.072 s` 64-range DR cutover (`RPO = 0` at `T_safe`, HTTP `412` zombie fencing).
+- **Always-writable partition-tolerant state (opt-in `ASYNC ACTIVE_ACTIVE`, `crdt/` + `asyncmm/`):** Local writes (`0.113–0.129 ms` p99 relaxed, `3.332–3.588 ms` durable) with eventual bit-identical CRDT convergence and Range Merkle repair.
 
 Tables default to synchronous ACID (`SERIALIZABLE` or `SNAPSHOT ISOLATION`). Opting a table into asynchronous CRDT convergence checks schema guardrails (`FOREIGN KEY`, secondary `UNIQUE`, and `CHECK` constraints) and fails closed with `gateway.ErrConflictPolicyGuardrail` unless `FORCE` is specified explicitly.
 

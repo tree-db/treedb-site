@@ -17,7 +17,7 @@
         "go"
       ],
       "canonical": "https://treedb.dev/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
-      "wordCount": 1945,
+      "wordCount": 1977,
       "readingTimeMinutes": 9,
       "headings": [
         {
@@ -117,7 +117,7 @@
         "benchmarks"
       ],
       "canonical": "https://treedb.dev/blog/running-standalone-treedb-distributed-on-bare-metal",
-      "wordCount": 1269,
+      "wordCount": 1295,
       "readingTimeMinutes": 6,
       "headings": [
         {
@@ -174,7 +174,7 @@
         "multi-region"
       ],
       "canonical": "https://treedb.dev/blog/single-cut-distributed-treedb-architecture",
-      "wordCount": 1443,
+      "wordCount": 1438,
       "readingTimeMinutes": 7,
       "headings": [
         {

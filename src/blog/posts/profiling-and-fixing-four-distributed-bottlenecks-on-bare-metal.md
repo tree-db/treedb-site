@@ -19,16 +19,14 @@ Rather than guessing or rewriting whole subsystems, we shipped four small, disjo
 
 ## Summary of verified bare-metal before-and-after results
 
-In the `distexec` rows below, `OLTP p99 delta` compares concurrent OLTP write p99 during active analytical scans against the idle OLTP baseline (negative values indicate no regression within single-NVMe `fsync` run-to-run variance).
+All measurements below ran on the same bare-metal Linux NVMe server (`AMD Ryzen 7 9700X`, `go1.26.0`, `CGO_ENABLED=0`), comparing `362dec21` before against `9940d458` after. In the `distexec` items below, `OLTP p99 delta` compares concurrent OLTP write p99 during active analytical scans against the idle OLTP baseline (negative values indicate no regression within single-NVMe `fsync` run-to-run variance):
 
-| Package & fix | Workload (AMD Ryzen 7 9700X NVMe, `go1.26.0`, `CGO_ENABLED=0`) | Before (`362dec21`) | After (`9940d458`) | Measured gain |
-|---|---|---|---|---|
-| `txn/` durable group commit | `10,000` contended `qty=1` flash-sale (`c=32`, `fsync=true`) | `493.9 ops/s` (`11.69 / 171.29 ms` p50/p99) | `817.2 ops/s` (`8.67 / 67.62 ms` p50/p99) | `+65.5%` ops/s, `-60.5%` p99 (`2.53x` lower tail) |
-| `txn/` durable group commit | `SI` vs. `SSI` `8R+2W` `fsync=true` `mutex.pprof` | `1,214.80 s` total (`1,190.68 s` `LatchGuard`) | `387.87 s` total (`304.00 s` `LatchGuard`) | `-68.1%` total wait (`3.13x`), `-74.5%` `LatchGuard` (`3.92x`) |
-| `distexec/` projected JSON scanner | OS-isolated `-role=query-only` `GROUP BY` (`3`-run median) | `9,742` queries (`9.75M` rows), OLTP p99 delta `-14.58%` | `20,206` queries (`20.21M` rows, `0.275 / 0.703 ms`), OLTP p99 delta `-13.98%` | `2.07x` (`+107.4%`) OLAP throughput |
-| `distexec/` projected JSON scanner | Co-located diagnostic `GROUP BY` (`3`-run median + `pprof`) | `9,352` queries, OLTP p99 delta `+11.91%`, `3,086 B/row` | `19,709` queries, OLTP p99 delta `-10.67%`, `375 B/row` | `2.11x` throughput, `8.23x` fewer allocs/row, GC p99 spike gone |
-| `dr/` unlocked snapshot mirroring | `64`-range DR setup & cutover (`fsync=true`, `5`-run median + `pprof`) | `12.64 s` `MirrorRangeSnapshot` wait (`15.13 s` total), `3.080 s` RTO | `3.18 s` `MirrorRangeSnapshot` wait (`5.50 s` total), `3.072 s` RTO | `-74.8%` (`3.97x`) mirror wait, `-63.6%` total mutex wait |
-| `crdt/` + `asyncmm/` `MergeScratch` | Same-key `CompositeCRDT` active-active (`150 ms` WAN, `5`-run median + `pprof`) | `571.10 MB` merge allocs (`771.90 MB` total), `0.160 ms` p99 (`fsync=false`) | `392.81 MB` merge allocs (`588.27 MB` total), `0.129 ms` p99 (`fsync=false`) | `-31.2%` merge allocs, `-26.3%` CPU, `-19.4%` p99 (`1,220.1x` vs. `SSI`) |
+- **`txn/` durable group commit — `10,000` contended `qty=1` flash-sale (`c=32`, `fsync=true`):** `493.9 ops/s` (`11.69 / 171.29 ms` p50/p99) -> `817.2 ops/s` (`8.67 / 67.62 ms` p50/p99), a `+65.5%` throughput gain and `-60.5%` (`2.53x`) p99 reduction.
+- **`txn/` durable group commit — `SI` vs. `SSI` `8R+2W` `fsync=true` `mutex.pprof`:** `1,214.80 s` total (`1,190.68 s` `LatchGuard`) -> `387.87 s` total (`304.00 s` `LatchGuard`), cutting total mutex wait `-68.1%` (`3.13x`) and `LatchGuard` wait `-74.5%` (`3.92x`).
+- **`distexec/` projected JSON scanner — OS-isolated `-role=query-only` `GROUP BY` (`3`-run median):** `9,742` queries (`9.75M` rows, OLTP p99 delta `-14.58%`) -> `20,206` queries (`20.21M` rows, `0.275 / 0.703 ms` p50/p99, OLTP p99 delta `-13.98%`), a `2.07x` (`+107.4%`) OLAP throughput increase.
+- **`distexec/` projected JSON scanner — co-located diagnostic `GROUP BY` (`3`-run median + `pprof`):** `9,352` queries (OLTP p99 delta `+11.91%`, `3,086 B/row`) -> `19,709` queries (OLTP p99 delta `-10.67%`, `375 B/row`), delivering `2.11x` throughput, `8.23x` fewer allocations per row, and eliminating the co-located GC tail spike.
+- **`dr/` unlocked snapshot mirroring — `64`-range DR setup & cutover (`fsync=true`, `5`-run median + `pprof`):** `12.64 s` `MirrorRangeSnapshot` wait (`15.13 s` total, `3.080 s` RTO) -> `3.18 s` `MirrorRangeSnapshot` wait (`5.50 s` total, `3.072 s` RTO), cutting mirror mutex wait `-74.8%` (`3.97x`) and total mutex wait `-63.6%`.
+- **`crdt/` + `asyncmm/` `MergeScratch` — same-key `CompositeCRDT` active-active (`150 ms` WAN, `5`-run median + `pprof`):** `571.10 MB` merge allocations (`771.90 MB` total, `0.160 ms` p99 under `fsync=false`) -> `392.81 MB` merge allocations (`588.27 MB` total, `0.129 ms` p99 under `fsync=false`), cutting merge allocations `-31.2%`, CPU samples `-26.3%`, and relaxed max-region p99 `-19.4%` (`1,220.1x` lower than `SSI`).
 
 ## Fix 1: Baton-handoff durable group commit in `txn.IntentStore`
 
