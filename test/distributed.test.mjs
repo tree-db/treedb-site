@@ -76,7 +76,7 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     "13.26 ms",
     "4.65 ms",
     "3.072 s",
-    "470,252.4",
+    "536,664.0",
     "query-only",
   ]) {
     assert.ok(llms.includes(token), `llms.txt missing distributed summary token: ${token}`);
@@ -260,16 +260,16 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     "11224abc",
     "3a778786",
     "ca443aaf",
-    // Post-sprint @9940d458 verified perf gains
-    "817.2 ops/s",
-    "67.62 ms",
+    // Post-sprint @c544b130 verified perf gains
+    "839.7 ops/s",
+    "62.76 ms",
     "20,206",
     "375 B/row",
     "3.072 s",
     "3.18 s",
-    "392.81 MB",
-    "0.129 ms",
-    "70,901.4",
+    "0.067 ms",
+    "536,664.0",
+    "71,356.0",
     // All 9 published distributed blog cross-links
     "/blog/single-cut-distributed-treedb-architecture",
     "/blog/running-standalone-treedb-distributed-on-bare-metal",
@@ -451,12 +451,12 @@ test("distributed page exposes all expected anchors, blog links, homepage/benchm
     "38,780 ops/s",
     "42.94 ms",
     "70,081.6 ops/s",
-    "817.2 ops/s",
+    "839.7 ops/s",
     "13.26 ms",
     "4.65 ms",
     "3.072 s",
-    "470,252.4",
-    "70,901.4",
+    "536,664.0",
+    "71,356.0",
   ]) {
     assert.ok(benchHtml.includes(token), `benchmarks/index.html missing distributed OLTP/WAN token: ${token}`);
     assert.ok(benchMd.includes(token), `benchmarks.md missing distributed OLTP/WAN token: ${token}`);

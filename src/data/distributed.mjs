@@ -42,7 +42,7 @@ export const distributedMeta = {
   baselineRevision: "88b4e50a",
   wave2Revision: "e3c2df8e",
   docsRevision: "ccb7f48e",
-  distributedSuiteRevision: "9940d458",
+  distributedSuiteRevision: "c544b130",
   goVersion: "Go 1.26+",
   raftLibrary: "go.etcd.io/raft/v3",
   totalRuns: 107,
@@ -79,8 +79,8 @@ export const distributedMeta = {
   regionalWriteP50: "4.65 ms",
   globalReadMaxP99: "0.039 ms",
   drCutoverRto: "3.072 s",
-  crdtMergeRelaxed: "470,252.4 mut/s",
-  crdtMergeDurable: "70,901.4 mut/s",
+  crdtMergeRelaxed: "536,664.0 mut/s",
+  crdtMergeDurable: "71,356.0 mut/s",
 };
 
 /** @type {readonly (readonly [string, string, string])[]} */
@@ -89,7 +89,7 @@ export const distributedHeadlineMetrics = [
   ["42.94 ms p50", "3-shard 1-RTT ACID (1.006× 1-shard at 40 ms RTT, fsync=true)", "#transactions"],
   ["13.26 ms", "Zero-copy 4.00 GiB clone · 0 data bytes copied (local S3-compatible simulator)", "#branching"],
   ["4.65 ms p50", "3-region local writes (0 WAN hops, fsync=true) · 0.039 ms p99 global reads", "#multiregion"],
-  ["470k mut/s", "Async CRDT merge (fsync=false; 70.9k fsync=true) · 1,000/1,000 converged", "#crdts"],
+  ["537k mut/s", "Async CRDT merge (fsync=false; 71.4k fsync=true) · 1,000/1,000 converged", "#crdts"],
 ];
 
 /** @type {readonly (readonly [string, string, string])[]} */
@@ -346,22 +346,22 @@ export const distributedTxnRows = [
     verification: "26,971 sold, 26,960 restocked, 37,005 out-of-stock, 43,133 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 861 committed, 8 nemesis events, 2 live splits, +40 ms skew, 0 anomalies (3,910-line history).",
   },
   {
-    workload: "Contended qty=1 flash-sale + Jepsen Elle (10,000 attempted txns, 4 shards, c=32, fsync=true NVMe, durable group commit)",
-    latency: "8.67 / 67.62 ms p50/p99 (-60.5% p99 vs. 171.29 ms pre-group-commit)",
-    throughput: "817.2 ops/s (+65.5% vs. 493.9 ops/s pre-group-commit)",
-    verification: "2,906 sold, 2,897 restocked, 4,229 out-of-stock, 3,773 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 357 committed, 8 nemesis events, 2 splits, 0 anomalies.",
+    workload: "Contended qty=1 flash-sale + Jepsen Elle (10,000 attempted txns, 4 shards, c=32, fsync=true NVMe, durable group commit + recovery grace)",
+    latency: "8.92 / 62.76 ms p50/p99 (-63.4% p99 vs. 171.29 ms pre-group-commit)",
+    throughput: "839.7 ops/s (+70.0% vs. 493.9 ops/s pre-group-commit)",
+    verification: "2,783 sold, 2,773 restocked, 4,365 out-of-stock, 3,858 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 347 committed, 8 nemesis events, 2 splits, 0 anomalies.",
   },
   {
     workload: "SI vs. SSI read-heavy 8R + 2W across 4 shards (2.0 ms RTT, c=32, fsync=false, 3-run median)",
-    latency: "SI 22.41 / 25.20 ms vs. SSI 29.48 / 41.07 ms",
-    throughput: "SI 1,398.9 vs. SSI 621.7 ops/s (2.25×)",
-    verification: "0 vs. 50,999 RefreshReadSpans RPCs; 35 vs. 2,876 conflict aborts; SI trades G2 write-skew protection for 0 refresh RPCs.",
+    latency: "SI 22.32 / 24.74 ms vs. SSI 29.34 / 40.91 ms",
+    throughput: "SI 1,416.6 vs. SSI 709.2 ops/s (2.00×; 1,398.9 vs. 621.7 / 2.25× pre-grace)",
+    verification: "0 vs. 50,574 RefreshReadSpans RPCs; 3 vs. 2,528 conflict aborts (-91.4% SI aborts vs. 35 pre-grace); SI trades G2 write-skew protection for 0 refresh RPCs.",
   },
   {
-    workload: "SI vs. SSI read-heavy 8R + 2W across 4 shards (2.0 ms RTT, c=32, fsync=true NVMe, 3-run median, durable group commit)",
-    latency: "SI 45.66 / 80.37 ms vs. SSI 44.39 / 81.65 ms",
-    throughput: "SI 662.3 vs. SSI 639.1 ops/s (1.04×; 1.27× in 1-run profile; 1.05× pre-group-commit)",
-    verification: "0 vs. 4,776 refresh RPCs; baton-handoff group commit cut total mutex wait 3.13× (1,214.80 s → 387.87 s) and LatchGuard wait 3.92× (1,190.68 s → 304.00 s); 223.36 s cumulative wait (overlapping with LatchGuard) sits in eager RecoverStagingTxn.",
+    workload: "SI vs. SSI read-heavy 8R + 2W across 4 shards (2.0 ms RTT, c=32, fsync=true NVMe, 3-run median, single shared NVMe)",
+    latency: "SI 50.23 / 102.02 ms vs. SSI 49.18 / 83.50 ms",
+    throughput: "SI 596.9 vs. SSI 605.6 ops/s (0.99×; 1.92× in 1-run profile; 1.05× pre-group-commit)",
+    verification: "0 vs. 5,788 refresh RPCs; SI aborts dropped -89% (72 → 8), while single-NVMe fdatasync (~49 ms median > 25 ms default grace) with per-key latches held across commitCoalescer sync still saturates sync bandwidth.",
   },
 ];
 
@@ -422,38 +422,38 @@ export const multiRegionRows = [
 export const asyncCrdtRows = [
   {
     mode: "Synchronous SSI 3-region Raft comparator (150 ms WAN RTT, 1 WAN hop, linearizable ACID / CP)",
-    latency: "155.89 / 157.09 ms p50/p99 (fsync=false; 157.81 ms earlier pass) · 154.17 / 154.86 ms p50/p99 (fsync=true)",
+    latency: "156.04 / 157.06 ms p50/p99 (fsync=false; 157.81 ms earlier pass) · 154.09 / 154.99 ms p50/p99 (fsync=true)",
     throughput: "~6.4 ops/s (single-key serialized)",
     convergence: "Zero write skew; minority partition rejects writes (CP comparator for same-key CRDT rows below).",
   },
   {
     mode: "Async CRDT same-key local commit (ProfileCommandWALRelaxed, fsync=false, 0 WAN hops, eventual AP)",
-    latency: "0.032 ms p50 · 0.113–0.129 ms p99 (1,220.1× lower vs. 157.09 ms SSI; 0.124–0.160 ms pre-scratch)",
-    throughput: "22,754–23,978 ops/s per region (MergeScratch cut composite allocs 31.2%: 571.10 → 392.81 MB)",
+    latency: "0.023 ms p50 · 0.043–0.067 ms p99 (2,327.4× lower vs. 157.06 ms SSI; 0.124–0.160 ms pre-scratch)",
+    throughput: "37,267–39,762 ops/s per region (111,768 agg; scratch decode + wire merge cut CPU 39.5%: 760 → 460 ms)",
     convergence: "100% bit-identical SHA-256 across 3 regions; 3,000/3,000 PN-Counter clicks conserved; 0 echo loops.",
   },
   {
     mode: "Async CRDT same-key local commit (ProfileCommandWALDurable, fsync=true, 3 regions sharing 1 NVMe, 0 WAN hops, eventual AP)",
-    latency: "1.247–1.248 ms p50 · 3.332–3.588 ms p99 (43.2× lower vs. SSI; 3.415–3.646 ms pre-scratch)",
-    throughput: "746–748 ops/s per region (+3.0% vs. 725–726 ops/s pre-scratch)",
+    latency: "1.239–1.240 ms p50 · 3.314–3.445 ms p99 (45.0× lower vs. SSI; 3.415–3.646 ms pre-scratch)",
+    throughput: "749–751 ops/s per region (2,247 agg; +3.5% vs. 725–726 ops/s pre-scratch)",
     convergence: "100% bit-identical SHA-256 across snapshots & on-disk DB; 3,000/3,000 clicks conserved; 0 echo loops.",
   },
   {
     mode: "Inbound CRDT batch merge (250,000 mixed mutations, 32,768 keys, 512/batch, fsync=false vs. fsync=true)",
-    latency: "1.158 / 2.150 ms p50/p99 batch (fsync=false, -15.0% p99) · 10.041 / 13.642 ms p50/p99 (fsync=true, -5.5% p99)",
-    throughput: "470,252.4 mut/s (478,126.0 pre-scratch, fsync=false) · 70,901.4 mut/s (69,939.4 pre-scratch, fsync=true)",
+    latency: "1.026 / 1.805 ms p50/p99 batch (fsync=false, -28.7% p99) · 10.197 / 13.625 ms p50/p99 (fsync=true, -5.6% p99)",
+    throughput: "536,664.0 mut/s (478,126.0 pre-scratch, fsync=false) · 71,356.0 mut/s (69,939.4 pre-scratch, fsync=true)",
     convergence: "217,734 conflicts merged, 0 outbound WAL echoes, 100% on-disk TreeDB SHA-256 parity.",
   },
   {
-    mode: "Multi-seed split-brain soak (1,000 seeds × 3 regions, 84,000 ops, 6,000 WAL gaps, 3,590 reorders, 7,533 duplicates)",
-    latency: "122.7–123.6 ms full 1,000-seed convergence",
+    mode: "Multi-seed split-brain soak (1,000 seeds × 3 regions, 84,000 ops, 6,000 WAL gaps, 3,621 reorders, 7,533 duplicates)",
+    latency: "97.3–98.7 ms full 1,000-seed convergence (-22.3% vs. 125.1 ms baseline)",
     throughput: "1,000/1,000 (100%) converged",
     convergence: "0 diverged seeds, 0 echo loops, exact PN-Counter conservation.",
   },
   {
     mode: "256-bucket SipHash-2-4-128 Range Merkle repair (250,000 LWW_FIELD keys)",
-    latency: "In-sync 0.016–0.025 ms · sparse 49.9–51.5 ms · heavy 554.8–559.4 ms",
-    throughput: "178,761–180,260 repaired keys/s (178,831.7–181,135.9 baseline)",
+    latency: "In-sync 0.023–0.025 ms · sparse 37.1–39.5 ms · heavy 505.2–508.6 ms",
+    throughput: "196,617–197,948 repaired keys/s (+10.7% vs. 178,831.7–181,135.9 baseline)",
     convergence: "Sparse 64-op diff (8/256 buckets) saved 96.84% WAN bandwidth; BitIdentical=true; 0.74 ms mutex delay in asyncmm.",
   },
 ];

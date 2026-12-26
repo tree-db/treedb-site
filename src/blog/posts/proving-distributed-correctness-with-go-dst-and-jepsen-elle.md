@@ -43,7 +43,7 @@ On bare-metal NVMe (`64` ranges, `256` accounts, 5-run median), the same full bl
 For opt-in `ASYNC ACTIVE_ACTIVE` tables, correctness means algebraic convergence rather than linearizability. Every CRDT type (`WholeRowLWW`, `FieldLWWEnvelope`, `PNCounter`, `ORSet`, and `CompositeCRDT`) must obey commutativity, associativity, and idempotency so that any delivery order, duplicate batch, or anti-entropy replay produces bit-identical bytes.
 
 - **`TestDST_CRDTSemilatticeLaws_10000Permutations` (`crdt/crdt_property_dst_test.go`):** Runs `100` seeds × `100` randomized mutation DAGs (`10,000` permutations) across `5` simulated replicas, delivering deltas in independent random orders with duplicates, exact-stamp ties, row resurrection after delete, concurrent OR-Set add-wins, and `CompactMetadata(safeGlobalHLC)` tombstone pruning, asserting byte-for-byte identical canonical encodings.
-- **1,000-seed split-brain soak:** Across `1,000` independent seeds (`3` regions, `84,000` total ops, `6,000` WAL gaps, `3,590` reorders, `7,533` duplicates), `1,000/1,000` (`100%`) converged to bit-identical SHA-256 digests in `122.7–123.6 ms` with `0` diverged seeds, `0` echo loops, and exact PN-Counter conservation.
+- **1,000-seed split-brain soak:** Across `1,000` independent seeds (`3` regions, `84,000` total ops, `6,000` WAL gaps, `3,621` reorders, `7,533` duplicates), `1,000/1,000` (`100%`) converged to bit-identical SHA-256 digests in `97.3–98.7 ms` with `0` diverged seeds, `0` echo loops, and exact PN-Counter conservation.
 
 ## Static architectural and dependency firewalls
 
