@@ -3,18 +3,18 @@
   "corpus": "treedb-dev",
   "siteUrl": "https://treedb.dev",
   "corpusPrefix": "treedb-dev",
-  "documentCount": 1942,
+  "documentCount": 1943,
   "bytes": {
-    "documentsJsonl": 4172838,
-    "searchConfigJson": 10125
+    "documentsJsonl": 4184952,
+    "searchConfigJson": 10267
   },
   "sha256": {
-    "documentsJsonl": "1cd88050de24915f9cfd66062f0d00ee298cf620bc0073e3900a6dab1f4cada7",
-    "searchConfigJson": "524671df3746bf65ab4d2402c38c7f131f500f95a91131a18ed2c9ede5249e75"
+    "documentsJsonl": "ce030d8bac7b6e0ffdb3065798618bb355b97019989a33e9dffec384f1dff8e0",
+    "searchConfigJson": "2b80c43fdc4cb0eca5d71bc5861bc7a0d7c4a6cc53ceee029b170007ca0fa21e"
   },
   "countsBySection": {
     "api": 1905,
-    "blog": 15,
+    "blog": 16,
     "docs": 1,
     "guides": 14,
     "product": 7
@@ -23,7 +23,7 @@
     "api-func": 328,
     "api-package": 21,
     "api-type": 1556,
-    "blog-post": 15,
+    "blog-post": 16,
     "docs-index": 1,
     "guide": 14,
     "product-page": 7
@@ -35,13 +35,17 @@
     "apiFuncs": 328,
     "apiTypes": 1556,
     "guides": 14,
-    "blogPosts": 15,
+    "blogPosts": 16,
     "productPages": 7
   },
   "sourceFiles": [
     {
       "path": "src/blog/posts/benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench.md",
       "sha256": "f2ef21bcebb3eb7ae4b2c47fccbc569d1bde5cb39798afa7e2502dc898cde0e9"
+    },
+    {
+      "path": "src/blog/posts/borrowing-vortex-columnar-ideas-for-treedb.md",
+      "sha256": "a9ac31577bb71ce447352a8e4c42db21693f84969bfe0ad3f73dc9f847dc847f"
     },
     {
       "path": "src/blog/posts/crash-safe-snapshot-publishing-and-gc.md",
@@ -101,7 +105,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "542529eff3d0b65ea1e9126139bced1bc6abd32f6e27fb72a011757a77e0c417"
+      "sha256": "f5f5ed9507c034becbd5997b8c88d91f17c6b4a159f9690ed64e8999edfe9986"
     },
     {
       "path": "src/data/docs-routes.json",
