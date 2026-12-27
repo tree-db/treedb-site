@@ -12,7 +12,7 @@ Columnar storage engines often leave both disk space and compaction CPU on the t
 
 We recently audited [Vortex](https://github.com/vortex-data/vortex) to see which of its lightweight columnar encodings and SIMD pushdown techniques could improve TreeDB's pure-Go analytical engine (`treedb.dev`) without breaking TreeDB's fixed 8,192-row granule layout or adding CGo dependencies. Rather than porting ideas blindly, we prototyped each candidate against TreeDB's existing codecs, rejected the ones that did not beat our baselines, and shipped 15 pull requests through `tree-db/treedb@93924b9d`.
 
-On a 10M-row ClickBench A/B benchmark on bare-metal NVMe (`host111`, 16-core AMD), activating the resulting `AutoCodec` logical encoding selection and AVX2 dictionary code-range pushdown cut compaction time by **2.44x** (`32.42 s` to `13.28 s`), reduced post-compact WAL-excluded disk footprint by **7.05%** (`979.28 MB` to `910.27 MB`), and kept all 43 ClickBench queries at full warm-latency parity (`0.457 s` to `0.453 s` median sum).
+On a 10M-row ClickBench A/B benchmark on bare-metal NVMe (`host111`, 16-core AMD), activating the resulting `AutoCodec` logical encoding selection and AVX2 dictionary code-range pushdown cut compaction time by **2.44x** (`32.42 s` to `13.28 s`), reduced post-compact WAL-excluded disk footprint by **7.05%** (`979.28 MB` to `910.27 MB`), and passed all 43 ClickBench queries with aggregate warm median latency nearly unchanged (`0.457 s` to `0.453 s` sum across `Q0`–`Q42`, `0.437 s` best-latency sum on both).
 
 ## What we prototyped and shipped
 
