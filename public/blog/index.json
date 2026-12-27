@@ -202,8 +202,8 @@
         "go"
       ],
       "canonical": "https://treedb.dev/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
-      "wordCount": 2338,
-      "readingTimeMinutes": 11,
+      "wordCount": 2590,
+      "readingTimeMinutes": 12,
       "headings": [
         {
           "depth": 2,
@@ -234,6 +234,11 @@
           "depth": 2,
           "text": "Follow-up pass (@c544b130): scratch-backed CRDT decoding and STAGING recovery grace",
           "id": "follow-up-pass-c544b130-scratch-backed-crdt-decoding-and-staging-recovery-grace"
+        },
+        {
+          "depth": 2,
+          "text": "Wave-3 pass (@7d5336f6): single-fsync commit resolution and zero-fsync ordered-WAL cleanup",
+          "id": "wave-3-pass-7d5336f6-single-fsync-commit-resolution-and-zero-fsync-ordered-wal-cleanup"
         }
       ],
       "linksTo": [],
