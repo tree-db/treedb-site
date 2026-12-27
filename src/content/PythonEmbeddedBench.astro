@@ -193,8 +193,12 @@ import {
     events peaks at <code>11.0 GiB</code> RSS in TreeDB forced-scan mode (<code>6.9 GiB</code> with stored counts) vs.
     DuckDB’s <code>6.5 GiB</code>. TreeDB’s JSONBench speed depends on declaring the five queried paths as typed columns while
     preserving the remaining JSON losslessly; ad-hoc queries on undeclared JSON paths reconstruct retained JSON instead of
-    scanning typed columns. Reopening compacted stores with <code>read_only=True</code> avoids the <code>512 MiB</code>
-    column-block cache cap used in writable mode (shown in the Go-native reference below).
+    scanning typed columns. Open compacted stores with <code>sizing="columnar"</code> and <code>read_only=True</code>
+    for analytical queries and Arrow streaming (the default <code>"embedded"</code> sizing keeps <code>read_only=True</code>
+    KV-only). On 64-bit hosts, the columnar block cache defaults to <code>1.5 GiB</code> (overridable via
+    <code>TREEDB_COLUMN_BLOCK_CACHE_MB</code> and trimmed under <code>GOMEMLIMIT</code>), whereas a smaller explicit cap
+    such as <code>512 MiB</code> (used by the separate Go-native reference below) can evict decoded string-dictionary
+    blocks between wide queries.
   </p>
 </Notice>
 
@@ -210,10 +214,11 @@ import {
     (<code>tree-db/treedb@{evidence.treedbCommit}</code>), bindings
     <code>tree-db/treedb-integrations@{evidence.integrationsCommit}</code> (wheel SHA-256
     <code>{evidence.wheelSha256}</code>), harness <code>{evidence.benchCommit}</code>. A separate Go-native reference binary
-    (<code>cmd/clickbench_treedb</code>, writable reopen, <code>512 MiB</code> column-block cache, <code>GOMEMLIMIT=8GiB</code>)
+    (<code>cmd/clickbench_treedb</code>, writable reopen, explicitly configured with a <code>512 MiB</code> column-block
+    cache cap vs. the <code>1.5 GiB</code> 64-bit default, <code>GOMEMLIMIT=8GiB</code>)
     finished all 43 queries in <code>{evidence.goControl10m}</code> on 10M rows (<code>Q22</code>
     <code>{evidence.goControl10mQ22}</code>) and <code>{evidence.goControl1m}</code> on 1M rows, slower at 10M than the Python
-    <code>read_only=True</code> session (<code>0.563 s</code>) because the <code>512 MiB</code> cache cap evicts decoded
+    <code>read_only=True</code> session (<code>0.563 s</code>) because the smaller <code>512 MiB</code> cache cap evicts decoded
     string-dictionary blocks between queries.
   </p>
   <p>
