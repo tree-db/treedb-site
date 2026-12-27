@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1942,
   "bytes": {
-    "documentsJsonl": 4170722,
+    "documentsJsonl": 4172838,
     "searchConfigJson": 10125
   },
   "sha256": {
-    "documentsJsonl": "4c6d26503005a48d1ef11811b5824382d0dc2acc9a7f00122c3d4fe3db85ea2b",
+    "documentsJsonl": "1cd88050de24915f9cfd66062f0d00ee298cf620bc0073e3900a6dab1f4cada7",
     "searchConfigJson": "524671df3746bf65ab4d2402c38c7f131f500f95a91131a18ed2c9ede5249e75"
   },
   "countsBySection": {
@@ -69,7 +69,7 @@
     },
     {
       "path": "src/blog/posts/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal.md",
-      "sha256": "ad6f27836e9e2ec6c4c4950a172fea99fb3a050728a771cd93cd05dd4f6f97b7"
+      "sha256": "98b1a881e8d1527183e34711f4dca9b0f3cf64cede86575f7cff32728e2a52cf"
     },
     {
       "path": "src/blog/posts/proving-distributed-correctness-with-go-dst-and-jepsen-elle.md",
@@ -101,7 +101,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "a08e42b8c5d8fb2230bf5fa40b279befdc95b96b057b4562df0626200f4d0752"
+      "sha256": "542529eff3d0b65ea1e9126139bced1bc6abd32f6e27fb72a011757a77e0c417"
     },
     {
       "path": "src/data/docs-routes.json",
@@ -121,11 +121,11 @@
     },
     {
       "path": "src/pages/benchmarks.astro",
-      "sha256": "818f4508d7017b1695fec160ad66f1d1bafc9b03061ab2c00cbbed7cff6c0480"
+      "sha256": "242d9730c58128b53a2d512396476856a681f58f3423f846242b78a88e72dbbc"
     },
     {
       "path": "src/pages/distributed.astro",
-      "sha256": "bac182bab316dd1386685f7701450f1d559a1c524d58a94955ec5d8a9992307d"
+      "sha256": "411b1c32c4e0dbadfd78c9b602c848b2dfb57e0ec73b65c3eda0f8784666878e"
     },
     {
       "path": "src/pages/engine.astro",
