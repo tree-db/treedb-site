@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1943,
   "bytes": {
-    "documentsJsonl": 4185027,
+    "documentsJsonl": 4185899,
     "searchConfigJson": 10267
   },
   "sha256": {
-    "documentsJsonl": "e19eab3398c99701e715dbf20e235b9890946ce7948494d80e3ce117b618d67e",
+    "documentsJsonl": "560d05cf18c8bfea570da50e428cc6d0c13839d2b45eaf091e7f1a41c1943273",
     "searchConfigJson": "2b80c43fdc4cb0eca5d71bc5861bc7a0d7c4a6cc53ceee029b170007ca0fa21e"
   },
   "countsBySection": {
@@ -45,7 +45,7 @@
     },
     {
       "path": "src/blog/posts/borrowing-vortex-columnar-ideas-for-treedb.md",
-      "sha256": "19dc6a371aa43c46a1867d4b2a2e28bc8f5f02c6ca6b27acbb92e715af459f16"
+      "sha256": "86940fdd40d9605f84cc66c96844e7c7c595f86d2619d2b8aa98e0f2cce8d824"
     },
     {
       "path": "src/blog/posts/crash-safe-snapshot-publishing-and-gc.md",
@@ -105,7 +105,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "f2d35e7a0f98a232e8ccef589755cd6e39dd0fa8b73cacfd30b4ee83c6bd09b1"
+      "sha256": "41fcfcdb72b9a6b7f41df475034bec6c0ed007949a58a9dd663d5a9b0c7fe0ed"
     },
     {
       "path": "src/data/docs-routes.json",
