@@ -2,6 +2,61 @@
   "version": 1,
   "posts": [
     {
+      "title": "Borrowing columnar encoding and SIMD ideas from Vortex for TreeDB",
+      "slug": "borrowing-vortex-columnar-ideas-for-treedb",
+      "url": "/blog/borrowing-vortex-columnar-ideas-for-treedb",
+      "date": "2026-12-27",
+      "author": "TreeDB Engineering",
+      "summary": "How we audited Vortex's columnar encoding and pushdown ideas, prototyped each against TreeDB's pure-Go storage engine, and shipped 15 PRs that cut ClickBench 10M compaction time by 2.44x and durable footprint by 7.05%.",
+      "excerpt": "Columnar storage engines often leave both disk space and compaction CPU on the table because they treat every column of the same SQL type identically. A run-heavy integer status column gets delta-encoded next to a…",
+      "tags": [
+        "columnar",
+        "compression",
+        "simd",
+        "clickbench",
+        "benchmarks"
+      ],
+      "canonical": "https://treedb.dev/blog/borrowing-vortex-columnar-ideas-for-treedb",
+      "wordCount": 1406,
+      "readingTimeMinutes": 7,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "What we prototyped and shipped",
+          "id": "what-we-prototyped-and-shipped"
+        },
+        {
+          "depth": 2,
+          "text": "What we rejected after prototyping",
+          "id": "what-we-rejected-after-prototyping"
+        },
+        {
+          "depth": 2,
+          "text": "The activation seam: why microbenchmarks are not enough",
+          "id": "the-activation-seam-why-microbenchmarks-are-not-enough"
+        },
+        {
+          "depth": 2,
+          "text": "End-to-end ClickBench 10M A/B results",
+          "id": "end-to-end-clickbench-10m-ab-results"
+        },
+        {
+          "depth": 3,
+          "text": "Scope and workload caveats",
+          "id": "scope-and-workload-caveats"
+        },
+        {
+          "depth": 2,
+          "text": "Related notes",
+          "id": "related-notes"
+        }
+      ],
+      "linksTo": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench"
+      ],
+      "backlinks": []
+    },
+    {
       "title": "Cutting Embedded Arrow Export 4.98× and Compaction Peak Memory by 48.6%",
       "slug": "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
       "url": "/blog/cutting-python-arrow-export-5x-and-compaction-rss-in-half",
@@ -122,6 +177,7 @@
         "embedding-treedb-in-rust-and-python-via-go-c-shared"
       ],
       "backlinks": [
+        "borrowing-vortex-columnar-ideas-for-treedb",
         "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
         "embedding-treedb-in-rust-and-python-via-go-c-shared"
       ]
@@ -897,8 +953,9 @@
     },
     {
       "tag": "benchmarks",
-      "count": 3,
+      "count": 4,
       "slugs": [
+        "borrowing-vortex-columnar-ideas-for-treedb",
         "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
         "running-standalone-treedb-distributed-on-bare-metal"
@@ -913,9 +970,17 @@
     },
     {
       "tag": "clickbench",
+      "count": 2,
+      "slugs": [
+        "borrowing-vortex-columnar-ideas-for-treedb",
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench"
+      ]
+    },
+    {
+      "tag": "columnar",
       "count": 1,
       "slugs": [
-        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench"
+        "borrowing-vortex-columnar-ideas-for-treedb"
       ]
     },
     {
@@ -927,8 +992,9 @@
     },
     {
       "tag": "compression",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "borrowing-vortex-columnar-ideas-for-treedb",
         "cutting-python-arrow-export-5x-and-compaction-rss-in-half"
       ]
     },
@@ -1129,6 +1195,13 @@
       ]
     },
     {
+      "tag": "simd",
+      "count": 1,
+      "slugs": [
+        "borrowing-vortex-columnar-ideas-for-treedb"
+      ]
+    },
+    {
       "tag": "snapshots",
       "count": 1,
       "slugs": [
@@ -1182,9 +1255,11 @@
   ],
   "backlinks": {
     "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench": [
+      "borrowing-vortex-columnar-ideas-for-treedb",
       "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
       "embedding-treedb-in-rust-and-python-via-go-c-shared"
     ],
+    "borrowing-vortex-columnar-ideas-for-treedb": [],
     "crash-safe-snapshot-publishing-and-gc": [
       "static-seo-blog-and-search-index",
       "sub-millisecond-follower-reads-pure-go-raft",
