@@ -3,7 +3,7 @@ title: "Borrowing columnar encoding and SIMD ideas from Vortex for TreeDB"
 slug: borrowing-vortex-columnar-ideas-for-treedb
 date: "2026-12-27"
 author: "TreeDB Engineering"
-summary: "How we audited Vortex's columnar encoding and pushdown ideas, prototyped each against TreeDB's pure-Go storage engine, and shipped 15 PRs that cut ClickBench 10M compaction time by 2.44x and durable footprint by 7.05%."
+summary: "How we audited Vortex's columnar encoding and pushdown ideas, prototyped each against TreeDB's pure-Go storage engine, and shipped 17 PRs cutting ClickBench 10M durable footprint by 6.7%–7.1% and matched-mode compaction time by 1.21x–1.38x."
 tags: [columnar, compression, simd, clickbench, benchmarks]
 canonical: "https://treedb.dev/blog/borrowing-vortex-columnar-ideas-for-treedb"
 ---
@@ -12,7 +12,7 @@ Columnar storage engines often leave both disk space and compaction CPU on the t
 
 We recently audited [Vortex](https://github.com/vortex-data/vortex) to see which of its lightweight columnar encodings and SIMD pushdown techniques could improve TreeDB's pure-Go analytical engine (`treedb.dev`) without breaking TreeDB's fixed 8,192-row granule layout or adding CGo dependencies. Rather than porting ideas blindly, we prototyped each candidate against TreeDB's existing codecs, rejected the ones that did not beat our baselines, and shipped 15 pull requests through `tree-db/treedb@93924b9d`.
 
-On a 10M-row ClickBench A/B benchmark on bare-metal NVMe (`host111`, 16-core AMD), activating the resulting `AutoCodec` logical encoding selection and AVX2 dictionary code-range pushdown cut compaction time by **2.44x** (`32.42 s` to `13.28 s`), reduced post-compact WAL-excluded disk footprint by **7.05%** (`979.28 MB` to `910.27 MB`), and passed all 43 ClickBench queries with aggregate warm median latency nearly unchanged (`0.457 s` to `0.453 s` sum across `Q0`–`Q42`, `0.437 s` best-latency sum on both).
+On a 10M-row ClickBench A/B benchmark on bare-metal NVMe (`host111`, 16-core AMD), activating `AutoCodec` logical encoding selection and AVX2 dictionary code-range pushdown reduced post-compact WAL-excluded disk footprint by **6.74%–7.07%** (`979.28 MB` down to `910.02`–`913.25 MB`), and a follow-up `pprof`-driven FSST and bucket-pool pass (`57bf2704`, `7405bd98`) cut matched-mode compaction time by **1.38x** (`32.50 s` to `23.61 s` on `83–85 -> 79` parts) and **1.21x** (`13.28 s` to `10.95 s` on `415 -> 79` parts), while passing all 43 ClickBench queries with aggregate warm median latency nearly unchanged (`0.457 s` to `0.455 s` sum across `Q0`–`Q42`, `0.436 s`–`0.438 s` best-latency sum).
 
 ## What we prototyped and shipped
 
@@ -52,26 +52,24 @@ Clearing those defaults under `AutoCodec: true` (`e273d98d`) immediately surface
 
 ## End-to-end ClickBench 10M A/B results
 
-To isolate the exact end-to-end impact of activating these encodings and the AVX2 dictionary code-range fast path without confounding unrelated commits, we ran a 2-commit A/B comparison on `host111` (16-core AMD, local NVMe, exclusive compute lease) between `tree-db/treedb@c5b70d3c` (the exact parent of the activation PR) and `tree-db/treedb@93924b9d`.
+To isolate the impact of activating these encodings and our follow-up `pprof`-driven compaction optimizations (`57bf2704`: 1024-bucket 2-byte-hashed `uint64`-word FSST encoder at `1,936.67 MB/s` + bounded `indexedDictColScratchPool`; `7405bd98`: selective oversized string-dictionary trimming in `compactSortBucket.reset` before pool retention), we ran controlled A/B comparisons on `host111` (16-core AMD, local NVMe, exclusive compute lease).
 
-Both binaries were built from `tree-db/treedb-bench/cmd/clickbench_treedb` and run against the same 10M-row ClickBench dataset (16 gzipped TSV shards, `hits_*.tsv.gz`) with `-engine column -omit-pk-index -compact -compact-compression auto -compact-auto-profile balanced -tries 5`:
+Both binaries were built from `tree-db/treedb-bench/cmd/clickbench_treedb` and run against the same 10M-row ClickBench dataset (16 gzipped TSV shards, `hits_*.tsv.gz`) with `-engine column -omit-pk-index -compact -compact-compression auto -compact-auto-profile balanced -tries 5`. Because ingest flush scheduling can land on either `83–85` pre-compact parts or `415` pre-compact parts (which take different global-sort paths during `-compact`), we report matched-mode pairs separately:
 
-| Metric (ClickBench 10M, `host111`, 5 tries/query) | Before (`c5b70d3c`) | After (`93924b9d`) | Delta |
-| --- | --- | --- | --- |
-| Ingest wall time (`load_seconds`) | `9.64 s` | `9.82 s` | `+0.18 s` (`+1.8%`) |
-| Compaction wall time (`compaction_seconds`) | `32.42 s` | `13.28 s` | **`2.44x` faster** (`-59.0%`) |
-| Combined ingest + compact wall time | `42.06 s` | `23.10 s` | **`1.82x` faster** (`-45.1%`) |
-| Pre-compact durable disk (WAL-excluded) | `1,110.07 MB` | `1,020.42 MB` | **`-89.65 MB` (`-8.08%`)** |
-| Post-compact durable disk (`79` parts, WAL-excluded) | `979.28 MB` | `910.27 MB` | **`-69.01 MB` (`-7.05%`)** |
-| Queries passed (`Q0`–`Q42`) | `43 / 43` | `43 / 43` | `0` failures |
-| Sum of 43 warm best query latencies | `0.437 s` | `0.437 s` | `0.000 s` (parity) |
-| Sum of 43 warm median query latencies | `0.457 s` | `0.453 s` | `-0.004 s` (`-0.9%`) |
+| Metric (ClickBench 10M, `host111`, 5 tries/query) | Pre-activation (`c5b70d3c`, `83->79`) | Post-activation (`a0c92c1a`, `85->79`) | Post-FSST + pool (`7405bd98`, `83->79`) | Post-FSST + pool (`7405bd98`, `415->79`) |
+| --- | --- | --- | --- | --- |
+| Ingest wall time (`load_seconds`) | `9.64 s` | `9.87 s` | `9.78 s` | `9.72 s` |
+| Compaction wall time (`compaction_seconds`) | `32.42 s` | `32.50 s` | **`23.61 s` (`1.38x` faster)** | **`10.95 s` (`1.21x` vs `13.28 s` pre-FSST)** |
+| Combined ingest + compact wall time | `42.06 s` | `42.37 s` | **`33.40 s` (`-21.2%`)** | **`20.66 s`** |
+| Post-compact durable disk (`79` parts, WAL-excluded) | `979.28 MB` | **`913.25 MB` (`-6.74%`)** | **`913.24 MB` (`-6.74%`)** | **`910.02 MB` (`-7.07%`)** |
+| Queries passed (`Q0`–`Q42`) | `43 / 43` | `43 / 43` | `43 / 43` | `43 / 43` |
+| Sum of 43 warm best / median latencies | `0.437 s` / `0.457 s` | `0.435 s` / `0.455 s` | `0.438 s` / `0.456 s` | `0.436 s` / `0.455 s` |
 
-Two mechanisms explain the **2.44x** compaction speedup. First, `EncodingInt64RLE` and `EncodingUint32PFOR` shrink run-heavy integer and skewed string granules before general-purpose compression runs. Second, once a lightweight logical codec already compresses a granule below the policy threshold, `ShouldSkipExpensiveColumnarTrial` skips redundant ZSTD and LZ4 trials without losing compression ratio.
+Profiling ClickBench 10M compaction (`pprof`) showed why the follow-up pass mattered: `matchFSSTSymbol` alone accounted for **22.96% flat CPU** because it linearly scanned every symbol sharing the first byte, and `encodePreparedDictionaryIndexed` allocated `10.00 GB` of unpooled dictionary scratch buffers. Replacing the linear scan with a 1024-bucket 2-byte prefix hash plus single-instruction `uint64` masked word comparisons (`57bf2704`) and pooling the dictionary scratch buffers cut matched-mode compaction time by **27.4%** (`32.50 s` to `23.61 s`) with bit-identical disk output (`913.25 MB` vs `913.24 MB`).
 
 ### Scope and workload caveats
 
-ClickBench `hits` is dominated by integer IDs, timestamps, flags, and low- to high-cardinality strings. It exercises `EncodingInt64RLE`, `EncodingUint32PFOR`, early-exit `AutoCodec`, and dictionary range scans directly, while `ModeALP` (`EncodingPCO`) primarily benefits workloads with native `float32` and `double` decimal columns (such as financial ticks, pricing tables, or rounded telemetry) rather than `hits`. Warm query latency on ClickBench 10M is already sub-half-second across all 43 queries combined (`0.453 s` median sum), so the headline end-to-end wins on this dataset are smaller durable storage (`-7.05%` post-compact) and substantially faster compaction (`2.44x`).
+ClickBench `hits` is dominated by integer IDs, timestamps, flags, and low- to high-cardinality strings. It exercises `EncodingInt64RLE`, `EncodingUint32PFOR`, early-exit `AutoCodec`, and dictionary range scans directly, while `ModeALP` (`EncodingPCO`) primarily benefits workloads with native `float32` and `double` decimal columns (such as financial ticks, pricing tables, or rounded telemetry) rather than `hits`. Warm query latency on ClickBench 10M is already sub-half-second across all 43 queries combined (`0.455 s`–`0.456 s` median sum), so the headline end-to-end wins on this dataset are smaller durable storage (`-6.74%` to `-7.07%` post-compact) and substantially faster compaction (`1.21x`–`1.38x` matched-mode).
 
 ## Related notes
 
