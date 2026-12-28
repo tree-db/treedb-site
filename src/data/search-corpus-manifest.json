@@ -3,18 +3,18 @@
   "corpus": "treedb-dev",
   "siteUrl": "https://treedb.dev",
   "corpusPrefix": "treedb-dev",
-  "documentCount": 1944,
+  "documentCount": 1945,
   "bytes": {
-    "documentsJsonl": 4202031,
+    "documentsJsonl": 4217823,
     "searchConfigJson": 10267
   },
   "sha256": {
-    "documentsJsonl": "42d9ac8ca11156dad5ca9f70b0c918f94f44f82e2f77210d406aafb4d754abb2",
-    "searchConfigJson": "180b7bb3e143704f713409b488fc8b5c2bd8a3f82f857af89be90b484202339f"
+    "documentsJsonl": "2368afc37bb48dcd1f306ff9f2f7ce74a07e0ec98f4bd1c78af8191e0d4344c7",
+    "searchConfigJson": "439a790d1c9b4b051b9b7be38e22aaa280a9fca13548c762a36f54f1e99d6d12"
   },
   "countsBySection": {
     "api": 1905,
-    "blog": 17,
+    "blog": 18,
     "docs": 1,
     "guides": 14,
     "product": 7
@@ -23,7 +23,7 @@
     "api-func": 328,
     "api-package": 21,
     "api-type": 1556,
-    "blog-post": 17,
+    "blog-post": 18,
     "docs-index": 1,
     "guide": 14,
     "product-page": 7
@@ -35,7 +35,7 @@
     "apiFuncs": 328,
     "apiTypes": 1556,
     "guides": 14,
-    "blogPosts": 17,
+    "blogPosts": 18,
     "productPages": 7
   },
   "sourceFiles": [
@@ -96,6 +96,10 @@
       "sha256": "01b80fa5fc0aafde8184f8b9740919f56225d252374e75d04536f5a49ebfdea9"
     },
     {
+      "path": "src/blog/posts/sub-400ms-clickbench-10m-in-pure-go.md",
+      "sha256": "10f6aa98dc4549c625ee84d7259c56d156caff039dbd4864fccfccb04d609f3e"
+    },
+    {
       "path": "src/blog/posts/sub-millisecond-follower-reads-pure-go-raft.md",
       "sha256": "e9ca2065af90cb3d0e5b607e112560f3cd32ee371c1f62cf3b89e69fa1d3c482"
     },
@@ -109,7 +113,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "6d821505428240f7e01ad4b6ca4027093fee486847d80b1ec60d86d47372164e"
+      "sha256": "db87435891a8cd0fc14283777e0b898f272fca3866c2d560c04b55e60823ca67"
     },
     {
       "path": "src/data/docs-routes.json",

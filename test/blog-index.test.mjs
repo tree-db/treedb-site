@@ -66,10 +66,11 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   assert.equal(diskPublic, JSON.stringify(searchIndex, null, 2) + "\n");
 
   assert.equal(siteIndex.version, 1);
-  assert.equal(siteIndex.posts.length, 17);
+  assert.equal(siteIndex.posts.length, 18);
   assert.deepEqual(
     siteIndex.posts.map(p => p.slug),
     [
+      "sub-400ms-clickbench-10m-in-pure-go",
       "seven-pprof-waves-distributed-treedb-oltp",
       "borrowing-vortex-columnar-ideas-for-treedb",
       "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
