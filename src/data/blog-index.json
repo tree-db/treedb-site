@@ -2,6 +2,65 @@
   "version": 1,
   "posts": [
     {
+      "title": "From 494 to 1,576 Durable ops/s: Seven pprof-Driven Waves in Distributed TreeDB",
+      "slug": "seven-pprof-waves-distributed-treedb-oltp",
+      "url": "/blog/seven-pprof-waves-distributed-treedb-oltp",
+      "date": "2026-12-28T07:30:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "How seven consecutive bare-metal pprof optimization waves lifted TreeDB's contended cross-shard qty=1 flash-sale throughput 2.07x (70,082 to 144,825 ops/s buffered) and 3.19x (494 to 1,576 ops/s durable fsync=true), cut total allocation churn 5.33x (8.66 to 1.63 GB), and collapsed SI-vs-SSI mutex delay by up to 1,384x — while keeping zero double-sells and zero Jepsen Elle anomalies.",
+      "excerpt": "When we landed our initial 1-RTT distributed transactions and zero-copy branching scorecard on bare-metal Linux NVMe (tree-db/treedb-distributed@362dec21), correctness passed across the board: 0 double-sells, 0 balance…",
+      "tags": [
+        "distributed",
+        "performance",
+        "pprof",
+        "transactions",
+        "raft",
+        "benchmarks",
+        "go"
+      ],
+      "canonical": "https://treedb.dev/blog/seven-pprof-waves-distributed-treedb-oltp",
+      "wordCount": 1706,
+      "readingTimeMinutes": 8,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Seven-wave progression on bare-metal NVMe",
+          "id": "seven-wave-progression-on-bare-metal-nvme"
+        },
+        {
+          "depth": 2,
+          "text": "Waves 1–3: Breaking the single-NVMe fsync=true serialization wall",
+          "id": "waves-13-breaking-the-single-nvme-fsynctrue-serialization-wall"
+        },
+        {
+          "depth": 2,
+          "text": "Waves 4–5: Zero-reflection Raft wire encoding, lock-free COW spans, and 2-pass commit routing",
+          "id": "waves-45-zero-reflection-raft-wire-encoding-lock-free-cow-spans-and-2-pass-commit-routing"
+        },
+        {
+          "depth": 2,
+          "text": "Waves 6–7: Eliminating duplicate SSI GetAt seeks and small-batch staging maps",
+          "id": "waves-67-eliminating-duplicate-ssi-getat-seeks-and-small-batch-staging-maps"
+        },
+        {
+          "depth": 2,
+          "text": "What the Wave-7 profile points to next",
+          "id": "what-the-wave-7-profile-points-to-next"
+        },
+        {
+          "depth": 2,
+          "text": "Reproducing the results",
+          "id": "reproducing-the-results"
+        }
+      ],
+      "linksTo": [
+        "one-rtt-distributed-transactions-and-s3-branching",
+        "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"
+      ],
+      "backlinks": [],
+      "sourceFile": "seven-pprof-waves-distributed-treedb-oltp.md"
+    },
+    {
       "title": "Borrowing columnar encoding and SIMD ideas from Vortex for TreeDB",
       "slug": "borrowing-vortex-columnar-ideas-for-treedb",
       "url": "/blog/borrowing-vortex-columnar-ideas-for-treedb",
@@ -303,6 +362,7 @@
       ],
       "linksTo": [],
       "backlinks": [
+        "seven-pprof-waves-distributed-treedb-oltp",
         "single-cut-distributed-treedb-architecture"
       ],
       "sourceFile": "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal.md"
@@ -677,6 +737,7 @@
       "backlinks": [
         "mixing-strict-serializable-raft-and-field-level-crdts",
         "multi-region-active-active-wal-witnesses-and-r2-dr",
+        "seven-pprof-waves-distributed-treedb-oltp",
         "single-cut-distributed-treedb-architecture"
       ],
       "sourceFile": "one-rtt-distributed-transactions-and-s3-branching.md"
@@ -969,8 +1030,9 @@
     },
     {
       "tag": "benchmarks",
-      "count": 4,
+      "count": 5,
       "slugs": [
+        "seven-pprof-waves-distributed-treedb-oltp",
         "borrowing-vortex-columnar-ideas-for-treedb",
         "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
@@ -1038,8 +1100,9 @@
     },
     {
       "tag": "distributed",
-      "count": 9,
+      "count": 10,
       "slugs": [
+        "seven-pprof-waves-distributed-treedb-oltp",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
         "proving-distributed-correctness-with-go-dst-and-jepsen-elle",
         "running-standalone-treedb-distributed-on-bare-metal",
@@ -1082,8 +1145,9 @@
     },
     {
       "tag": "go",
-      "count": 2,
+      "count": 3,
       "slugs": [
+        "seven-pprof-waves-distributed-treedb-oltp",
         "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"
       ]
@@ -1135,8 +1199,9 @@
     },
     {
       "tag": "performance",
-      "count": 5,
+      "count": 6,
       "slugs": [
+        "seven-pprof-waves-distributed-treedb-oltp",
         "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
         "one-rtt-distributed-transactions-and-s3-branching",
@@ -1146,8 +1211,9 @@
     },
     {
       "tag": "pprof",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "seven-pprof-waves-distributed-treedb-oltp",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"
       ]
     },
@@ -1162,8 +1228,9 @@
     },
     {
       "tag": "raft",
-      "count": 2,
+      "count": 3,
       "slugs": [
+        "seven-pprof-waves-distributed-treedb-oltp",
         "single-cut-distributed-treedb-architecture",
         "sub-millisecond-follower-reads-pure-go-raft"
       ]
@@ -1249,8 +1316,9 @@
     },
     {
       "tag": "transactions",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "seven-pprof-waves-distributed-treedb-oltp",
         "one-rtt-distributed-transactions-and-s3-branching"
       ]
     },
@@ -1300,9 +1368,11 @@
     "one-rtt-distributed-transactions-and-s3-branching": [
       "mixing-strict-serializable-raft-and-field-level-crdts",
       "multi-region-active-active-wal-witnesses-and-r2-dr",
+      "seven-pprof-waves-distributed-treedb-oltp",
       "single-cut-distributed-treedb-architecture"
     ],
     "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal": [
+      "seven-pprof-waves-distributed-treedb-oltp",
       "single-cut-distributed-treedb-architecture"
     ],
     "proving-distributed-correctness-with-go-dst-and-jepsen-elle": [
@@ -1311,6 +1381,7 @@
     "running-standalone-treedb-distributed-on-bare-metal": [
       "single-cut-distributed-treedb-architecture"
     ],
+    "seven-pprof-waves-distributed-treedb-oltp": [],
     "single-cut-distributed-treedb-architecture": [
       "running-standalone-treedb-distributed-on-bare-metal"
     ],
