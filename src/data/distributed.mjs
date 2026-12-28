@@ -342,8 +342,8 @@ export const distributedTxnRows = [
   {
     workload: "Contended qty=1 flash-sale + Jepsen Elle (100,000 attempted txns, 4 shards, c=64, fsync=false, single-GetAt SSI + inline CoordinatorTx + latchKey reuse)",
     latency: "0.11 / 2.91 ms p50/p99 (5.33× lower alloc_space @ 46a0ea4d: 8,663.7 → 1,626.73 MB)",
-    throughput: "144,824.6 ops/s (2.07× vs. 70,081.6 ops/s baseline; 144,765.2 @ 46a0ea4d)",
-    verification: "27,410 sold, 27,399 restocked, 45,364 out-of-stock, 36,367 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 989 committed, 8 nemesis events, 2 live splits, +40 ms skew, 0 anomalies (3,910-line baseline history).",
+    throughput: "144,765.2 ops/s @ 46a0ea4d (2.07× vs. 70,081.6 ops/s baseline; peak 144,824.6 ops/s @ df26a342)",
+    verification: "27,573 sold, 27,560 restocked, 45,540 out-of-stock, 36,194 retried conflict aborts; 0 double-sells, 0 balance leaks, 0 deadlocks; Elle: 976 committed, 8 nemesis events, 2 live splits, +40 ms skew, 0 anomalies (3,910-line baseline history).",
   },
   {
     workload: "Contended qty=1 flash-sale + Jepsen Elle (10,000 attempted txns, 4 shards, c=32, fsync=true NVMe, single-fsync resolve + COW span latch + single-GetAt SSI)",
