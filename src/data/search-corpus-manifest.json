@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1945,
   "bytes": {
-    "documentsJsonl": 4217823,
+    "documentsJsonl": 4217832,
     "searchConfigJson": 10267
   },
   "sha256": {
-    "documentsJsonl": "2368afc37bb48dcd1f306ff9f2f7ce74a07e0ec98f4bd1c78af8191e0d4344c7",
+    "documentsJsonl": "5c11ca0364aa93318b92318526e9452ef1295a6b4c7d0bc2a15d9aae3d399974",
     "searchConfigJson": "439a790d1c9b4b051b9b7be38e22aaa280a9fca13548c762a36f54f1e99d6d12"
   },
   "countsBySection": {
@@ -97,7 +97,7 @@
     },
     {
       "path": "src/blog/posts/sub-400ms-clickbench-10m-in-pure-go.md",
-      "sha256": "10f6aa98dc4549c625ee84d7259c56d156caff039dbd4864fccfccb04d609f3e"
+      "sha256": "7517c7134ee92c12329d4b152f69cea1d7bff0aa99c86bb58b0ea6d5edfd1965"
     },
     {
       "path": "src/blog/posts/sub-millisecond-follower-reads-pure-go-raft.md",

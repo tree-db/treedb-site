@@ -28,7 +28,7 @@ Four pull requests in `tree-db/treedb` targeted the slowest aggregation shapes (
 | --- | --- | ---: | ---: | ---: | --- |
 | `Q9` | `GROUP BY` + `COUNT(DISTINCT)` + sibling aggs | `22.44 ms` | `13.83 ms` | **`-38.4%` (`1.62×`)** | [#1842](https://github.com/tree-db/treedb/pull/1842) |
 | `Q13` | Dictionary-key `COUNT(DISTINCT)` | `16.94 ms` | `10.97 ms` | **`-35.2%` (`1.54×`)** | [#1844](https://github.com/tree-db/treedb/pull/1844) |
-| `Q18` | 3-key `(UserID, minute, URL)` `GROUP BY` | `42.52 ms` | `37.98 ms` | **`-10.7%`** | [#1843](https://github.com/tree-db/treedb/pull/1843) |
+| `Q18` | 3-key `(UserID, minute, SearchPhrase)` `GROUP BY` | `42.52 ms` | `37.98 ms` | **`-10.7%`** | [#1843](https://github.com/tree-db/treedb/pull/1843) |
 | `Q33` | High-cardinality `URL` `GROUP BY` | `27.30 ms` | `25.32 ms` | **`-7.2%`** | [#1841](https://github.com/tree-db/treedb/pull/1841) |
 | `Q34` | High-cardinality `URL` `GROUP BY` + outer proj. | `27.49 ms` | `25.50 ms` | **`-7.2%`** | [#1841](https://github.com/tree-db/treedb/pull/1841) |
 | `Q32` | Near-unique `(WatchID, ClientIP)` `GROUP BY` | `38.43 ms` | `36.94 ms` | **`-3.9%`** | [#1843](https://github.com/tree-db/treedb/pull/1843) |
