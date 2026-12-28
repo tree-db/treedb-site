@@ -7,7 +7,7 @@
       "url": "/blog/borrowing-vortex-columnar-ideas-for-treedb",
       "date": "2026-12-27",
       "author": "TreeDB Engineering",
-      "summary": "How we audited Vortex's columnar encoding and pushdown ideas, prototyped each against TreeDB's pure-Go storage engine, and shipped 17 PRs cutting ClickBench 10M durable footprint by 6.7%–7.1% and matched-mode compaction time by 1.21x–1.38x.",
+      "summary": "How we audited Vortex's columnar encoding and pushdown ideas, prototyped each against TreeDB's pure-Go storage engine, and shipped 19 PRs cutting ClickBench 10M durable footprint by 7.0% and compaction time by 2.98x (32.42 s to 10.89 s median).",
       "excerpt": "Columnar storage engines often leave both disk space and compaction CPU on the table because they treat every column of the same SQL type identically. A run-heavy integer status column gets delta-encoded next to a…",
       "tags": [
         "columnar",
@@ -17,8 +17,8 @@
         "benchmarks"
       ],
       "canonical": "https://treedb.dev/blog/borrowing-vortex-columnar-ideas-for-treedb",
-      "wordCount": 1535,
-      "readingTimeMinutes": 7,
+      "wordCount": 1664,
+      "readingTimeMinutes": 8,
       "headings": [
         {
           "depth": 2,
