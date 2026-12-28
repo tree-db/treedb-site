@@ -5,11 +5,11 @@
   "corpusPrefix": "treedb-dev",
   "documentCount": 1945,
   "bytes": {
-    "documentsJsonl": 4218289,
+    "documentsJsonl": 4218447,
     "searchConfigJson": 10267
   },
   "sha256": {
-    "documentsJsonl": "eaabd8ebb220538712722c2bfa9c463596b32b28a896c581793c6e2b5b3e6e4b",
+    "documentsJsonl": "45255a03d136f9c1ae74242911ccb0a356e6ce1ce2f129e5d80acbdb1c746e43",
     "searchConfigJson": "439a790d1c9b4b051b9b7be38e22aaa280a9fca13548c762a36f54f1e99d6d12"
   },
   "countsBySection": {
@@ -97,7 +97,7 @@
     },
     {
       "path": "src/blog/posts/sub-400ms-clickbench-10m-in-pure-go.md",
-      "sha256": "b8472a7bf1c035d59e93d5fd1c55ded1e5a507aedd55ce7fabb7ac9328243475"
+      "sha256": "0c9ed2bfbc94251e6ee54566b927cc475583f3a123067d1e667cc99979eacfad"
     },
     {
       "path": "src/blog/posts/sub-millisecond-follower-reads-pure-go-raft.md",
@@ -113,7 +113,7 @@
     },
     {
       "path": "src/data/blog-index.json",
-      "sha256": "f08c77f82f3647717c828e1001edb5bcdf7ac6b961f64e6a54836b930ce4a9ea"
+      "sha256": "58525bd6f97bfdaf25668dbce75b105630cf1c923ddaa24d599d649c2fdb18b6"
     },
     {
       "path": "src/data/docs-routes.json",
