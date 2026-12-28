@@ -2,6 +2,59 @@
   "version": 1,
   "posts": [
     {
+      "title": "Breaking 400 ms on ClickBench 10M without CGO",
+      "slug": "sub-400ms-clickbench-10m-in-pure-go",
+      "url": "/blog/sub-400ms-clickbench-10m-in-pure-go",
+      "date": "2026-12-28T10:45:00Z",
+      "author": "TreeDB Engineering",
+      "summary": "Two rounds of pprof-driven execution work cut TreeDB's 43-query ClickBench 10M total from 424.24 ms to 383.80 ms best (441.29 ms to 401.42 ms median) without CGO on an AMD Ryzen 7 9700X (8 physical cores, 16 threads) NVMe host with optional amd64 assembly kernels enabled, with 2.15x faster Q22, 1.62x faster Q9, and 1.54x faster Q13, alongside an architectural review of CedarDB, Rayforce, and zpq.",
+      "excerpt": "High-cardinality GROUP BY hash aggregation and redundant string-dictionary scans kept TreeDB's 43-query ClickBench 10M total above 400 ms on bare-metal NVMe. Profiling those bottlenecks and fixing the underlying…",
+      "tags": [
+        "columnar",
+        "clickbench",
+        "performance",
+        "pprof",
+        "simd",
+        "benchmarks",
+        "go"
+      ],
+      "canonical": "https://treedb.dev/blog/sub-400ms-clickbench-10m-in-pure-go",
+      "wordCount": 1965,
+      "readingTimeMinutes": 9,
+      "headings": [
+        {
+          "depth": 2,
+          "text": "Faster high-cardinality GROUP BY and COUNT(DISTINCT)",
+          "id": "faster-high-cardinality-group-by-and-countdistinct"
+        },
+        {
+          "depth": 2,
+          "text": "Lazy string filtering and host-extraction fast paths",
+          "id": "lazy-string-filtering-and-host-extraction-fast-paths"
+        },
+        {
+          "depth": 2,
+          "text": "Lessons from CedarDB, Rayforce, and zpq",
+          "id": "lessons-from-cedardb-rayforce-and-zpq"
+        },
+        {
+          "depth": 2,
+          "text": "Scope and trade-offs",
+          "id": "scope-and-trade-offs"
+        },
+        {
+          "depth": 2,
+          "text": "Related notes",
+          "id": "related-notes"
+        }
+      ],
+      "linksTo": [
+        "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
+        "borrowing-vortex-columnar-ideas-for-treedb"
+      ],
+      "backlinks": []
+    },
+    {
       "title": "From 494 to 1,576 Durable ops/s: Seven pprof-Driven Waves in Distributed TreeDB",
       "slug": "seven-pprof-waves-distributed-treedb-oltp",
       "url": "/blog/seven-pprof-waves-distributed-treedb-oltp",
@@ -112,7 +165,9 @@
       "linksTo": [
         "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench"
       ],
-      "backlinks": []
+      "backlinks": [
+        "sub-400ms-clickbench-10m-in-pure-go"
+      ]
     },
     {
       "title": "Cutting Embedded Arrow Export 4.98× and Compaction Peak Memory by 48.6%",
@@ -237,7 +292,8 @@
       "backlinks": [
         "borrowing-vortex-columnar-ideas-for-treedb",
         "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
-        "embedding-treedb-in-rust-and-python-via-go-c-shared"
+        "embedding-treedb-in-rust-and-python-via-go-c-shared",
+        "sub-400ms-clickbench-10m-in-pure-go"
       ]
     },
     {
@@ -1013,8 +1069,9 @@
     },
     {
       "tag": "benchmarks",
-      "count": 5,
+      "count": 6,
       "slugs": [
+        "sub-400ms-clickbench-10m-in-pure-go",
         "seven-pprof-waves-distributed-treedb-oltp",
         "borrowing-vortex-columnar-ideas-for-treedb",
         "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
@@ -1031,16 +1088,18 @@
     },
     {
       "tag": "clickbench",
-      "count": 2,
+      "count": 3,
       "slugs": [
+        "sub-400ms-clickbench-10m-in-pure-go",
         "borrowing-vortex-columnar-ideas-for-treedb",
         "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench"
       ]
     },
     {
       "tag": "columnar",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "sub-400ms-clickbench-10m-in-pure-go",
         "borrowing-vortex-columnar-ideas-for-treedb"
       ]
     },
@@ -1128,8 +1187,9 @@
     },
     {
       "tag": "go",
-      "count": 3,
+      "count": 4,
       "slugs": [
+        "sub-400ms-clickbench-10m-in-pure-go",
         "seven-pprof-waves-distributed-treedb-oltp",
         "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"
@@ -1182,8 +1242,9 @@
     },
     {
       "tag": "performance",
-      "count": 6,
+      "count": 7,
       "slugs": [
+        "sub-400ms-clickbench-10m-in-pure-go",
         "seven-pprof-waves-distributed-treedb-oltp",
         "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
@@ -1194,8 +1255,9 @@
     },
     {
       "tag": "pprof",
-      "count": 2,
+      "count": 3,
       "slugs": [
+        "sub-400ms-clickbench-10m-in-pure-go",
         "seven-pprof-waves-distributed-treedb-oltp",
         "profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"
       ]
@@ -1262,8 +1324,9 @@
     },
     {
       "tag": "simd",
-      "count": 1,
+      "count": 2,
       "slugs": [
+        "sub-400ms-clickbench-10m-in-pure-go",
         "borrowing-vortex-columnar-ideas-for-treedb"
       ]
     },
@@ -1324,9 +1387,12 @@
     "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench": [
       "borrowing-vortex-columnar-ideas-for-treedb",
       "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
-      "embedding-treedb-in-rust-and-python-via-go-c-shared"
+      "embedding-treedb-in-rust-and-python-via-go-c-shared",
+      "sub-400ms-clickbench-10m-in-pure-go"
     ],
-    "borrowing-vortex-columnar-ideas-for-treedb": [],
+    "borrowing-vortex-columnar-ideas-for-treedb": [
+      "sub-400ms-clickbench-10m-in-pure-go"
+    ],
     "crash-safe-snapshot-publishing-and-gc": [
       "static-seo-blog-and-search-index",
       "sub-millisecond-follower-reads-pure-go-raft",
@@ -1371,6 +1437,7 @@
     "static-seo-blog-and-search-index": [
       "zero-server-atlases-on-r2-and-wasm"
     ],
+    "sub-400ms-clickbench-10m-in-pure-go": [],
     "sub-millisecond-follower-reads-pure-go-raft": [
       "mixing-strict-serializable-raft-and-field-level-crdts",
       "multi-region-active-active-wal-witnesses-and-r2-dr",
