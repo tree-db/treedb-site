@@ -1,16 +1,16 @@
 ---
-title: "Breaking 400 ms on ClickBench 10M in Pure Go"
+title: "Breaking 400 ms on ClickBench 10M without CGO"
 slug: sub-400ms-clickbench-10m-in-pure-go
 date: "2026-12-28T10:45:00Z"
 author: "TreeDB Engineering"
-summary: "Two rounds of pprof-driven execution work cut TreeDB's 43-query ClickBench 10M total from 424.24 ms to 383.80 ms best (441.29 ms to 401.42 ms median) on a 16-core AMD NVMe host, with 2.15x faster Q22, 1.62x faster Q9, and 1.54x faster Q13, alongside an architectural review of CedarDB, Rayforce, and zpq."
+summary: "Two rounds of pprof-driven execution work cut TreeDB's 43-query ClickBench 10M total from 424.24 ms to 383.80 ms best (441.29 ms to 401.42 ms median) without CGO on an AMD Ryzen 7 9700X (8 physical cores, 16 threads) NVMe host with optional amd64 assembly kernels enabled, with 2.15x faster Q22, 1.62x faster Q9, and 1.54x faster Q13, alongside an architectural review of CedarDB, Rayforce, and zpq."
 tags: [columnar, clickbench, performance, pprof, simd, benchmarks, go]
 canonical: "https://treedb.dev/blog/sub-400ms-clickbench-10m-in-pure-go"
 ---
 
 High-cardinality `GROUP BY` hash aggregation and redundant string-dictionary scans kept TreeDB's 43-query ClickBench 10M total above `400 ms` on bare-metal NVMe. Profiling those bottlenecks and fixing the underlying execution paths lowered the 43-query sum from **`424.24 ms` to `383.80 ms` best** (`-9.53%`) and from **`441.29 ms` to `401.42 ms` median** (`-9.03%`) across all 43 queries with exact row-count parity.
 
-All measurements in the first two sections run on a 16-core AMD bare-metal host with local NVMe storage, querying 10 million ClickBench rows stored across `79` compacted columnar parts (sorted, compressed on-disk segments totaling `0.85 GiB` excluding the write-ahead log). TreeDB compiles with `CGO_ENABLED=0` and ships optional `avo`-generated amd64 assembly kernels (`PREFETCHT0`, AVX2, AVX-512BW) with runtime CPUID dispatch and pure-Go fallbacks.
+All measurements in the first two sections run on an AMD Ryzen 7 9700X (8 physical cores, 16 threads) bare-metal host with local NVMe storage, querying 10 million ClickBench rows stored across `79` compacted columnar parts (sorted, compressed on-disk segments totaling `0.85 GiB` excluding the write-ahead log). All benchmark builds used `CGO_ENABLED=0` with TreeDB's optional `avo`-generated amd64 assembly kernels (`PREFETCHT0`, AVX2, AVX-512BW) enabled via runtime CPUID dispatch; pure-Go fallbacks exist for non-amd64 or assembly-disabled builds.
 
 Because the baseline moved across two separate measurement runs, here is how the totals connect:
 
@@ -29,8 +29,8 @@ Four pull requests in `tree-db/treedb` targeted the slowest aggregation shapes (
 | `Q9` | `GROUP BY` + `COUNT(DISTINCT)` + sibling aggs | `22.44 ms` | `13.83 ms` | **`-38.4%` (`1.62×`)** | [#1842](https://github.com/tree-db/treedb/pull/1842) |
 | `Q13` | Dictionary-key `COUNT(DISTINCT)` | `16.94 ms` | `10.97 ms` | **`-35.2%` (`1.54×`)** | [#1844](https://github.com/tree-db/treedb/pull/1844) |
 | `Q18` | 3-key `(UserID, minute, SearchPhrase)` `GROUP BY` | `42.52 ms` | `37.98 ms` | **`-10.7%`** | [#1843](https://github.com/tree-db/treedb/pull/1843) |
-| `Q33` | High-cardinality `URL` `GROUP BY` | `27.30 ms` | `25.32 ms` | **`-7.2%`** | [#1841](https://github.com/tree-db/treedb/pull/1841) |
-| `Q34` | High-cardinality `URL` `GROUP BY` + outer proj. | `27.49 ms` | `25.50 ms` | **`-7.2%`** | [#1841](https://github.com/tree-db/treedb/pull/1841) |
+| `Q33` | High-cardinality `URL` `GROUP BY` (combined) | `27.30 ms` | `25.32 ms` | **`-7.2%`** | [#1841](https://github.com/tree-db/treedb/pull/1841) |
+| `Q34` | High-cardinality `URL` `GROUP BY` + outer proj. (combined) | `27.49 ms` | `25.50 ms` | **`-7.2%`** | [#1841](https://github.com/tree-db/treedb/pull/1841) |
 | `Q32` | Near-unique `(WatchID, ClientIP)` `GROUP BY` | `38.43 ms` | `36.94 ms` | **`-3.9%`** | [#1843](https://github.com/tree-db/treedb/pull/1843) |
 
 Each PR addressed a concrete memory or CPU mismatch:
@@ -38,7 +38,7 @@ Each PR addressed a concrete memory or CPU mismatch:
 1. **Zero-copy 8-byte dictionary handles in `COUNT(DISTINCT)` (`#1844`).** Previously, partitioned `COUNT(DISTINCT)` copied string bytes twice: first into Phase-1 partition buffers (`15.5%` flat CPU), then into the Phase-2 key arena. Encoding immutable dictionary entries as `(refID<<32)|code` and borrowing directly from each part's pinned string dictionary memory arena removed both copies and cut `Q13` by `35.2%` (`1.54×`).
 2. **256-slot L1 `key → groupIdx` cache and hoisted sibling accumulators (`#1842`).** Replacing a 1-entry MRU cache and 10M per-row aggregate type switches with a stack-allocated 256-slot direct-mapped cache and hoisted `[]int64` slices cut `Q9` by `38.4%` (`1.62×`).
 3. **Shared uniqueness detection and 32-bucket L1 staging (`#1843`).** On `Q32`, 16 workers independently wasted `3 × 16 = 48` local pre-aggregation windows discovering that `WatchID` is globally unique. Four changes cut `Q18` by `10.7%` and `Q32` by `3.9%`: workers now share near-unique observations atomically (only while no worker has observed a useful pre-aggregation collapse, so skewed data stays enabled), probe batch-local dictionary codes in a `2 KiB` stack tag table (`>= 245/256` distinct), take a dense run-length pre-aggregation fast path, and stage 3-key `(Int64, lookup-table Int64, Dict)` entries into 32 L1/dTLB-friendly radix buckets.
-4. **Prefetching only for DRAM-cold string arenas (`#1841`).** Issuing `avo`-generated 8-pointer `PREFETCHT0` hints on cross-part hit candidates overlapped DRAM fetches across hardware miss-status holding registers (MSHRs) and cut `Q33` and `Q34` by `7.2%`.
+4. **Prefetching only for DRAM-cold string arenas (`#1841`).** Issuing `avo`-generated 8-pointer `PREFETCHT0` hints on cross-part hit candidates overlapped DRAM fetches across hardware miss-status holding registers (MSHRs), cutting `Q33` by `5.5%` (`27.30 ms → 25.80 ms`) and `Q34` by `6.5%` (`27.49 ms → 25.70 ms`) in isolation (reaching `-7.2%` on both in the combined stack table above).
 
 Two plausible ideas failed measurement and were rejected:
 
@@ -88,7 +88,7 @@ Four techniques from those three systems stand out as high-leverage, pure-Go fit
 
 ## Scope and trade-offs
 
-- **Dataset and host scope:** All optimization timings above ran on 10M ClickBench rows on a 16-core AMD bare-metal NVMe host. Competitor figures in the table come from official 100M-row ClickBench JSON files on `c8g.metal-48xl` (CedarDB, Rayforce) and `c6a.4xlarge` (zpq) and are **not** directly comparable wall-time ratios against our 10M run.
+- **Dataset and host scope:** All optimization timings above ran on 10M ClickBench rows on an AMD Ryzen 7 9700X (8 physical cores, 16 threads) bare-metal NVMe host with `CGO_ENABLED=0` and optional amd64 assembly kernels enabled. Competitor figures in the table come from official 100M-row ClickBench JSON files on `c8g.metal-48xl` (CedarDB, Rayforce) and `c6a.4xlarge` (zpq) and are **not** directly comparable wall-time ratios against our 10M run.
 - **Global dictionary trade-off:** Rayforce hits `18 ms` on 100M `Q33`/`Q34` by materializing a global symbol dictionary across `URL` (`20.98 GB` on disk, `83 s` load, `44 s` cold `Q20`–`Q24`). TreeDB intentionally skips global-dictionary materialization on ultra-high-cardinality sparse string columns like `URL` to keep durable footprint compact (`0.85 GiB` on 10M; `8.42 GiB` on 100M) and compaction fast (`12.40 s` on 10M).
 - **Next targets:** In the 3-round counterbalanced A/B after both passes, the top five queries on ClickBench 10M are `Q18` (`37.5 ms`), `Q32` (`36.6 ms`), `Q28` (`31.1 ms`), `Q33` (`25.2 ms`), and `Q34` (`25.2 ms`). Census and threshold top-k (Three-Phase Uniform Threshold, TPUT) on `Q33` and `Q34` are the clearest path toward sub-`350 ms`.
 

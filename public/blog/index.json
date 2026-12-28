@@ -2,12 +2,12 @@
   "version": 1,
   "posts": [
     {
-      "title": "Breaking 400 ms on ClickBench 10M in Pure Go",
+      "title": "Breaking 400 ms on ClickBench 10M without CGO",
       "slug": "sub-400ms-clickbench-10m-in-pure-go",
       "url": "/blog/sub-400ms-clickbench-10m-in-pure-go",
       "date": "2026-12-28T10:45:00Z",
       "author": "TreeDB Engineering",
-      "summary": "Two rounds of pprof-driven execution work cut TreeDB's 43-query ClickBench 10M total from 424.24 ms to 383.80 ms best (441.29 ms to 401.42 ms median) on a 16-core AMD NVMe host, with 2.15x faster Q22, 1.62x faster Q9, and 1.54x faster Q13, alongside an architectural review of CedarDB, Rayforce, and zpq.",
+      "summary": "Two rounds of pprof-driven execution work cut TreeDB's 43-query ClickBench 10M total from 424.24 ms to 383.80 ms best (441.29 ms to 401.42 ms median) without CGO on an AMD Ryzen 7 9700X (8 physical cores, 16 threads) NVMe host with optional amd64 assembly kernels enabled, with 2.15x faster Q22, 1.62x faster Q9, and 1.54x faster Q13, alongside an architectural review of CedarDB, Rayforce, and zpq.",
       "excerpt": "High-cardinality GROUP BY hash aggregation and redundant string-dictionary scans kept TreeDB's 43-query ClickBench 10M total above 400 ms on bare-metal NVMe. Profiling those bottlenecks and fixing the underlying…",
       "tags": [
         "columnar",
@@ -19,7 +19,7 @@
         "go"
       ],
       "canonical": "https://treedb.dev/blog/sub-400ms-clickbench-10m-in-pure-go",
-      "wordCount": 1884,
+      "wordCount": 1943,
       "readingTimeMinutes": 9,
       "headings": [
         {
