@@ -9,7 +9,7 @@
     "searchConfigJson": 10267
   },
   "sha256": {
-    "documentsJsonl": "da1640deff299dd440c09031959f6906ba504b60032df236b666e7bb0b378c92",
+    "documentsJsonl": "d2dcded18bceed8a48dd55e9b504bc45bb0a4d004382523f94fb9ed99382ee09",
     "searchConfigJson": "2b80c43fdc4cb0eca5d71bc5861bc7a0d7c4a6cc53ceee029b170007ca0fa21e"
   },
   "countsBySection": {
@@ -125,7 +125,7 @@
     },
     {
       "path": "src/pages/benchmarks.astro",
-      "sha256": "c4e5449d2e6eab11c1e5db1aeaca8274886997ca619d6c41f0876076f7010969"
+      "sha256": "d0d898a253f22aeb3096d34e69a47dbf01a2f701f39c19339f6d9d3cabaa6a70"
     },
     {
       "path": "src/pages/distributed.astro",
