@@ -66,10 +66,11 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   assert.equal(diskPublic, JSON.stringify(searchIndex, null, 2) + "\n");
 
   assert.equal(siteIndex.version, 1);
-  assert.equal(siteIndex.posts.length, 16);
+  assert.equal(siteIndex.posts.length, 17);
   assert.deepEqual(
     siteIndex.posts.map(p => p.slug),
     [
+      "seven-pprof-waves-distributed-treedb-oltp",
       "borrowing-vortex-columnar-ideas-for-treedb",
       "cutting-python-arrow-export-5x-and-compaction-rss-in-half",
       "benchmarking-embedded-treedb-in-python-jsonbench-and-clickbench",
@@ -188,6 +189,7 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
   assert.deepEqual(siteIndex.backlinks["one-rtt-distributed-transactions-and-s3-branching"], [
     "mixing-strict-serializable-raft-and-field-level-crdts",
     "multi-region-active-active-wal-witnesses-and-r2-dr",
+    "seven-pprof-waves-distributed-treedb-oltp",
     "single-cut-distributed-treedb-architecture",
   ]);
   assert.deepEqual(siteIndex.backlinks["zero-copy-btree-range-splits-and-r2-seeding"], [
@@ -207,6 +209,7 @@ test("checked-in blog indexes match deterministic compilation of seed posts", ()
     "running-standalone-treedb-distributed-on-bare-metal",
   ]);
   assert.deepEqual(siteIndex.backlinks["profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal"], [
+    "seven-pprof-waves-distributed-treedb-oltp",
     "single-cut-distributed-treedb-architecture",
   ]);
   assert.deepEqual(siteIndex.backlinks["zero-server-atlases-on-r2-and-wasm"], [

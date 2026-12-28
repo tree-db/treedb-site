@@ -82,12 +82,13 @@ test("distributed HTML, Markdown, and LLM guides share exact multi-protocol HA, 
     assert.ok(llms.includes(token), `llms.txt missing distributed summary token: ${token}`);
   }
 
-  // Published blog cross-links: all 9 published distributed posts.
+  // Published blog cross-links: all 10 published distributed posts.
   assert.deepEqual(Object.values(distributedBlogLinks), [
     "/blog/single-cut-distributed-treedb-architecture",
     "/blog/running-standalone-treedb-distributed-on-bare-metal",
     "/blog/proving-distributed-correctness-with-go-dst-and-jepsen-elle",
     "/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
+    "/blog/seven-pprof-waves-distributed-treedb-oltp",
     "/blog/sub-millisecond-follower-reads-pure-go-raft",
     "/blog/zero-copy-btree-range-splits-and-r2-seeding",
     "/blog/one-rtt-distributed-transactions-and-s3-branching",

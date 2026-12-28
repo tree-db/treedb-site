@@ -30,6 +30,7 @@ export const distributedBlogLinks = {
   standaloneBareMetal: "/blog/running-standalone-treedb-distributed-on-bare-metal",
   correctnessDstElle: "/blog/proving-distributed-correctness-with-go-dst-and-jepsen-elle",
   pprofPerfSprint: "/blog/profiling-and-fixing-four-distributed-bottlenecks-on-bare-metal",
+  sevenPprofWaves: "/blog/seven-pprof-waves-distributed-treedb-oltp",
   raftFollowerReads: "/blog/sub-millisecond-follower-reads-pure-go-raft",
   rangeSplitsSeeding: "/blog/zero-copy-btree-range-splits-and-r2-seeding",
   distributedTxnsBranching: "/blog/one-rtt-distributed-transactions-and-s3-branching",
