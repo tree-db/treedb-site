@@ -12,10 +12,17 @@ import Workbench from "../patterns/Workbench.astro";
 import Disclosure from "../components/Disclosure.astro";
 import { autoSetup, lightRegistration, piExtension, releaseUrl } from "../data/setup";
 import { investigate, handoff, resume } from "../content/agent-examples";
-import { codeReviewConfig, codeReviewPrompt } from "../content/use-cases-examples";
+import { codeReviewCodexConfig, codeReviewConfig, codeReviewPrompt } from "../content/use-cases-examples";
+import { codeReviewLinks, codexInteractiveSetup } from "../data/code-review.mjs";
 import { addRepo, dashboards, indexFolder, okfSource, serveFolder } from "../content/docs-examples";
 import Section from "../patterns/Section.astro";
 import { packInstall, publicPacks, templates } from "../content/object-storage-examples";
+
+const reviewSetupTabs = [
+  { id: "codex", label: 'Codex daemon (runner = "codex")', code: codeReviewCodexConfig, language: "toml" },
+  { id: "pi", label: 'Pi daemon (runner = "pi")', code: codeReviewConfig, language: "toml" },
+  { id: "codex-cli", label: "Codex CLI (interactive)", code: codexInteractiveSetup, language: "sh" },
+];
 ---
 <AgentSite path="/docs" title="MCP setup, memory, traces & PR review docs — TreeDB for Agents" description="Install treedb-repo-mcp v0.22.0 to run commit-exact code search, self-healing memory handoffs, local OTLP traces, OKF packs, dashboards and automated PR code reviews across coding agents.">
   <Page template="documentation">
@@ -51,13 +58,23 @@ import { packInstall, publicPacks, templates } from "../content/object-storage-e
       <p>Look for green health and zero commit lag. Restart your agent and <a href="#code-review-setup">enable PR code review ↓</a>.</p>
     </Card>
     <Card id="code-review-setup">
-      <Kicker>Automated PR code review · 8 harnesses &amp; pi follow-ups</Kicker>
+      <Kicker>Automated PR code review · Codex, Pi &amp; 8 harnesses</Kicker>
       <h2>Run commit-exact PR reviews with <code>review_context</code></h2>
-      <p>For interactive reviews in your IDE, connect any MCP client with <code>--profile=review</code> (<code>&lt;8.5 KB</code> single-repo schema, 7 paged <code>&lt;= 16 KiB</code> views including <code>outline</code>, <code>evidence</code>, and <code>hunks</code>) and send the review prompt below. For autonomous org-wide PR reviews alongside Codex and CodeRabbit, add <code>[auto_review]</code> (and optional <code>[github_auth]</code> GitHub App + HMAC webhooks) to <code>~/.config/treedb-mcp/repos.toml</code> and start the daemon with HTTP enabled (<code>--http 127.0.0.1:7337</code> is required to start the auto-review loop).</p>
-      <p>Supported harnesses (8): <code>pi</code> (with Turn-0 <code>&lt;treedb-review-dossier&gt;</code> pre-gathering, warm-session <code>confirm</code> → <code>cross_file</code> follow-up rounds via <code>max_followup_rounds = 2</code> on source builds from <code>main</code>, and correlated trace spans), <code>codex-alpha</code>, <code>codex</code>, <code>claude</code>, <code>gemini</code>, <code>opencode</code>, <code>agy</code>, and custom <code>command</code>. Start in <code>mode = "shadow"</code>, inspect full JSON findings via <code>GET /api/auto-reviews</code> and run status on <code>/dashboard/operations</code>, then switch to <code>mode = "comment"</code>. Built-in harnesses default to read-only flags where supported and do not execute repository tests; operators using <code>runner = "command"</code> must enforce their own read-only sandbox and test-execution boundaries.</p>
-      <CodeBlock id="doc-code-review-cfg" title="Daemon [auto_review] configuration (repos.toml)" copy code={codeReviewConfig} />
+      <p>For interactive reviews in Codex CLI or your IDE, connect any MCP client with <code>--profile=review</code> (<code>&lt;8.5 KB</code> single-repo schema, 7 paged <code>&lt;= 16 KiB</code> views including <code>outline</code>, <code>evidence</code>, and <code>hunks</code>) and run the bundled <code>treedb-code-review</code> skill or the review prompt below. For autonomous PR reviews across your repositories, add <code>[auto_review]</code> (and optional <code>[github_auth]</code> GitHub App + HMAC webhooks) to <code>~/.config/treedb-mcp/repos.toml</code>, run <code>treedb-repo-mcp doctor</code> to verify runner and auth preflight, and start the daemon with HTTP enabled (<code>--http 127.0.0.1:7337</code> or top-level <code>http_addr</code> is required to start the auto-review loop).</p>
+      <p>Supported harnesses (8): <code>codex</code> (ChatGPT Plus/Pro/Team/Enterprise OAuth via <code>codex login</code> or pay-as-you-go <code>OPENAI_API_KEY</code> / <code>CODEX_API_KEY</code>, Turn-0 <code>&lt;treedb-review-dossier&gt;</code>, and warm-session <code>codex exec resume</code> <code>confirm</code> → <code>cross_file</code> follow-ups via <code>max_followup_rounds = 2</code>), <code>pi</code> (same Turn-0 dossier and 2-phase follow-ups with <code>openai-codex</code> or any API provider plus correlated trace spans in <code>traces-db</code>), <code>codex-alpha</code>, <code>claude</code>, <code>gemini</code>, <code>opencode</code>, <code>agy</code>, and custom <code>command</code>. Start in <code>mode = "shadow"</code>, inspect findings via <code>GET /api/auto-reviews</code> and manage runs locally at <code>http://127.0.0.1:7337/dashboard?view=reviews</code>, then switch to <code>mode = "comment"</code>. Built-in harnesses default to read-only flags where supported and do not execute repository tests; operators using <code>runner = "command"</code> must enforce their own read-only sandbox and test-execution boundaries.</p>
+      <Workbench
+        id="doc-code-review-cfg"
+        title="Daemon [auto_review] and Codex CLI setup"
+        label="PR code review configuration"
+        prefix="doc-review-"
+        tabs={reviewSetupTabs}
+      >
+        <Fragment slot="codex"><p>Polling works immediately with <code>gh auth token</code> or <code>GITHUB_TOKEN</code> (no tunnel needed). Verify Codex auth and host readiness with <code>treedb-repo-mcp doctor</code> before enabling <code>mode = "comment"</code>. <a href={codeReviewLinks.codexConfigExample} target="_blank" rel="noopener">Starter repos.codex.example.toml ↗</a></p></Fragment>
+        <Fragment slot="pi"><p>Use <code>runner_provider = "openai-codex"</code> for ChatGPT/OpenAI auth or switch to Anthropic, OpenRouter, or Google while capturing correlated trace spans in <code>traces-db</code>.</p></Fragment>
+        <Fragment slot="codex-cli"><p>Wire Codex MCP and the bundled <code>treedb-code-review</code> skill for on-demand interactive reviews without running a background daemon.</p></Fragment>
+      </Workbench>
       <CodeBlock id="doc-code-review-prompt" title="Interactive --profile=review prompt" copy code={codeReviewPrompt} />
-      <p><a href="/code-review">Code review architecture &amp; forensics →</a> · <a href="/benchmarks#code-review-bench">Compare review_context &amp; model ablation benchmarks →</a> · <a href="/use-cases#code-review">See code review workflows →</a></p>
+      <p><a href="/code-review#configure">Configure Codex &amp; Pi (/code-review#configure) →</a> · <a href={codeReviewLinks.codexGuide} target="_blank" rel="noopener">docs/codex-code-review.md ↗</a> · <a href="/benchmarks#code-review-bench">Compare review_context &amp; model ablation benchmarks →</a> · <a href="/use-cases#code-review">See code review workflows →</a></p>
     </Card>
     <h2>Manage repositories and sessions</h2>
     <Disclosure id="multirepo" title="Add another repository">
@@ -68,7 +85,7 @@ import { packInstall, publicPacks, templates } from "../content/object-storage-e
     <Disclosure id="dashboard" title="Open a local dashboard">
       <p>Inspect index health, active sessions and auto-review runs, or run a separate memory server. Pick one command. If the daemon is already running, check its HTTP settings before starting a second instance.</p>
       <Workbench id="doc-dash-cmd" title="Local dashboard" label="Dashboard mode" tabs={dashboards}>
-        <Fragment slot="dash-repos"><p>Open <code>{dashboards[0].url}</code> to check registered projects and <code>/dashboard/operations</code> for auto-review status.</p></Fragment>
+        <Fragment slot="dash-repos"><p>Open <code>{dashboards[0].url}</code> to check registered projects and <code>/dashboard?view=reviews</code> for auto-review status and queue controls.</p></Fragment>
         <Fragment slot="dash-memory"><p>Open <code>{dashboards[1].url}</code> to inspect standalone memories.</p></Fragment>
         <p>Leave the terminal open while you use the dashboard. Press Ctrl+C to stop the server.</p>
       </Workbench>

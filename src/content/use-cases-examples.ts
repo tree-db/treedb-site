@@ -25,6 +25,8 @@ export const demos = [
   },
 ];
 
+export { codexReviewConfig as codeReviewCodexConfig } from "../data/code-review.mjs";
+
 export const codeReviewConfig = [
   "# Extends an existing repos.toml that already has >= 1 registered [[repos]] entry",
   "allow_repo_admin = true # required for org_discovery auto-mount and POST /api/auto-reviews/run",

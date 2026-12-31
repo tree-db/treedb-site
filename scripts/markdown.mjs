@@ -23,7 +23,7 @@ import { goAdd, goKey, goOpen, goQuickstart, goResult, keyZip, rangeZip, runKeyZ
 import { agentResults, evaluationSource, intro, reviewSpecimen } from "../src/data/agents.mjs";
 import { databaseCases, agentCases, firstTask, starters } from "../src/data/use-cases.mjs";
 import { eventFootprint, footprintNotes, footprints } from "../src/content/use-cases-tables.ts";
-import { codeReviewConfig, codeReviewPrompt, demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
+import { codeReviewCodexConfig, codeReviewConfig, codeReviewPrompt, demoCheckout, demos, traceCommand } from "../src/content/use-cases-examples.ts";
 import { addRepo, dashboards, indexFolder, okfSource, serveFolder, examples as parquetExamples, parquetOutput, exampleSource, sourceRequirements } from "../src/content/docs-examples.ts";
 import { servers, investigate, handoff, resume } from "../src/content/agent-examples.ts";
 import { piExtension } from "../src/data/setup.ts";
@@ -58,7 +58,8 @@ import {
 import {
   codeReviewCostTable, codeReviewHeadlineMetrics, codeReviewLinks,
   codeReviewModelsTable, codeReviewPregatherTable, codeReviewSystemsTable,
-  codeReviewWalkthrough, followupStagesTable, githubAppReviewConfig,
+  codeReviewWalkthrough, codexInteractiveSetup, codexReviewConfig, codexVsPiTable,
+  followupStagesTable, githubAppReviewConfig,
   reviewSignalsTable, scopeBoundaryTable,
 } from "../src/data/code-review.mjs";
 
@@ -862,10 +863,32 @@ ${tab.code}
 
 ## Automated PR code review
 
-Enable commit-exact pull request reviews across an allowlisted GitHub organization by adding \`[auto_review]\` (and optional \`[github_auth]\` GitHub App + HMAC webhooks) to \`repos.toml\` and starting the daemon with HTTP enabled (\`--http 127.0.0.1:7337\` is required for \`StartAutoReview\`). Supported harnesses (8): \`pi\` (with Turn-0 \`<treedb-review-dossier>\` pre-gathering, warm-session \`confirm\` → \`cross_file\` follow-up rounds via \`max_followup_rounds = 2\` on source builds from \`main\`, and correlated trace spans), \`codex-alpha\`, \`codex\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`, and \`command\`. Start in \`shadow\` mode, inspect full JSON findings via \`GET /api/auto-reviews\` and run status on \`/dashboard/operations\`, and switch to \`mode = "comment"\` when ready. Built-in harnesses default to read-only flags where supported and do not execute repository tests; operators using \`runner = "command"\` must enforce their own read-only sandbox and test-execution boundaries. See [Code review architecture and forensics](https://treedb.ai/code-review.md).
+For interactive reviews in Codex CLI or your IDE, connect any MCP client with \`--profile=review\` (\`<8.5 KB\` single-repo schema, 7 paged \`<= 16 KiB\` views including \`outline\`, \`evidence\`, and \`hunks\`) and run the bundled \`treedb-code-review\` skill or the review prompt below. For autonomous PR reviews across your repositories, add \`[auto_review]\` (and optional \`[github_auth]\` GitHub App + HMAC webhooks) to \`~/.config/treedb-mcp/repos.toml\`, run \`treedb-repo-mcp doctor\` to verify runner and auth preflight, and start the daemon with HTTP enabled (\`--http 127.0.0.1:7337\` or top-level \`http_addr\` is required for \`StartAutoReview\`).
+
+Supported harnesses (8): \`codex\` (ChatGPT Plus/Pro/Team/Enterprise OAuth via \`codex login\` or pay-as-you-go \`OPENAI_API_KEY\` / \`CODEX_API_KEY\`, Turn-0 \`<treedb-review-dossier>\`, and warm-session \`codex exec resume\` \`confirm\` → \`cross_file\` follow-ups via \`max_followup_rounds = 2\`), \`pi\` (same Turn-0 dossier and 2-phase follow-ups with \`openai-codex\` or any API provider plus correlated trace spans in \`traces-db\`), \`codex-alpha\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`, and \`command\`. Start in \`mode = "shadow"\`, inspect findings via \`GET /api/auto-reviews\` and manage runs locally at \`http://127.0.0.1:7337/dashboard?view=reviews\`, then switch to \`mode = "comment"\`. Built-in harnesses default to read-only flags where supported and do not execute repository tests; operators using \`runner = "command"\` must enforce their own read-only sandbox and test-execution boundaries. See [Configure Codex & Pi](https://treedb.ai/code-review#configure), [Code review architecture and forensics](https://treedb.ai/code-review.md), and [docs/codex-code-review.md](${codeReviewLinks.codexGuide}).
+
+### Codex daemon (\`runner = "codex"\`)
+
+Polling works immediately with \`gh auth token\` or \`GITHUB_TOKEN\` (no tunnel needed). Verify Codex auth and host readiness with \`treedb-repo-mcp doctor\` before enabling \`mode = "comment"\`. [Starter repos.codex.example.toml](${codeReviewLinks.codexConfigExample}).
+
+\`\`\`toml
+${codeReviewCodexConfig}
+\`\`\`
+
+### Pi daemon (\`runner = "pi"\`)
+
+Use \`runner_provider = "openai-codex"\` for ChatGPT/OpenAI auth or switch to Anthropic, OpenRouter, or Google while capturing correlated trace spans in \`traces-db\`.
 
 \`\`\`toml
 ${codeReviewConfig}
+\`\`\`
+
+### Codex CLI (interactive)
+
+Wire Codex MCP and the bundled \`treedb-code-review\` skill for on-demand interactive reviews without running a background daemon.
+
+\`\`\`sh
+${codexInteractiveSetup}
 \`\`\`
 
 ### Review prompt
@@ -897,7 +920,7 @@ ${serverGuide}
 
   const agentCodeReviewMd = `# Automated PR code review — TreeDB for Agents
 
-Diff-only review bots inspect edited lines in isolation, so they miss broken callers in untouched files and post speculative warnings on clean pull requests. TreeDB gives your reviewer changed functions, untouched callers across repositories, test coverage gaps, and code-linked architectural notes from a local index pinned to your exact base and head commits—either pre-gathered before turn 1 by the built-in \`pi\` CLI agent runner or fetched on turn 1 over MCP. Run single-pass reviews interactively in your editor (\`--profile=review\`) or continuously across your GitHub organization as a self-hosted GitHub App—combining Turn-0 \`<treedb-review-dossier>\` pre-gathering with up to two warm-session \`pi\` follow-up rounds (\`confirm\` → \`cross_file\` via \`max_followup_rounds = 2\`) to verify candidate findings and trace cross-file contracts before posting.
+Diff-only review bots inspect edited lines in isolation, so they miss broken callers in untouched files and post speculative warnings on clean pull requests. TreeDB gives your reviewer changed functions, untouched callers across repositories, test coverage gaps, and code-linked architectural notes from a local index pinned to your exact base and head commits—either pre-gathered before turn 1 by the built-in \`pi\` or \`codex\` runner or fetched on turn 1 over MCP. Run single-pass reviews interactively in Codex CLI or your editor (\`--profile=review\`) or continuously across your GitHub organization as a self-hosted daemon—combining Turn-0 \`<treedb-review-dossier>\` pre-gathering with up to two warm-session follow-up rounds (\`confirm\` → \`cross_file\` via \`max_followup_rounds = 2\`, using \`codex exec resume\` on \`codex\`) to verify candidate findings and trace cross-file contracts before posting.
 
 ${codeReviewHeadlineMetrics.map(([value, label]) => `- **${value}:** ${label}`).join("\n")}
 
@@ -913,7 +936,7 @@ ${renderTableMd(reviewSignalsTable)}
 
 ## Verify candidate findings before they reach GitHub
 
-TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI on one canonical single-pass architecture: the \`pi\` runner pre-gathers a commit-pinned Turn-0 \`<treedb-review-dossier>\` before turn 1, audits the pull request in one session, and with \`max_followup_rounds = 2\` (available on source builds from \`main\`) runs up to two warm-session delta rounds—\`confirm\` first to verify candidate findings against \`head_sha\` and remove false positives, followed by \`cross_file\` when \`confirm\` leaves the review unconfirmed (\`review_confirmed: false\`) to inspect untouched callers, callees, and boundary contracts while reusing the prompt cache.
+TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI on one canonical single-pass architecture: both the \`pi\` and \`codex\` runners pre-gather a commit-pinned Turn-0 \`<treedb-review-dossier>\` before turn 1, audit the pull request in one session, and with \`max_followup_rounds = 2\` run up to two warm-session delta rounds—\`confirm\` first to verify candidate findings against \`head_sha\` and remove false positives, followed by \`cross_file\` when \`confirm\` leaves the review unconfirmed (\`review_confirmed: false\`) to inspect untouched callers, callees, and boundary contracts while reusing the prompt cache (via \`codex exec resume\` on \`codex\`).
 
 ${renderTableMd(followupStagesTable)}
 
@@ -950,22 +973,52 @@ In single-pass daemon runs (and via the \`@snissn/pi-treedb\` extension), the \`
 
 ${renderTableMd(codeReviewPregatherTable)}
 
-## Run in your editor or across a GitHub organization
+## Run grounded PR reviews with Codex, Pi, or your editor
 
-### Interactive editor review (\`--profile=review\`, 10 single-repo / 11 multi-repo read-only tools)
+Everything stays local to your machine or self-hosted server: \`treedb-repo-mcp\` indexes your repositories on disk, builds a commit-pinned \`review_context\` dossier in milliseconds, and hands it to your chosen reviewer inside a read-only sandbox. Pick interactive Codex CLI for on-demand reviews in your terminal, or run the self-hosted daemon with \`runner = "codex"\` or \`runner = "pi"\` to review pull requests automatically.
 
-Connect any MCP client with \`--profile=review\` (\`<8.5 KB\` single-repo schema, \`10\` read-only tools; \`<9 KB\` / \`11\` tools multi-repo). Pin both \`base_ref\` and \`ref\` to full commit hashes and fetch \`outline\` and \`evidence\` in parallel on turn 1.
+### Choose interactive Codex CLI, Codex daemon, or Pi daemon
 
-\`\`\`text
-${codeReviewPrompt}
+**Authentication and billing:** With OpenAI Codex, sign in once via \`codex login\` (\`~/.codex/auth.json\`) to run reviews under your existing ChatGPT Plus, Pro, Team, or Enterprise plan quota with zero per-token API charges, or export \`OPENAI_API_KEY\` / \`CODEX_API_KEY\` for pay-as-you-go API billing where the Turn-0 dossier, \`<= 16 KiB\` views, and warm-session prompt cache minimize token spend. On \`runner = "pi"\`, use \`runner_provider = "openai-codex"\` for the same ChatGPT/OpenAI auth or switch to any API provider while recording correlated OTLP/Pi trace waterfalls in \`traces-db\`.
+
+${renderTableMd(codexVsPiTable)}
+
+### Codex CLI (interactive)
+
+\`treedb-repo-mcp setup --client codex\` wires Codex MCP and installs the bundled \`treedb-code-review\` skill automatically. Use \`--profile=review\` for a compact read-only toolset (\`10\` tools under \`8.5 KB\` single-repo; \`11\` tools under \`9 KB\` multi-repo). [Read docs/codex-code-review.md](${codeReviewLinks.codexGuide}).
+
+\`\`\`sh
+${codexInteractiveSetup}
 \`\`\`
 
-### Self-hosted org daemon (GitHub App + webhooks + \`pi\`)
+### Codex daemon (\`runner = "codex"\`)
 
-Extend an existing \`repos.toml\` that already registers at least one \`[[repos]]\` entry, set top-level \`allow_repo_admin = true\`, and start the daemon with HTTP enabled on loopback (\`--http 127.0.0.1:7337\`). Configure \`[github_auth]\` for an isolated \`5,000+\` requests/hr GitHub App quota and pair signed HMAC webhooks with recurring \`poll_interval\` discovery; point the GitHub App webhook URL at a public HTTPS proxy or tunnel that forwards only \`POST /webhooks/github\` to \`127.0.0.1:7337\` (keeping \`/mcp\` and \`/dashboard\` private on loopback). Start in \`mode = "shadow"\` and inspect findings on \`/dashboard/operations\` (\`GET /api/auto-reviews\`) before switching to \`mode = "comment"\`. Built-in runners (\`pi\`, \`codex\`, \`codex-alpha\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`) pass read-only flags where supported; if you use \`runner = "command"\`, enforce your own read-only sandbox.
+Start with polling using \`gh auth token\` or \`GITHUB_TOKEN\` (zero public tunnel required), run \`treedb-repo-mcp doctor\` to check Codex auth and binary readiness, and keep \`mode = "shadow"\` until findings look clean. Add \`[github_auth]\` plus \`webhook_secret_env\` when you want a dedicated \`5,000+\` req/hr GitHub App quota and instant webhook triggers. [Starter repos.codex.example.toml](${codeReviewLinks.codexConfigExample}) · [Codex review guide](${codeReviewLinks.codexGuide}).
+
+\`\`\`toml
+${codexReviewConfig}
+\`\`\`
+
+### Pi daemon (\`openai-codex\` / any API + GitHub App webhooks)
+
+Extend an existing \`repos.toml\` that already registers at least one \`[[repos]]\` entry, set top-level \`allow_repo_admin = true\`, and start the daemon with HTTP enabled on loopback (\`--http 127.0.0.1:7337\`). Configure \`[github_auth]\` for an isolated \`5,000+\` requests/hr GitHub App quota and pair signed HMAC webhooks with recurring \`poll_interval\` discovery; point the GitHub App webhook URL at a public HTTPS proxy or tunnel that forwards only \`POST /webhooks/github\` to \`127.0.0.1:7337\` (keeping \`/mcp\` and \`/dashboard\` private on loopback). Built-in runners (\`pi\`, \`codex\`, \`codex-alpha\`, \`claude\`, \`gemini\`, \`opencode\`, \`agy\`) pass read-only flags where supported; if you use \`runner = "command"\`, enforce your own read-only sandbox.
 
 \`\`\`toml
 ${githubAppReviewConfig}
+\`\`\`
+
+### Manage runs locally in the embedded reviews dashboard
+
+Start the daemon with \`--http 127.0.0.1:7337\` (or set top-level \`http_addr = "127.0.0.1:7337"\`) and open \`http://127.0.0.1:7337/dashboard?view=reviews\` directly on your host—no hosted account or cloud admin app required.
+
+From the local Reviews view you can check live host runner readiness (\`codex\`, \`pi\`, auth status, and \`treedb-repo-mcp doctor\` diagnostics), generate copyable \`repos.toml\` snippets in the Configure & Setup builder, pause or resume the queue, reprioritize repos, trigger \`Check HEAD\` / \`Queue HEAD\` on a PR, and verify \`mode = "shadow"\` JSON findings (\`GET /api/auto-reviews\`) before promoting to \`mode = "comment"\`.
+
+### Commit-pinned interactive editor prompt (\`--profile=review\`)
+
+Connect Codex CLI, Claude Code, Cursor, Pi, Gemini, OpenCode, or Antigravity with \`--profile=review\` (\`<8.5 KB\` single-repo schema, \`10\` read-only tools; \`<9 KB\` / \`11\` tools multi-repo). Pin both \`base_ref\` and \`ref\` to full commit hashes and fetch \`outline\` and \`evidence\` in parallel on turn 1.
+
+\`\`\`text
+${codeReviewPrompt}
 \`\`\`
 
 ### Local offline PR review demo
@@ -980,7 +1033,7 @@ Run a self-contained script that builds a temporary Git repository, edits a shar
 
 ${renderTableMd(scopeBoundaryTable)}
 
-[Paged review specification](${codeReviewLinks.reviewPagesDoc}) · [Architecture guide](${codeReviewLinks.architectureDoc}) · [Benchmark report (RESULTS.md)](${codeReviewLinks.resultsDoc}) · [Benchmark suite](${codeReviewLinks.benchSuite}) · [GitHub App guide](${codeReviewLinks.githubAppDoc}) · [Cost evaluation log](${codeReviewLinks.trackerCost}) · [Code review benchmarks](https://treedb.ai/benchmarks#code-review-bench) · [Daemon setup](https://treedb.ai/docs#code-review-setup) · [Agent workflows](https://treedb.ai/use-cases#code-review)
+[Codex code review guide](${codeReviewLinks.codexGuide}) · [Starter repos.codex.example.toml](${codeReviewLinks.codexConfigExample}) · [Paged review specification](${codeReviewLinks.reviewPagesDoc}) · [Architecture guide](${codeReviewLinks.architectureDoc}) · [Benchmark report (RESULTS.md)](${codeReviewLinks.resultsDoc}) · [Benchmark suite](${codeReviewLinks.benchSuite}) · [GitHub App guide](${codeReviewLinks.githubAppDoc}) · [Cost evaluation log](${codeReviewLinks.trackerCost}) · [Code review benchmarks](https://treedb.ai/benchmarks#code-review-bench) · [Daemon setup](https://treedb.ai/docs#code-review-setup) · [Agent workflows](https://treedb.ai/use-cases#code-review)
 `;
 
   const verificationMd = `# Formal verification and crash durability — TreeDB
