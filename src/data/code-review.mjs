@@ -3,6 +3,8 @@ const repo = "https://github.com/tree-db/treedb-repo-mcp";
 
 export const codeReviewLinks = {
   architectureDoc: `${repo}/blob/main/docs/code-review.md`,
+  codexGuide: `${repo}/blob/main/docs/codex-code-review.md`,
+  codexConfigExample: `${repo}/blob/main/examples/pr-review-demo/repos.codex.example.toml`,
   resultsDoc: `${repo}/blob/main/benchmarks/code-review/RESULTS.md`,
   benchSuite: `${repo}/tree/main/benchmarks/code-review`,
   reviewPagesDoc: `${repo}/blob/main/docs/review-pages.md`,
@@ -24,8 +26,8 @@ export const codeReviewWalkthrough = [
   },
   {
     label: "3 · Verify & trace",
-    code: "Single-pass + pi follow-ups",
-    detail: "Run a single-pass review from a Turn-0 <treedb-review-dossier> (or turn-1 MCP views), with up to two warm-session pi follow-up rounds (confirm then cross_file via max_followup_rounds = 2 on source builds from main) to verify findings and trace untouched callers at head_sha.",
+    code: "Single-pass + 2-phase follow-ups",
+    detail: "Run a single-pass review from a Turn-0 <treedb-review-dossier> (or turn-1 MCP views), with up to two warm-session follow-up rounds on pi and codex (confirm then cross_file via max_followup_rounds = 2; codex exec resume on codex) to verify findings and trace untouched callers at head_sha.",
   },
   {
     label: "4 · Post or suppress",
@@ -87,13 +89,13 @@ export const reviewSignalsTable = {
 
 /** @type {import("./table.ts").TableData} */
 export const followupStagesTable = {
-  caption: "Canonical single-pass review flow with Turn-0 dossier pre-gathering and up to two warm-session pi follow-up rounds (max_followup_rounds = 2)",
+  caption: "Canonical single-pass review flow with Turn-0 dossier pre-gathering and up to two warm-session follow-up rounds on pi and codex (max_followup_rounds = 2)",
   stickyFirst: true,
   columns: ["Stage", "What happens", "Output & guardrails"],
   rows: [
     [
       [["strong", "Turn 0 · Pre-gather dossier"]],
-      ["Before turn 1, the ", ["code", "pi"], " harness assembles a deduplicated ", ["code", "<treedb-review-dossier>"], " from commit-pinned ", ["code", "review_context"], " signals and source windows"],
+      ["Before turn 1, the ", ["code", "pi"], " and ", ["code", "codex"], " harnesses assemble a deduplicated ", ["code", "<treedb-review-dossier>"], " from commit-pinned ", ["code", "review_context"], " signals and source windows"],
       ["Eliminates early discovery round-trips and stays within ", ["code", "<= 16 KiB"], " paged-view limits with zero ", ["code", ">20 KiB"], " output spills"],
     ],
     [
@@ -103,7 +105,7 @@ export const followupStagesTable = {
     ],
     [
       [["strong", "Follow-up 1 · confirm"]],
-      ["Re-check candidate findings in the same warm cached ", ["code", "pi"], " session against exact code at ", ["code", "head_sha"]],
+      ["Re-check candidate findings in the same warm cached session (", ["code", "pi"], " or ", ["code", "codex exec resume"], ") against exact code at ", ["code", "head_sha"]],
       ["Applies a structured delta to remove false positives and tighten file/line evidence; returning ", ["code", "review_confirmed: true"], " ends the review here"],
     ],
     [
@@ -472,6 +474,81 @@ export const scopeBoundaryTable = {
   ],
 };
 
+/** @type {import("./table.ts").TableData} */
+export const codexVsPiTable = {
+  caption: "Three ways to run TreeDB grounded PR code review with OpenAI Codex or Pi",
+  stickyFirst: true,
+  columns: ["Mode", "Auth & billing", "Context & follow-up rounds", "Operations & traces"],
+  rows: [
+    {
+      cells: [
+        [["strong", "Codex CLI (interactive)"], " (", ["code", "--profile=review"], ")"],
+        ["ChatGPT Plus/Pro/Team/Enterprise OAuth via ", ["code", "codex login"], " (existing plan quota, $0 API bill) or pay-as-you-go ", ["code", "OPENAI_API_KEY"], " / ", ["code", "CODEX_API_KEY"]],
+        ["Wired via ", ["code", "treedb-repo-mcp setup --client codex"], "; calls commit-pinned ", ["code", "review_context"], " over local MCP using the bundled ", ["code", "treedb-code-review"], " skill"],
+        "On-demand in your terminal or editor; no background daemon required",
+      ],
+      highlight: true,
+    },
+    {
+      cells: [
+        [["strong", "Codex daemon"], " (", ["code", 'runner = "codex"'], ")"],
+        ["Same ChatGPT subscription OAuth (", ["code", "codex login"], " in ", ["code", "~/.codex/auth.json"], ") or ", ["code", "OPENAI_API_KEY"], " / ", ["code", "CODEX_API_KEY"], " (", ["code", "runner_provider"], " ignored)"],
+        ["Turn-0 ", ["code", "<treedb-review-dossier>"], " + up to 2 warm-session ", ["code", "codex exec resume"], " follow-ups (", ["code", "confirm"], " → ", ["code", "cross_file"], ", ", ["code", "max_followup_rounds = 2"], ") inside ", ["code", "-s read-only"]],
+        ["Self-hosted PR polling or GitHub App webhooks; managed locally at ", ["code", "/dashboard?view=reviews"]],
+      ],
+      highlight: true,
+    },
+    {
+      cells: [
+        [["strong", "Pi daemon"], " (", ["code", 'runner = "pi"'], ")"],
+        ["ChatGPT/OpenAI OAuth via ", ["code", 'runner_provider = "openai-codex"'], " or pay-as-you-go API key for any supported provider (Anthropic, OpenRouter, Google, etc.)"],
+        ["Turn-0 ", ["code", "<treedb-review-dossier>"], " + up to 2 warm-session ", ["code", "confirm"], " → ", ["code", "cross_file"], " follow-ups (", ["code", "max_followup_rounds = 2"], ")"],
+        ["Managed at ", ["code", "/dashboard?view=reviews"], " + correlated OTLP/Pi trace waterfalls in ", ["code", "traces-db"]],
+      ],
+      highlight: true,
+    },
+  ],
+};
+
+export const codexInteractiveSetup = [
+  "# 1. Sign in with ChatGPT Plus/Pro/Team/Enterprise (or export OPENAI_API_KEY / CODEX_API_KEY)",
+  "codex login",
+  "",
+  "# 2. Register and sync your repo, then wire Codex MCP + the bundled treedb-code-review skill",
+  'treedb-repo-mcp repo add "$(pwd)"',
+  "treedb-repo-mcp sync --config ~/.config/treedb-mcp/repos.toml",
+  "treedb-repo-mcp setup --client codex",
+  "",
+  "# Optional: append \"--profile=review\" to [mcp_servers.treedb] args in ~/.codex/config.toml",
+  "# to limit Codex to the compact read-only review toolset (10 single-repo / 11 multi-repo tools):",
+  '#   args = ["mcp", "--config", "<home>/.config/treedb-mcp/repos.toml", "--profile=review"]',
+  "",
+  "# 3. In Codex CLI, invoke the bundled treedb-code-review skill on your commit range:",
+  '#    "Use treedb-code-review to review <OWNER/REPO> from <BASE_SHA> to <HEAD_SHA>."',
+].join("\n");
+
+export const codexReviewConfig = [
+  "# Extends an existing repos.toml that already has >= 1 registered [[repos]] entry",
+  'http_addr = "127.0.0.1:7337" # or pass --http 127.0.0.1:7337 when starting the daemon',
+  "allow_repo_admin = true # required for org_discovery auto-mount and POST /api/auto-reviews/run",
+  "",
+  "# Polling works out of the box with gh auth token / GITHUB_TOKEN (no public tunnel required).",
+  "# For org-scale quotas + instant webhook triggers, add [github_auth] and webhook_secret_env.",
+  "",
+  "[auto_review]",
+  "enabled = true",
+  'mode = "shadow" # verify on /dashboard?view=reviews, then switch to "comment"',
+  'allowlist = ["github.com/<your-org>/*"]',
+  'poll_interval = "60s"',
+  "max_concurrency = 2",
+  'runner = "codex" # uses codex login OAuth or OPENAI_API_KEY / CODEX_API_KEY',
+  'runner_effort = "medium" # low | medium | high | xhigh',
+  'mcp_profile = "review"',
+  "org_discovery = true",
+  'pipeline_mode = "single"',
+  "max_followup_rounds = 2 # Turn-0 dossier + up to 2 warm codex exec resume follow-ups (confirm -> cross_file)",
+].join("\n");
+
 export const githubAppReviewConfig = [
   "# Extends an existing repos.toml that already has >= 1 registered [[repos]] entry",
   "allow_repo_admin = true # required for org_discovery auto-mount and POST /api/auto-reviews/run",
@@ -484,7 +561,7 @@ export const githubAppReviewConfig = [
   "",
   "[auto_review]",
   "enabled = true",
-  'mode = "shadow" # verify on /dashboard/operations, then switch to "comment"',
+  'mode = "shadow" # verify on /dashboard?view=reviews, then switch to "comment"',
   'allowlist = ["github.com/<your-org>/*"]',
   'poll_interval = "15m" # recurring discovery poll interval (webhooks trigger immediately between polls)',
   'webhook_secret_env = "TREEDB_GITHUB_WEBHOOK_SECRET"',
@@ -496,6 +573,6 @@ export const githubAppReviewConfig = [
   'mcp_profile = "review"',
   "org_discovery = true",
   'pipeline_mode = "single" # replace any legacy pipeline_mode = "multipass"',
-  "# max_followup_rounds = 2 # source build (main): up to 2 warm-session pi follow-ups (confirm -> cross_file when unconfirmed)",
+  "# max_followup_rounds = 2 # Turn-0 dossier + up to 2 warm follow-ups (confirm -> cross_file) on pi and codex",
   "# static_analysis_enabled = true",
 ].join("\n");

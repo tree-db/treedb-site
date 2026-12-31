@@ -13,6 +13,7 @@ import Page from "../layouts/Page.astro";
 import Hero from "../patterns/Hero.astro";
 import Navigation from "../patterns/Navigation.astro";
 import Section from "../patterns/Section.astro";
+import Workbench from "../patterns/Workbench.astro";
 import AgentSite from "../agents/AgentSite.astro";
 import { reviewSpecimen } from "../data/agents.mjs";
 import { codeReviewPrompt } from "../content/use-cases-examples";
@@ -24,11 +25,20 @@ import {
   codeReviewPregatherTable,
   codeReviewSystemsTable,
   codeReviewWalkthrough,
+  codexInteractiveSetup,
+  codexReviewConfig,
+  codexVsPiTable,
   followupStagesTable,
   githubAppReviewConfig,
   reviewSignalsTable,
   scopeBoundaryTable,
 } from "../data/code-review.mjs";
+
+const configureTabs = [
+  { id: "codex-cli", label: "Codex CLI (interactive)", code: codexInteractiveSetup, language: "sh" },
+  { id: "codex-daemon", label: 'Codex daemon (runner = "codex")', code: codexReviewConfig, language: "toml" },
+  { id: "pi-daemon", label: "Pi daemon (openai-codex / any API)", code: githubAppReviewConfig, language: "toml" },
+];
 ---
 <AgentSite
   path="/code-review"
@@ -42,12 +52,12 @@ import {
         kicker="PR code review · Self-hosted & model-agnostic"
         title="Code review grounded in the rest of your codebase."
       >
-        <p>Diff-only review bots inspect edited lines in isolation, so they miss broken callers in untouched files and post speculative warnings on clean pull requests. TreeDB gives your reviewer changed functions, untouched callers across repositories, test coverage gaps, and code-linked architectural notes from a local index pinned to your exact base and head commits—either pre-gathered before turn 1 by the built-in <code>pi</code> CLI agent runner or fetched on turn 1 over MCP.</p>
-        <p>Run single-pass reviews interactively in your editor (<code>--profile=review</code>) or continuously across your GitHub organization as a self-hosted GitHub App—combining Turn-0 <code>&lt;treedb-review-dossier&gt;</code> pre-gathering with up to two warm-session <code>pi</code> follow-up rounds (<code>confirm</code> → <code>cross_file</code> via <code>max_followup_rounds = 2</code>) to verify candidate findings and trace cross-file contracts before posting.</p>
+        <p>Diff-only review bots inspect edited lines in isolation, so they miss broken callers in untouched files and post speculative warnings on clean pull requests. TreeDB gives your reviewer changed functions, untouched callers across repositories, test coverage gaps, and code-linked architectural notes from a local index pinned to your exact base and head commits—either pre-gathered before turn 1 by the built-in <code>pi</code> or <code>codex</code> runner or fetched on turn 1 over MCP.</p>
+        <p>Run single-pass reviews interactively in Codex CLI or your editor (<code>--profile=review</code>) or continuously across your GitHub organization as a self-hosted daemon—combining Turn-0 <code>&lt;treedb-review-dossier&gt;</code> pre-gathering with up to two warm-session follow-up rounds (<code>confirm</code> → <code>cross_file</code> via <code>max_followup_rounds = 2</code>, using <code>codex exec resume</code> on <code>codex</code>) to verify candidate findings and trace cross-file contracts before posting.</p>
         <Group layout="row">
-          <Action href="#setup" tone="primary">Set up editor or org review</Action>
+          <Action href="#configure" tone="primary">Configure Codex or Pi</Action>
           <a href="#forensics">Cost &amp; cache findings ↓</a>
-          <a href={codeReviewLinks.architectureDoc} target="_blank" rel="noopener">Architecture guide ↗</a>
+          <a href={codeReviewLinks.codexGuide} target="_blank" rel="noopener">Codex review guide ↗</a>
         </Group>
       </Hero>
       <Walkthrough title="How a pull request moves from diff to verified comment" steps={codeReviewWalkthrough} />
@@ -62,6 +72,7 @@ import {
         ["#benchmarks", "Latency & models"],
         ["#forensics", "Cost & caching"],
         ["#setup", "Setup"],
+        ["#configure", "Configure & Codex"],
         ["#boundaries", "Scope & limits"],
       ]}
     />
@@ -81,7 +92,7 @@ import {
     <Section id="follow-ups">
       <Kicker>Single-pass + warm-session follow-ups</Kicker>
       <h2>Verify candidate findings before they reach GitHub</h2>
-      <p>TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI on one canonical single-pass architecture: the <code>pi</code> runner pre-gathers a commit-pinned Turn-0 <code>&lt;treedb-review-dossier&gt;</code> before turn 1, audits the pull request in one session, and with <code>max_followup_rounds = 2</code> (available on source builds from <code>main</code>) runs up to two warm-session delta rounds—<code>confirm</code> first to verify candidate findings against <code>head_sha</code> and remove false positives, followed by <code>cross_file</code> when <code>confirm</code> leaves the review unconfirmed (<code>review_confirmed: false</code>) to inspect untouched callers, callees, and boundary contracts while reusing the prompt cache.</p>
+      <p>TreeDB never runs your test suite during code review and never waits on CI runners. Reviews run read-only in parallel with CI on one canonical single-pass architecture: both the <code>pi</code> and <code>codex</code> runners pre-gather a commit-pinned Turn-0 <code>&lt;treedb-review-dossier&gt;</code> before turn 1, audit the pull request in one session, and with <code>max_followup_rounds = 2</code> run up to two warm-session delta rounds—<code>confirm</code> first to verify candidate findings against <code>head_sha</code> and remove false positives, followed by <code>cross_file</code> when <code>confirm</code> leaves the review unconfirmed (<code>review_confirmed: false</code>) to inspect untouched callers, callees, and boundary contracts while reusing the prompt cache (via <code>codex exec resume</code> on <code>codex</code>).</p>
       <DataTable table={followupStagesTable} mobileHeadings />
       <Group layout="row">
         <a href={codeReviewLinks.architectureDoc} target="_blank" rel="noopener">Review architecture doc ↗</a>
@@ -135,21 +146,50 @@ import {
       </Group>
     </Section>
     <Section id="setup">
-      <Kicker>Setup</Kicker>
-      <h2>Run in your editor or across a GitHub organization</h2>
+      <Kicker>Setup &amp; configuration</Kicker>
+      <h2>Run grounded PR reviews with Codex, Pi, or your editor</h2>
+      <p>Repository indexing, static analysis, and review orchestration stay on your machine or self-hosted server (no TreeDB cloud account or proxy): <code>treedb-repo-mcp</code> indexes your repositories on disk, builds a commit-pinned <code>review_context</code> dossier in milliseconds, and hands it to your chosen reviewer inside a read-only sandbox. PR context sent in prompts or returned by MCP tools is sent to your configured model provider (OpenAI via Codex or your Pi provider), including in <code>mode = "shadow"</code>. Pick interactive Codex CLI for on-demand reviews in your terminal, or run the self-hosted daemon with <code>runner = "codex"</code> or <code>runner = "pi"</code> to review pull requests automatically.</p>
+      <Group id="configure">
+        <Kicker>Configure &amp; Codex</Kicker>
+        <h3>Choose interactive Codex CLI, Codex daemon, or Pi daemon</h3>
+        <p><strong>Authentication and billing:</strong> With OpenAI Codex, sign in once via <code>codex login</code> (<code>~/.codex/auth.json</code>) to run reviews under your existing ChatGPT Plus, Pro, Team, or Enterprise plan quota with zero per-token API charges, or export <code>OPENAI_API_KEY</code> / <code>CODEX_API_KEY</code> for pay-as-you-go API billing where the Turn-0 dossier, <code>&lt;= 16 KiB</code> views, and warm-session prompt cache minimize token spend. On <code>runner = "pi"</code>, use <code>runner_provider = "openai-codex"</code> for the same ChatGPT/OpenAI auth or switch to any API provider while recording correlated OTLP/Pi trace waterfalls in <code>traces-db</code>.</p>
+        <DataTable table={codexVsPiTable} mobileHeadings />
+        <Workbench
+          id="review-configure-workbench"
+          title="Copy a Codex or Pi review configuration"
+          label="Code review configuration mode"
+          prefix="review-"
+          tabs={configureTabs}
+        >
+          <Fragment slot="codex-cli">
+            <p><code>treedb-repo-mcp setup --client codex</code> wires Codex MCP and installs the bundled <code>treedb-code-review</code> skill automatically. Use <code>--profile=review</code> for a compact read-only toolset (<code>10</code> tools under <code>8.5 KB</code> single-repo; <code>11</code> tools under <code>9 KB</code> multi-repo). <a href={codeReviewLinks.codexGuide} target="_blank" rel="noopener">Read docs/codex-code-review.md ↗</a></p>
+          </Fragment>
+          <Fragment slot="codex-daemon">
+            <p>Start with polling using <code>gh auth token</code> or <code>GITHUB_TOKEN</code> (zero public tunnel required), run <code>treedb-repo-mcp doctor</code> to check Codex auth and binary readiness, and keep <code>mode = "shadow"</code> until findings look clean. Add <code>[github_auth]</code> plus <code>webhook_secret_env</code> when you want a dedicated <code>5,000+</code> req/hr GitHub App quota and instant webhook triggers. <a href={codeReviewLinks.codexConfigExample} target="_blank" rel="noopener">Starter repos.codex.example.toml ↗</a> · <a href={codeReviewLinks.codexGuide} target="_blank" rel="noopener">Codex review guide ↗</a></p>
+          </Fragment>
+          <Fragment slot="pi-daemon">
+            <p>Extend an existing <code>repos.toml</code> with at least one <code>[[repos]]</code> entry, set <code>allow_repo_admin = true</code>, and start the daemon on loopback (<code>--http 127.0.0.1:7337</code>). Forward only <code>POST /webhooks/github</code> through your HTTPS proxy (keeping <code>/mcp</code> and <code>/dashboard</code> private on loopback). Built-in runners (<code>pi</code>, <code>codex</code>, <code>codex-alpha</code>, <code>claude</code>, <code>gemini</code>, <code>opencode</code>, <code>agy</code>) default to read-only flags where supported; if you use <code>runner = "command"</code>, enforce your own read-only sandbox. <a href={codeReviewLinks.githubAppDoc} target="_blank" rel="noopener">GitHub App &amp; webhook guide ↗</a></p>
+          </Fragment>
+        </Workbench>
+      </Group>
       <Grid columns="two">
         <Card>
-          <h3>Interactive editor review (<code>--profile=review</code>)</h3>
-          <p>Connect any MCP client with <code>--profile=review</code> to expose a compact read-only tool surface (<code>10</code> tools under <code>8.5 KB</code> in single-repo mode; <code>11</code> tools under <code>9 KB</code> in multi-repo mode). Pin both <code>base_ref</code> and <code>ref</code> to full commit hashes and fetch <code>outline</code> and <code>evidence</code> in parallel on turn 1.</p>
-          <CodeBlock title="Commit-pinned editor review prompt" code={codeReviewPrompt} copy />
-          <a href="/docs#code-review-setup">Editor &amp; pi extension setup →</a>
+          <Kicker>Zero cloud login · embedded on localhost</Kicker>
+          <h3>Manage runs locally in the embedded reviews dashboard</h3>
+          <p>Start the daemon with <code>--http 127.0.0.1:7337</code> (or set top-level <code>http_addr = "127.0.0.1:7337"</code>) and open <code>http://127.0.0.1:7337/dashboard?view=reviews</code> directly on your host—no hosted account or cloud admin app required.</p>
+          <p>From the local Reviews view you can check live host runner readiness (<code>codex</code>, <code>pi</code>, auth status, and <code>treedb-repo-mcp doctor</code> diagnostics), generate copyable <code>repos.toml</code> snippets in the Configure &amp; Setup builder, pause or resume the queue, reprioritize repos, trigger <code>Check HEAD</code> / <code>Queue HEAD</code> on a PR, and verify <code>mode = "shadow"</code> JSON findings (<code>GET /api/auto-reviews</code>) before promoting to <code>mode = "comment"</code>.</p>
+          <Group layout="row">
+            <a href={codeReviewLinks.codexGuide} target="_blank" rel="noopener">Codex code review guide ↗</a>
+            <a href={codeReviewLinks.codexConfigExample} target="_blank" rel="noopener">repos.codex.example.toml ↗</a>
+            <a href={codeReviewLinks.githubAppDoc} target="_blank" rel="noopener">GitHub App guide ↗</a>
+          </Group>
         </Card>
         <Card>
-          <h3>Self-hosted org daemon (GitHub App + webhooks)</h3>
-          <p>Extend an existing <code>repos.toml</code> that already registers at least one <code>[[repos]]</code> entry, set top-level <code>allow_repo_admin = true</code>, and start the daemon with HTTP enabled on loopback (<code>--http 127.0.0.1:7337</code>). Configure <code>[github_auth]</code> for an isolated <code>5,000+</code> requests/hr GitHub App quota and pair signed HMAC webhooks with recurring <code>poll_interval</code> discovery; point the GitHub App webhook URL at a public HTTPS proxy or tunnel that forwards only <code>POST /webhooks/github</code> to <code>127.0.0.1:7337</code> (keeping <code>/mcp</code> and <code>/dashboard</code> private on loopback).</p>
-          <p>Start in <code>mode = "shadow"</code> and inspect findings on <code>/dashboard/operations</code> (<code>GET /api/auto-reviews</code>) before switching to <code>mode = "comment"</code>. Built-in runners (<code>pi</code>, <code>codex</code>, <code>codex-alpha</code>, <code>claude</code>, <code>gemini</code>, <code>opencode</code>, <code>agy</code>) pass read-only flags where supported; if you use <code>runner = "command"</code>, enforce your own read-only sandbox.</p>
-          <CodeBlock title="Recommended repos.toml (GitHub App + pi)" code={githubAppReviewConfig} copy />
-          <a href={codeReviewLinks.githubAppDoc} target="_blank" rel="noopener">GitHub App &amp; webhook guide ↗</a>
+          <Kicker>Interactive editor prompt · --profile=review</Kicker>
+          <h3>Pin commits and fetch outline plus evidence on turn 1</h3>
+          <p>Connect Codex CLI, Claude Code, Cursor, Pi, Gemini, OpenCode, or Antigravity with <code>--profile=review</code> (<code>10</code> read-only tools under <code>8.5 KB</code> in single-repo mode; <code>11</code> tools under <code>9 KB</code> in multi-repo mode). Pin both <code>base_ref</code> and <code>ref</code> to full commit hashes so every finding verifies against exact source lines.</p>
+          <CodeBlock title="Commit-pinned editor review prompt" code={codeReviewPrompt} copy />
+          <a href="/docs#code-review-setup">Editor, Codex &amp; Pi setup docs →</a>
         </Card>
       </Grid>
       <Disclosure id="demo-kit" title="Try a local offline PR review demo">

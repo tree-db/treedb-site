@@ -2132,3 +2132,76 @@ test("each host owns its pages, discovery and full reference", async () => {
   assert.equal(old.headers.get("location"), "https://treedb.ai/mcp?via=old");
   assert.equal((await handleRequest(new Request(old.headers.get("location")), env)).status, 200);
 });
+
+test("treedb.ai /code-review and /docs serve Codex & Pi configuration guides in HTML, Markdown, and llms.txt", async () => {
+  const { handleRequest } = await loadWorker();
+  const env = makeMockEnv();
+  const unescapeHtml = text =>
+    text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
+  const checks = [
+    [
+      "https://treedb.ai/code-review",
+      [
+        /id="setup"/,
+        /id="configure"/,
+        /href="#configure"/,
+        /runner = "codex"/,
+        /codex login/,
+        /OPENAI_API_KEY/,
+        /codex exec resume/,
+        /docs\/codex-code-review\.md/,
+        /examples\/pr-review-demo\/repos\.codex\.example\.toml/,
+        /\/dashboard\?view=reviews/,
+      ],
+    ],
+    [
+      "https://treedb.ai/code-review.md",
+      [
+        /runner = "codex"/,
+        /codex login/,
+        /OPENAI_API_KEY/,
+        /codex exec resume/,
+        /docs\/codex-code-review\.md/,
+        /examples\/pr-review-demo\/repos\.codex\.example\.toml/,
+        /\/dashboard\?view=reviews/,
+      ],
+    ],
+    [
+      "https://treedb.ai/docs",
+      [
+        /id="code-review-setup"/,
+        /runner = "codex"/,
+        /treedb-repo-mcp doctor/,
+        /docs\/codex-code-review\.md/,
+        /\/dashboard\?view=reviews/,
+      ],
+    ],
+    [
+      "https://treedb.ai/docs.md",
+      [
+        /runner = "codex"/,
+        /treedb-repo-mcp doctor/,
+        /docs\/codex-code-review\.md/,
+        /\/dashboard\?view=reviews/,
+      ],
+    ],
+    [
+      "https://treedb.ai/llms.txt",
+      [
+        /docs\/codex-code-review\.md/,
+        /\/dashboard\?view=reviews/,
+      ],
+    ],
+  ];
+
+  for (const [url, patterns] of checks) {
+    const res = await handleRequest(new Request(url), env);
+    assert.equal(res.status, 200, `expected 200 for ${url}`);
+    const body = unescapeHtml(await res.text());
+    for (const pat of patterns) {
+      assert.match(body, pat, `missing ${pat} in ${url}`);
+    }
+    assert.doesNotMatch(body, /\/dashboard\/operations/, `stale /dashboard/operations in ${url}`);
+  }
+});

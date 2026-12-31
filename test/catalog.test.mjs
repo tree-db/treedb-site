@@ -458,3 +458,92 @@ test("agent client setup stays consistent and uses the verified installer", asyn
     assert.ok(client.prompt.includes(setupScope) && client.prompt.includes(client.code));
   }
 });
+
+test("Codex and Pi code-review setup, billing guidance, and /dashboard?view=reviews stay in sync across HTML, Markdown, and llms guides", async () => {
+  const {
+    codeReviewLinks,
+    codexInteractiveSetup,
+    codexReviewConfig,
+    codexVsPiTable,
+    githubAppReviewConfig,
+  } = await import("../src/data/code-review.mjs");
+  const { codeReviewCodexConfig, codeReviewConfig } = await import("../src/content/use-cases-examples.ts");
+  assert.equal(
+    codeReviewLinks.codexGuide,
+    "https://github.com/tree-db/treedb-repo-mcp/blob/main/docs/codex-code-review.md",
+  );
+  assert.equal(
+    codeReviewLinks.codexConfigExample,
+    "https://github.com/tree-db/treedb-repo-mcp/blob/main/examples/pr-review-demo/repos.codex.example.toml",
+  );
+  assert.match(codexInteractiveSetup, /codex login/);
+  assert.match(codexInteractiveSetup, /setup --client codex/);
+  assert.match(codexInteractiveSetup, /~\/\.codex\/config\.toml/);
+  assert.match(codexInteractiveSetup, /treedb-code-review/);
+  assert.match(codexReviewConfig, /runner = "codex"/);
+  assert.match(codexReviewConfig, /runner_effort = "medium"/);
+  assert.match(codexReviewConfig, /max_followup_rounds = 2/);
+  assert.match(codexReviewConfig, /mode = "shadow"/);
+  assert.match(codeReviewCodexConfig, /runner = "codex"/);
+  assert.match(codeReviewConfig, /runner = "pi"/);
+  assert.equal(codexVsPiTable.rows.length, 3);
+  assert.doesNotMatch(githubAppReviewConfig, /\/dashboard\/operations/);
+
+  const unescapeHtml = text =>
+    text.replaceAll("&quot;", '"').replaceAll("&#39;", "'").replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
+  const reviewHtml = unescapeHtml(readFileSync("dist/agent-code-review/index.html", "utf8"));
+  const reviewMd = readFileSync("dist/agent-code-review.md", "utf8");
+  const docsHtml = unescapeHtml(readFileSync("dist/agent-docs/index.html", "utf8"));
+  const docsMd = readFileSync("dist/agent-docs.md", "utf8");
+  const agentLlms = readFileSync("dist/agents-llms.txt", "utf8");
+  const agentFull = readFileSync("dist/agent-llms-full.txt", "utf8");
+
+  assert.ok(reviewHtml.includes('id="setup"'), "agent-code-review must preserve id=setup");
+  assert.ok(reviewHtml.includes('id="configure"'), "agent-code-review must expose id=configure");
+  assert.ok(reviewHtml.includes('href="#configure"'), "agent-code-review nav must link to #configure");
+  assert.ok(docsHtml.includes('id="code-review-setup"'), "agent-docs must preserve id=code-review-setup");
+
+  for (const [label, text] of [
+    ["agent-code-review/index.html", reviewHtml],
+    ["agent-code-review.md", reviewMd],
+    ["agent-llms-full.txt", agentFull],
+  ]) {
+    for (const token of [
+      codexInteractiveSetup,
+      codexReviewConfig,
+      githubAppReviewConfig,
+      codeReviewLinks.codexGuide,
+      codeReviewLinks.codexConfigExample,
+      "codex login",
+      "OPENAI_API_KEY",
+      "codex exec resume",
+      "/dashboard?view=reviews",
+      "Check HEAD",
+    ]) {
+      assert.ok(text.includes(token), `${label} missing ${token}`);
+    }
+    assert.doesNotMatch(text, /\/dashboard\/operations/, `${label} still has stale /dashboard/operations`);
+  }
+
+  for (const [label, text] of [
+    ["agent-docs/index.html", docsHtml],
+    ["agent-docs.md", docsMd],
+  ]) {
+    for (const token of [
+      codeReviewCodexConfig,
+      codeReviewConfig,
+      codeReviewLinks.codexGuide,
+      "treedb-repo-mcp doctor",
+      "codex login",
+      "/dashboard?view=reviews",
+    ]) {
+      assert.ok(text.includes(token), `${label} missing ${token}`);
+    }
+    assert.doesNotMatch(text, /\/dashboard\/operations/, `${label} still has stale /dashboard/operations`);
+  }
+
+  assert.ok(agentLlms.includes(codeReviewLinks.codexGuide), "agents-llms.txt missing docs/codex-code-review.md");
+  assert.ok(agentLlms.includes("/dashboard?view=reviews"), "agents-llms.txt missing /dashboard?view=reviews");
+  assert.doesNotMatch(agentLlms, /\/dashboard\/operations/, "agents-llms.txt still has stale /dashboard/operations");
+});

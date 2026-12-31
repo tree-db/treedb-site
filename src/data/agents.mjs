@@ -69,7 +69,7 @@ export const pillars = [
   {
     kicker: "04 · Traces, docs & fleet",
     title: "0.58 ms OTLP traces, OKF & leases",
-    detail: "Local OTLP trace receiver (0.577 ms 50-span lookup vs. 6.742 ms ClickHouse), PDFs/Office/OKF v0.3 packs (0.9524 Recall@1, --remote-range), and multi-agent coordination (agent_activity, agent_lease) + /dashboard/operations.",
+    detail: "Local OTLP trace receiver (0.577 ms 50-span lookup vs. 6.742 ms ClickHouse), PDFs/Office/OKF v0.3 packs (0.9524 Recall@1, --remote-range), and multi-agent coordination (agent_activity, agent_lease) + /dashboard?view=reviews.",
     href: "/docs#dashboard",
     linkLabel: "Dashboard & traces →",
   },

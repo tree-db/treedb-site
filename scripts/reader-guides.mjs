@@ -1,5 +1,6 @@
 import { engineIntro } from "../src/data/product.mjs";
 import { ablationSummary, agentResults, codeReviewRelease, codeReviewTracker, evaluationSource, example, intro, reviewSpecimen } from "../src/data/agents.mjs";
+import { codeReviewLinks } from "../src/data/code-review.mjs";
 import { atlasDataSize, atlasReads, atlasSearch } from "../src/data/atlas.mjs";
 import { best, first, median } from "../src/data/clickbench.mjs";
 import { searchBenchEvidence } from "../src/data/searchbench.mjs";
@@ -47,7 +48,7 @@ ${example.steps.map(step => `- **${step.label}** [${step.code}](${step.href}). $
 export const agentPrompts = `## One local engine · five workflows
 
 1. **In your IDE (local MCP):** Run commit-exact code search (\`ref="HEAD"\`), self-healing memory handoffs (\`memory_handoff\` / \`memory_pack\`), focused PR reviews (\`--profile=review\`, \`<8.5 KB\` schema), and OTLP trace inspection (\`search_traces\` / \`get_trace\`).
-2. **Across your org (daemon):** Run \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --otlp-http --http 127.0.0.1:7337\` on your own host for 8-harness \`[auto_review]\` (including \`pi\` with Turn-0 dossier and warm follow-up verification rounds), local OTLP trace ingestion, and \`/dashboard/operations\`.
+2. **Across your org (daemon):** Run \`treedb-repo-mcp daemon --config ~/.config/treedb-mcp/repos.toml --otlp-http --http 127.0.0.1:7337\` on your own host for 8-harness \`[auto_review]\` (including \`codex\` and \`pi\` with Turn-0 dossier and 2-phase follow-up verification rounds), local OTLP trace ingestion, and \`/dashboard?view=reviews\`.
 
 ${prompts.map(({ label, code }) => `### ${label}\n\n\`\`\`text\n${code}\n\`\`\``).join("\n\n")}`;
 
@@ -141,7 +142,7 @@ ${agentPrompts}
 
 Check the cited lines against the same revision. For a specific commit, pass its SHA as \`ref\` to \`review_context\`, \`find_symbol\`, \`code_graph\` and \`get_file_context\`. Use \`ref="HEAD"\` for the current commit. Uncommitted edits are outside that snapshot.
 
-- [Automated PR code review architecture and forensics](https://treedb.ai/code-review.md)
+- [Automated PR code review architecture, Codex & Pi setup, and forensics](https://treedb.ai/code-review.md) ([Configure Codex & Pi](https://treedb.ai/code-review#configure) · [docs/codex-code-review.md](${codeReviewLinks.codexGuide}))
 - [Code review overview and prompts](https://treedb.ai/agents.md)
 - [Setup, auto-review daemon and document search](https://treedb.ai/docs.md)
 - [Agent evaluations](${evaluationSource}). On ${swe.total} SWE-bench issues, scoped TreeDB handoffs matched ${swe.resultHits}/${swe.total} vs. ${swe.baselineHits}/${swe.total} with grep (${swe.tokens} tokens per match).
