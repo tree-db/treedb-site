@@ -148,7 +148,7 @@ const configureTabs = [
     <Section id="setup">
       <Kicker>Setup &amp; configuration</Kicker>
       <h2>Run grounded PR reviews with Codex, Pi, or your editor</h2>
-      <p>Everything stays local to your machine or self-hosted server: <code>treedb-repo-mcp</code> indexes your repositories on disk, builds a commit-pinned <code>review_context</code> dossier in milliseconds, and hands it to your chosen reviewer inside a read-only sandbox. Pick interactive Codex CLI for on-demand reviews in your terminal, or run the self-hosted daemon with <code>runner = "codex"</code> or <code>runner = "pi"</code> to review pull requests automatically.</p>
+      <p>Repository indexing, static analysis, and review orchestration stay on your machine or self-hosted server (no TreeDB cloud account or proxy): <code>treedb-repo-mcp</code> indexes your repositories on disk, builds a commit-pinned <code>review_context</code> dossier in milliseconds, and hands it to your chosen reviewer inside a read-only sandbox. PR context sent in prompts or returned by MCP tools is sent to your configured model provider (OpenAI via Codex or your Pi provider), including in <code>mode = "shadow"</code>. Pick interactive Codex CLI for on-demand reviews in your terminal, or run the self-hosted daemon with <code>runner = "codex"</code> or <code>runner = "pi"</code> to review pull requests automatically.</p>
       <Group id="configure">
         <Kicker>Configure &amp; Codex</Kicker>
         <h3>Choose interactive Codex CLI, Codex daemon, or Pi daemon</h3>

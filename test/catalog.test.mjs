@@ -478,6 +478,7 @@ test("Codex and Pi code-review setup, billing guidance, and /dashboard?view=revi
   );
   assert.match(codexInteractiveSetup, /codex login/);
   assert.match(codexInteractiveSetup, /setup --client codex/);
+  assert.match(codexInteractiveSetup, /~\/\.codex\/config\.toml/);
   assert.match(codexInteractiveSetup, /treedb-code-review/);
   assert.match(codexReviewConfig, /runner = "codex"/);
   assert.match(codexReviewConfig, /runner_effort = "medium"/);

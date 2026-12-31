@@ -975,7 +975,7 @@ ${renderTableMd(codeReviewPregatherTable)}
 
 ## Run grounded PR reviews with Codex, Pi, or your editor
 
-Everything stays local to your machine or self-hosted server: \`treedb-repo-mcp\` indexes your repositories on disk, builds a commit-pinned \`review_context\` dossier in milliseconds, and hands it to your chosen reviewer inside a read-only sandbox. Pick interactive Codex CLI for on-demand reviews in your terminal, or run the self-hosted daemon with \`runner = "codex"\` or \`runner = "pi"\` to review pull requests automatically.
+Repository indexing, static analysis, and review orchestration stay on your machine or self-hosted server (no TreeDB cloud account or proxy): \`treedb-repo-mcp\` indexes your repositories on disk, builds a commit-pinned \`review_context\` dossier in milliseconds, and hands it to your chosen reviewer inside a read-only sandbox. PR context sent in prompts or returned by MCP tools is sent to your configured model provider (OpenAI via Codex or your Pi provider), including in \`mode = "shadow"\`. Pick interactive Codex CLI for on-demand reviews in your terminal, or run the self-hosted daemon with \`runner = "codex"\` or \`runner = "pi"\` to review pull requests automatically.
 
 ### Choose interactive Codex CLI, Codex daemon, or Pi daemon
 
